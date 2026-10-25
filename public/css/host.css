@@ -1,0 +1,671 @@
+/* 진행자 화면(빔프로젝터·화면 공유). 화면 크기에 맞춰 전체가 같이 커지도록 em 단위를 씁니다. */
+
+body.host {
+  overflow: hidden;
+  font-size: clamp(14px, min(1.15vw, 2.05vh), 26px);
+}
+
+.host-shell {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2em;
+  min-height: 5em;
+  padding: 1em 2.2em 0.4em;
+}
+
+.bar-title {
+  font-size: 1.5em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.bar-side {
+  display: flex;
+  align-items: center;
+  gap: 1.6em;
+}
+
+.join-mini {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  color: var(--steel);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.qr-mini {
+  width: 3.4em;
+  height: 3.4em;
+  padding: 0.25em;
+  border-radius: 0.3em;
+  background: #fff;
+}
+
+.qr-mini svg,
+.qr-big svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bar-count {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.bar-count strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
+  min-height: 0;
+  padding: 1em 2.2em;
+  display: grid;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  min-height: 5.2em;
+  padding: 0.9em 2.2em 1.1em;
+  background: var(--deck);
+}
+
+.controls-label {
+  margin-right: 0.4em;
+  color: var(--steel);
+  font-weight: 600;
+}
+
+/* 대기실: 왼쪽 QR, 오른쪽 들어온 사람 */
+.lobby {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3.5em;
+  align-items: center;
+  min-height: 0;
+}
+
+.join {
+  display: grid;
+  justify-items: center;
+  gap: 1em;
+  text-align: center;
+}
+
+.qr-big {
+  width: min(48vh, 34vw);
+  aspect-ratio: 1;
+  padding: 1.2em;
+  border-radius: 0.8em;
+  background: #fff;
+}
+
+.join-hint {
+  max-width: 17em;
+  font-size: 1.15em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.join-url {
+  font-size: 1.9em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.roster {
+  align-self: stretch;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 1.2em;
+  padding: 1em 0;
+}
+
+.roster-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 1.5em;
+  font-weight: 700;
+}
+
+.roster-head .lcd {
+  font-size: 2.2em;
+}
+
+.chips {
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.5em;
+}
+
+.chip {
+  appearance: none;
+  border: 0;
+  padding: 0.4em 0.9em;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--graphite);
+  font: inherit;
+  font-size: 1.05em;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 사람이 많으면 이름표를 줄여서 한 화면에 최대한 담습니다. */
+.chips.is-crowded .chip {
+  padding: 0.3em 0.7em;
+  font-size: 0.9em;
+}
+
+.chip.is-new {
+  animation: chip-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.chip.is-away {
+  opacity: 0.38;
+}
+
+.chip:hover,
+.chip:focus-visible {
+  background: #ffe1da;
+  color: var(--signal-deep);
+  text-decoration: line-through;
+}
+
+.chip:focus-visible {
+  outline: 3px solid var(--graphite);
+  outline-offset: 2px;
+}
+
+@keyframes chip-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+.roster-empty {
+  max-width: 24em;
+  color: var(--steel);
+  font-size: 1.2em;
+}
+
+.roster-tip {
+  color: var(--steel);
+  font-size: 0.9em;
+}
+
+/* 규칙 안내 */
+.intro {
+  align-self: center;
+  max-width: 52em;
+  display: grid;
+  gap: 1.3em;
+  padding-left: 1em;
+}
+
+.intro-title {
+  font-size: 4.4em;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.intro .steps {
+  font-size: 1.55em;
+}
+
+.intro-goal {
+  font-size: 1.55em;
+  font-weight: 700;
+}
+
+.intro-foot {
+  color: var(--steel);
+  font-size: 1.2em;
+  font-weight: 600;
+}
+
+.intro-foot strong {
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 진행 중 */
+.live {
+  place-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 1.1em;
+  text-align: center;
+}
+
+.live-cue {
+  font-size: 5em;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.live-sub {
+  color: var(--steel);
+  font-size: 1.3em;
+  font-weight: 600;
+}
+
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 1em;
+  font-size: 1.5em;
+  font-weight: 700;
+}
+
+.meter .lcd {
+  font-size: 2.4em;
+}
+
+.meter-label {
+  font-size: 1.6em;
+  font-weight: 700;
+}
+
+.meter-label strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.progress {
+  width: min(60vw, 42em);
+  height: 0.6em;
+  border-radius: 999px;
+  background: var(--alu-deep);
+  overflow: hidden;
+}
+
+.progress-bar {
+  width: 0;
+  height: 100%;
+  background: var(--graphite);
+  transition: width 300ms ease;
+}
+
+.clock {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3em;
+}
+
+.clock .lcd {
+  font-size: 11em;
+}
+
+.clock-unit {
+  padding-bottom: 0.3em;
+  font-size: 2.4em;
+  font-weight: 700;
+}
+
+.clock.is-ending .lcd {
+  box-shadow:
+    inset 0 0.05em 0.1em rgb(23 32 15 / 0.22),
+    0 0 0 0.06em var(--signal);
+}
+
+/* 10초 맞추기 결과: 위는 기록 분포, 아래는 단상과 순위 */
+.results-ten {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1.2em;
+  min-height: 0;
+  padding-bottom: 0.4em;
+}
+
+/* 그래프가 자기 칸 높이를 넘지 않도록 칸에 딱 맞춰 그립니다(비율 유지). */
+.track {
+  position: relative;
+  min-height: 0;
+}
+
+.track-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.track-svg .axis,
+.track-svg .tick {
+  stroke: var(--graphite);
+  stroke-width: 2;
+}
+
+.track-svg .tick-label {
+  fill: var(--steel);
+  font: 600 17px var(--font-text);
+  text-anchor: middle;
+}
+
+.track-svg .target {
+  stroke: var(--signal);
+  stroke-width: 3;
+}
+
+.track-svg .dot {
+  fill: var(--graphite);
+  opacity: 0.8;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: drop 460ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+
+.track-svg .dot-1,
+.track-svg .dot-2,
+.track-svg .dot-3 {
+  opacity: 1;
+  stroke: var(--graphite);
+  stroke-width: 2;
+}
+
+.track-svg .dot-1 {
+  fill: var(--gold);
+}
+
+.track-svg .dot-2 {
+  fill: var(--silver);
+}
+
+.track-svg .dot-3 {
+  fill: var(--bronze);
+}
+
+@keyframes drop {
+  from {
+    transform: translateY(-80px);
+    opacity: 0;
+  }
+}
+
+.results-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 2.5em;
+  align-items: end;
+  animation: rise 600ms 1800ms both;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(1.5em);
+    opacity: 0;
+  }
+}
+
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.8em;
+}
+
+.podium-step {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.25em;
+  padding: 1em 0.6em 1.2em;
+  border-radius: 0.8em 0.8em 0 0;
+  background: #fff;
+  text-align: center;
+}
+
+.podium-step.first {
+  min-height: 13em;
+}
+
+.podium-step.second {
+  min-height: 10.5em;
+}
+
+.podium-step.third {
+  min-height: 9em;
+}
+
+.podium-step.is-empty {
+  background: transparent;
+}
+
+.podium-name {
+  margin-top: 0.3em;
+  font-size: 1.6em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.podium-step.first .podium-name {
+  font-size: 2em;
+}
+
+.podium-time {
+  font-size: 1.3em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.podium-diff {
+  color: var(--steel);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  font-size: 1.1em;
+}
+
+.rank-list li {
+  display: grid;
+  grid-template-columns: 2.2em minmax(0, 1fr) auto 5em;
+  gap: 0.8em;
+  align-items: baseline;
+  padding: 0.35em 0.2em;
+  border-bottom: 1px solid var(--alu-deep);
+}
+
+.rank-no {
+  color: var(--steel);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-diff {
+  color: var(--steel);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-missing {
+  margin-top: 0.8em;
+  color: var(--steel);
+  font-weight: 600;
+}
+
+/* 가장 작은 고유 숫자 결과: 왼쪽 우승 숫자, 오른쪽 숫자별 인원 */
+.results-lupi {
+  display: grid;
+  grid-template-columns: minmax(20em, 0.9fr) minmax(0, 2fr);
+  gap: 3em;
+  min-height: 0;
+  padding-bottom: 0.6em;
+}
+
+.winner {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.6em;
+  animation: rise 600ms 1100ms both;
+}
+
+.winner-label {
+  color: var(--steel);
+  font-size: 1.3em;
+  font-weight: 700;
+}
+
+.winner .lcd {
+  font-size: 7em;
+}
+
+.winner-name {
+  font-size: 2.6em;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.winner.is-none .winner-name {
+  color: var(--steel);
+}
+
+.winner-note {
+  color: var(--steel);
+  font-size: 1.15em;
+  font-weight: 600;
+}
+
+.chart {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1em;
+}
+
+.cols {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: clamp(2px, 0.3vw, 6px);
+}
+
+.col {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* 칸 너비를 넘지 않게 */
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 0.3em;
+}
+
+.col-count,
+.col-number {
+  min-height: 1.3em;
+  font-size: 0.95em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-number {
+  color: var(--steel);
+}
+
+.col-track {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+}
+
+.col-bar {
+  width: 100%;
+  border-radius: 0.25em 0.25em 0 0;
+  transform-origin: bottom;
+  animation: grow 700ms cubic-bezier(0.25, 0.8, 0.3, 1) both;
+}
+
+/* 겹친 숫자는 탈락이라 흐리게, 혼자 고른 숫자는 진하게, 우승 숫자는 빨갛게 */
+.col.is-dup .col-bar {
+  background: #8c949e;
+}
+
+.col.is-unique .col-bar {
+  background: var(--graphite);
+}
+
+.col.is-winner .col-bar {
+  background: var(--signal);
+}
+
+.col.is-winner .col-count,
+.col.is-winner .col-number {
+  color: var(--signal-deep);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 1.6em;
+  color: var(--steel);
+  font-weight: 600;
+}
+
+.legend-item::before {
+  content: '';
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.45em;
+  border-radius: 0.2em;
+  vertical-align: -0.1em;
+}
+
+.legend-item.is-unique::before {
+  background: var(--graphite);
+}
+
+.legend-item.is-dup::before {
+  background: #8c949e;
+}
+
+.legend-total {
+  margin-left: auto;
+}
