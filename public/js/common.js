@@ -66,6 +66,13 @@ export const storage = {
       // 저장하지 못하면 이번 접속 동안만 기억합니다.
     }
   },
+  remove(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // 저장소를 막아 둔 브라우저
+    }
+  },
 };
 
 // 로그인 대신 쓰는 기기 ID. 처음 한 번 만들어 브라우저에 저장해 두고 계속 씁니다.

@@ -1,4 +1,4 @@
-import { el, svg, lcd, setText, GAME_INFO, formatSeconds, formatDiff } from './common.js';
+import { el, svg, lcd, setText, storage, GAME_INFO, formatSeconds, formatDiff } from './common.js';
 
 const titleEl = document.getElementById('title');
 const sideEl = document.getElementById('side');
@@ -9,8 +9,8 @@ const stage = document.getElementById('stage');
 const controls = document.getElementById('controls');
 const banner = document.getElementById('banner');
 
-// Render가 만든 키에는 +가 들어갈 수 있는데, 주소창에 그대로 붙여 넣으면 +가 공백으로 읽혀서 되돌립니다.
-const key = (new URLSearchParams(location.search).get('key') ?? '').replaceAll(' ', '+');
+const HOST_KEY_STORAGE = 'mg.hostKey';
+const key = takeHostKey();
 const socket = io({ auth: { role: 'host', key } });
 
 let state = null;
@@ -41,6 +41,18 @@ socket.on('stats', (stats) => {
 });
 
 loadJoinInfo();
+
+// 진행자 키는 주소에서 한 번 읽어 이 브라우저에 저장하고 주소창에서는 지웁니다.
+// 진행자 화면을 프로젝터에 띄워도 주소창으로 키가 보이지 않게 하려는 것입니다.
+function takeHostKey() {
+  const fromUrl = new URLSearchParams(location.search).get('key');
+  if (fromUrl === null) return storage.get(HOST_KEY_STORAGE) ?? '';
+  // Render가 만든 키에는 +가 들어갈 수 있는데, 주소창에 그대로 붙여 넣으면 +가 공백으로 읽혀서 되돌립니다.
+  const fresh = fromUrl.replaceAll(' ', '+');
+  storage.set(HOST_KEY_STORAGE, fresh);
+  history.replaceState(null, '', location.pathname);
+  return fresh;
+}
 
 async function loadJoinInfo() {
   try {
@@ -394,6 +406,7 @@ function lupiResultsScreen() {
 }
 
 function showKeyError() {
+  storage.remove(HOST_KEY_STORAGE); // 틀린 키가 저장돼 남아 있지 않게
   banner.hidden = true;
   setText(titleEl, '진행자 주소를 확인해주세요');
   sideEl.hidden = true;
@@ -402,7 +415,7 @@ function showKeyError() {
       'section',
       { class: 'live' },
       el('p', { class: 'live-cue' }, '진행자 키가 맞지 않아요'),
-      el('p', { class: 'live-sub' }, '서버를 켠 터미널에 나온 진행자 화면 주소(…/host?key=…)로 다시 열어주세요.'),
+      el('p', { class: 'live-sub' }, '서버 로그의 "진행자 화면:" 줄에 있는 주소(…/host?key=…)로 다시 열어주세요.'),
     ),
   );
   controls.replaceChildren();
