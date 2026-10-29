@@ -1,0 +1,120 @@
+.celebrate {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 50;
+  perspective: 800px;
+}
+
+/* 터지는 순간 가운데가 한 번 은은하게 밝아집니다 */
+.celebrate-flash {
+  position: absolute;
+  left: -360px;
+  top: -360px;
+  width: 720px;
+  height: 720px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 240, 200, 0.42) 0%, rgba(232, 198, 111, 0.16) 32%, rgba(232, 198, 111, 0) 66%);
+  opacity: 0;
+  animation: celebrate-flash 900ms ease-out forwards;
+}
+
+@keyframes celebrate-flash {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+.celebrate-bit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  animation-name: celebrate-fly;
+  animation-fill-mode: forwards;
+  will-change: transform, opacity;
+}
+
+.celebrate-bit.strip {
+  border-radius: 2px;
+}
+
+.celebrate-bit.dot {
+  border-radius: 50%;
+}
+
+.celebrate-bit.gold {
+  background: linear-gradient(90deg, #fff1bf, var(--gold) 45%, var(--gold-2));
+}
+
+.celebrate-bit.ivory {
+  background: #fffaf0;
+}
+
+.celebrate-bit.dot.gold {
+  background: radial-gradient(circle at 35% 30%, #fff6d8, var(--gold) 45%, var(--gold-deep));
+}
+
+/* 네 갈래 반짝이 */
+.celebrate-bit.spark {
+  animation-name: celebrate-spark;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  background: radial-gradient(circle, #fffdf3 0%, #f6e3a8 45%, var(--gold) 100%);
+}
+
+/* 빠르게 퍼진 뒤(0~40%) 천천히 뒤집히며 떨어집니다 */
+@keyframes celebrate-fly {
+  0% {
+    transform: translate(0, 0) rotate(0deg) rotateX(0deg) scale(0.3);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.12, 0.75, 0.3, 1);
+  }
+  8% {
+    opacity: 1;
+  }
+  40% {
+    transform: translate(var(--dx), var(--dy)) rotate(calc(var(--rot) * 0.45)) rotateX(calc(var(--flip) * 0.35)) scale(1);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.75, 0.7);
+  }
+  100% {
+    transform: translate(calc(var(--dx) * 1.12), calc(var(--dy) + var(--fall))) rotate(var(--rot)) rotateX(var(--flip)) scale(0.9);
+    opacity: 0;
+  }
+}
+
+@keyframes celebrate-spark {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.12, 0.75, 0.3, 1);
+  }
+  12% {
+    opacity: 1;
+  }
+  42% {
+    transform: translate(var(--dx), var(--dy)) rotate(45deg) scale(1.15);
+    opacity: 1;
+  }
+  58% {
+    transform: translate(calc(var(--dx) * 1.03), calc(var(--dy) + var(--fall) * 0.18)) rotate(70deg) scale(0.45);
+    opacity: 0.7;
+  }
+  74% {
+    transform: translate(calc(var(--dx) * 1.05), calc(var(--dy) + var(--fall) * 0.32)) rotate(95deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--dx) * 1.08), calc(var(--dy) + var(--fall) * 0.5)) rotate(140deg) scale(0);
+    opacity: 0;
+  }
+}

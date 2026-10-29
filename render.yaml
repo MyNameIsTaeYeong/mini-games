@@ -6,17 +6,17 @@ services:
     runtime: node
     # 한국에서 가장 가까운 지역. 서비스를 만든 뒤에는 바꿀 수 없어요.
     region: singapore
-    # 행사까지 무료로 진행해요. 15분 동안 아무도 없으면 잠들지만, 접속해 있는 동안은 잠들지 않아요.
+    # 무료 플랜: 15분 동안 아무도 없으면 잠들고, 디스크가 유지되지 않아요(DEPLOY.md의 “저장과 복구” 참고).
     plan: free
-    # 게임 상태를 서버 메모리에 들고 있어서 반드시 1대로만 운영합니다.
+    # 행사 상태를 한 서버가 들고 있어서 반드시 1대로만 운영합니다.
     numInstances: 1
-    buildCommand: npm ci --omit=dev
-    startCommand: node server/index.js
+    # 화면(Vite)을 빌드하려면 개발용 패키지도 설치해야 해요.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
     healthCheckPath: /healthz
-    # 연결된 브랜치에 push하면 자동으로 배포돼요.
-    # 배포하면 진행 중인 게임이 초기화되니 행사 중에는 push하지 마세요.
+    # 연결된 브랜치에 push하면 자동으로 배포돼요. 배포하면 서버가 다시 시작되니 행사 중에는 push하지 마세요.
     autoDeployTrigger: commit
     envVars:
-      # 진행자 키. 서비스를 처음 만들 때 Render가 무작위 값으로 한 번 만들어 둡니다.
-      - key: HOST_KEY
+      # 관리자 키(/admin · /screen 잠금). 서비스를 처음 만들 때 Render가 무작위 값으로 한 번 만들어 둡니다.
+      - key: ADMIN_KEY
         generateValue: true

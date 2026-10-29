@@ -1,0 +1,29 @@
+// “또?” 뱃지: 기당첨자 이름 옆에 붙습니다. 붙는 순간 통 튀어나오고(분홍 고리가 퍼짐), sound를 주면 효과음도 냅니다.
+import { useEffect } from 'react';
+import { sfx } from '../sfx.ts';
+import { GiftIcon } from './icons.tsx';
+import './AgainBadge.css';
+
+export function AgainBadge({ size = 'md', sound = false, delay = 0 }: { size?: 'sm' | 'md' | 'lg' | 'xl'; sound?: boolean; delay?: number }) {
+  useEffect(() => {
+    if (!sound) return;
+    // 올라가는 음이 뱃지가 커지는 순간과 겹치게 같은 시각에 냅니다.
+    const timer = setTimeout(() => sfx.play('again'), delay);
+    return () => clearTimeout(timer);
+  }, [sound, delay]);
+  return (
+    <span className={`again-badge again-${size}`} style={{ animationDelay: `${delay}ms` }} aria-label="또 당첨">
+      또?
+    </span>
+  );
+}
+
+/** 작은 선물 안내 문구 */
+export function GiftNote({ className = '' }: { className?: string }) {
+  return (
+    <span className={`gift-note ${className}`}>
+      <GiftIcon className="gift-note-icon" strokeWidth={2.6} />
+      작은 선물
+    </span>
+  );
+}

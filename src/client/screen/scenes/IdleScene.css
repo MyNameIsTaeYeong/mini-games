@@ -1,0 +1,220 @@
+/* 대기 화면. 왼쪽은 행사 제목, 오른쪽은 입장권 모양의 접속 QR */
+
+.idle {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.idle-head {
+  position: absolute;
+  left: 150px;
+  top: 50%;
+  width: 980px;
+  transform: translateY(-52%);
+  animation: idle-head-in 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes idle-head-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-52% + 30px));
+  }
+}
+
+/* 연도: 가늘고 큰 금색 숫자 */
+.idle-year {
+  margin-left: -0.045em;
+  font-size: 216px;
+  font-weight: 150;
+  line-height: 0.86;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #fff3cf 0%, #ecca74 42%, #b68c3a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.idle-title {
+  margin-top: 30px;
+  width: 100%;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+}
+
+.idle-rule {
+  display: block;
+  width: 96px;
+  height: 3px;
+  margin: 54px 0 40px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold), rgba(232, 198, 111, 0.2));
+}
+
+.idle-meta {
+  display: grid;
+  gap: 12px;
+}
+
+.idle-subtitle {
+  font-size: 34px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.idle-date {
+  font-size: 34px;
+  font-weight: 600;
+  color: var(--gold);
+  letter-spacing: 0.01em;
+}
+
+/* ───────── 입장권 ───────── */
+
+.idle-ticket {
+  position: absolute;
+  right: 170px;
+  top: 128px;
+  animation: idle-ticket-in 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms both;
+}
+
+@keyframes idle-ticket-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.98);
+  }
+}
+
+.idle-ticket-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 34px 60px rgba(0, 0, 0, 0.5));
+}
+
+.idle-ticket-main {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 26px;
+  padding: 18px 56px 0;
+}
+
+.idle-qr .join-qr-code {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 0 0 10px rgba(232, 198, 111, 0.1),
+    0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.idle-url {
+  width: 100%;
+  min-height: 44px;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+.idle-ticket-stub {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.idle-count-label {
+  font-size: 36px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.idle-count-num {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.idle-count {
+  display: inline-block;
+  min-width: 1ch;
+  font-size: 66px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--gold);
+  animation: idle-bump 700ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes idle-bump {
+  0% {
+    transform: translateY(14px) scale(0.85);
+    opacity: 0.3;
+    color: #fff3cf;
+  }
+}
+
+/* 접속 중임을 알리는 작은 점(천천히 퍼지는 고리) */
+.idle-live {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 14px rgba(47, 211, 154, 0.7);
+}
+
+.idle-live::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--green);
+  animation: idle-live 2.4s ease-out infinite;
+}
+
+@keyframes idle-live {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+.idle-guide {
+  position: absolute;
+  right: 170px;
+  top: 840px;
+  width: 560px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.42;
+  color: var(--ink);
+  animation: idle-ticket-in 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) 450ms both;
+}
+
+.idle-guide-icon {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  color: var(--gold);
+}

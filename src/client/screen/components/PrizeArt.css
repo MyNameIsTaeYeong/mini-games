@@ -1,0 +1,48 @@
+/* 상품 그림 카드. 크기는 쓰는 쪽에서 width · height로 정합니다 */
+
+.prize-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 7%;
+  isolation: isolate; /* 사진의 곱하기 합성이 카드 안에서만 일어나게 */
+}
+
+/* 밝은 진열대: 흰 배경 상품 사진은 곱하기 합성으로 배경이 카드 색에 녹아듭니다 */
+.prize-art--photo {
+  background: radial-gradient(120% 95% at 50% 28%, #fbf8f1 0%, #f1ebde 52%, #ddd2bb 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.7),
+    inset 0 -18px 40px rgba(143, 111, 42, 0.14);
+}
+
+.prize-art-img {
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  user-select: none;
+}
+
+/* 이미지가 없을 때: 남색 카드 + 금색 선물 상자 */
+.prize-art--empty {
+  color: var(--gold);
+  background: radial-gradient(95% 85% at 50% 26%, #263461 0%, #19224299 40%, #111830 100%), #111830;
+  box-shadow: inset 0 0 0 1.5px rgba(232, 198, 111, 0.55);
+}
+
+.prize-art--empty::before {
+  content: '';
+  position: absolute;
+  inset: 5.5%;
+  border: 1px solid rgba(232, 198, 111, 0.2);
+  border-radius: 5%;
+  pointer-events: none;
+}
+
+.prize-art-icon {
+  width: 46%;
+  height: 46%;
+  filter: drop-shadow(0 0 14px rgba(232, 198, 111, 0.35));
+}

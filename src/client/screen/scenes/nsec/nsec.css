@@ -1,0 +1,1031 @@
+/* 정확히 N초 — 발표용 화면. 크기는 1920×1080 무대 px 기준. 애니메이션 지연은 --d(서버 시각 기준, helpers.tsx)로 맞춥니다. */
+
+.nsec {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.nsec::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(1000px 560px at 50% 48%, rgba(232, 198, 111, 0.07), transparent 70%),
+    radial-gradient(1400px 500px at 50% 112%, rgba(232, 198, 111, 0.06), transparent 70%);
+}
+
+/* ───────── 위 막대 ───────── */
+
+.nsec-top {
+  position: absolute;
+  top: 36px;
+  left: 72px;
+  right: 72px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, rgba(232, 198, 111, 0.5) 12%, rgba(232, 198, 111, 0.5) 88%, transparent) 1;
+}
+
+.nsec-top-title {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.nsec-game {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+
+.nsec-top-target {
+  font-size: 36px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.nsec-top-target b {
+  margin: 0 6px;
+  font-size: 56px;
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.nsec-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 22px 8px;
+  border-radius: 999px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.nsec-badge.is-real {
+  background: linear-gradient(180deg, #f6dd96, #c9a24a);
+  color: var(--gold-ink);
+  box-shadow: 0 6px 24px rgba(232, 198, 111, 0.22);
+}
+
+.nsec-badge.is-practice {
+  border: 2px solid rgba(138, 190, 255, 0.55);
+  background: rgba(90, 169, 255, 0.08);
+  color: #b9d8ff;
+}
+
+.nsec-badge.is-big {
+  padding: 10px 36px 12px;
+  font-size: 42px;
+}
+
+/* ───────── 안내 · 참가 ───────── */
+
+.nsec-intro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: 90px 110px;
+}
+
+.nsec-intro.has-side {
+  grid-template-columns: minmax(0, 1fr) 470px;
+  column-gap: 72px;
+  justify-items: stretch;
+}
+
+.nsec-intro-main {
+  display: grid;
+  justify-items: center;
+  gap: 34px;
+  text-align: center;
+}
+
+.has-side .nsec-intro-main {
+  justify-items: start;
+  text-align: left;
+}
+
+.nsec-goal {
+  display: flex;
+  align-items: baseline;
+  gap: 28px;
+  margin: 4px 0 0;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  animation: nsec-rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.nsec-goal-pre {
+  font-size: 124px;
+  color: var(--ink);
+}
+
+.nsec-goal-num,
+.nsec-count,
+.nsec-closed-big {
+  background: linear-gradient(180deg, #fff6da 0%, #ecd08a 46%, #b98f3a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.nsec-goal-num {
+  font-size: 310px;
+  line-height: 0.9;
+  filter: drop-shadow(0 14px 44px rgba(232, 198, 111, 0.22));
+}
+
+.nsec-goal-unit {
+  font-size: 140px;
+  color: var(--gold);
+}
+
+.has-side .nsec-goal-pre {
+  font-size: 104px;
+}
+
+.has-side .nsec-goal-num {
+  font-size: 260px;
+}
+
+.has-side .nsec-goal-unit {
+  font-size: 120px;
+}
+
+.nsec-intro-prize {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 48px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.nsec-intro-prize b {
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.nsec-intro-prize small {
+  padding: 4px 18px 6px;
+  border: 1px solid rgba(232, 198, 111, 0.35);
+  border-radius: 999px;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.nsec-intro-prize img {
+  width: 104px;
+  height: 104px;
+  object-fit: cover;
+  border-radius: 18px;
+  border: 1px solid rgba(232, 198, 111, 0.4);
+  background: #fff;
+}
+
+.nsec-intro-prize.is-practice {
+  font-weight: 800;
+  color: #b9d8ff;
+}
+
+.nsec-rules {
+  display: grid;
+  gap: 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rule;
+  font-size: 36px;
+  color: var(--ink-2);
+  text-align: left;
+}
+
+.nsec-rules li {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  counter-increment: rule;
+}
+
+.nsec-rules li::before {
+  content: counter(rule);
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1.5px solid rgba(232, 198, 111, 0.6);
+  border-radius: 50%;
+  color: var(--gold);
+  font-size: 24px;
+  font-weight: 800;
+  transform: translateY(-5px);
+}
+
+.nsec-side {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 26px;
+  padding: 46px 36px;
+  border: 1px solid rgba(232, 198, 111, 0.24);
+  border-radius: 34px;
+  background: linear-gradient(180deg, rgba(31, 41, 69, 0.78), rgba(23, 31, 54, 0.62));
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+  animation: nsec-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.nsec-side.is-ready {
+  min-height: 440px;
+}
+
+.nsec-side-count {
+  font-size: 46px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.nsec-side-count b {
+  margin-right: 8px;
+  font-size: 104px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--gold);
+}
+
+.nsec-side-soon {
+  font-size: 52px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--ink);
+  animation: nsec-breathe 2400ms ease-in-out infinite;
+}
+
+/* ───────── 진행 ───────── */
+
+.nsec-run {
+  position: absolute;
+  top: 170px;
+  left: 0;
+  right: 0;
+  height: 600px;
+  display: grid;
+  place-items: center;
+}
+
+.nsec-count {
+  font-size: 560px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  animation: nsec-count 1000ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) both;
+}
+
+.nsec-clock-wrap {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+
+.nsec-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  line-height: 1;
+}
+
+.nsec-clock span {
+  font-size: 310px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-shadow: 0 0 70px rgba(232, 198, 111, 0.2);
+}
+
+.nsec-clock small {
+  font-size: 110px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.nsec-go {
+  position: absolute;
+  top: -150px;
+  font-size: 120px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  animation: nsec-go 1100ms ease-out var(--d, 0ms) both;
+}
+
+.nsec-clock-wrap.is-hidden {
+  animation: nsec-veil 800ms ease-out var(--d, 0ms) both;
+}
+
+.nsec-clock-wrap.is-hidden .nsec-clock span {
+  color: rgba(246, 241, 230, 0.28);
+  text-shadow: none;
+}
+
+.nsec-hidden-msg {
+  font-size: 76px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--gold);
+}
+
+.nsec-run-goal {
+  position: absolute;
+  top: 790px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 44px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.nsec-run-goal b {
+  margin: 0 6px;
+  font-size: 64px;
+  font-weight: 900;
+  color: var(--gold);
+}
+
+.nsec-pressed {
+  position: absolute;
+  left: 50%;
+  bottom: 62px;
+  width: 980px;
+  display: grid;
+  gap: 14px;
+  transform: translateX(-50%);
+}
+
+.nsec-pressed p {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 12px;
+  font-size: 40px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.nsec-pressed b {
+  font-size: 68px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.nsec-bar {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.nsec-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #b98f3a, #f2d68b);
+  transition: width 300ms ease;
+}
+
+/* ───────── 마감 ───────── */
+
+.nsec-closed {
+  position: absolute;
+  inset: 128px 0 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 24px;
+  animation: nsec-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) both;
+}
+
+.nsec-closed-big {
+  font-size: 270px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.nsec-closed-sub {
+  font-size: 68px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.nsec-closed-stat {
+  font-size: 40px;
+  color: var(--muted);
+}
+
+.nsec-closed-stat b {
+  color: var(--ink-2);
+}
+
+/* ───────── 결과 ───────── */
+
+.nsec-empty {
+  position: absolute;
+  inset: 128px 0 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  font-size: 76px;
+  font-weight: 800;
+  color: var(--ink-2);
+}
+
+.nsec-empty small {
+  font-size: 36px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.nsec-board {
+  position: absolute;
+  top: 160px;
+  left: 72px;
+  right: 72px;
+  bottom: 42px;
+  display: grid;
+  grid-template-columns: 560px minmax(0, 1fr);
+  column-gap: 56px;
+}
+
+.nsec-board.is-solo {
+  grid-template-columns: 820px;
+  justify-content: center;
+}
+
+/* 1위 자리 */
+.nsec-hero {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 44px 34px;
+  border: 1px solid rgba(232, 198, 111, 0.28);
+  border-radius: 38px;
+  background:
+    radial-gradient(420px 320px at 50% 30%, rgba(232, 198, 111, 0.09), transparent 70%),
+    linear-gradient(180deg, rgba(31, 41, 69, 0.88), rgba(15, 20, 37, 0.88));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 40px 100px rgba(0, 0, 0, 0.4);
+  text-align: center;
+  transition:
+    border-color 400ms ease,
+    box-shadow 400ms ease;
+}
+
+.nsec-hero-rank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 66px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--gold);
+}
+
+.nsec-hero-rank::after {
+  content: '';
+  width: 180px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(232, 198, 111, 0.7), transparent);
+}
+
+.nsec-hero-q {
+  font-size: 220px;
+  font-weight: 900;
+  line-height: 1;
+  color: rgba(246, 241, 230, 0.14);
+}
+
+.nsec-hero.is-drum {
+  border-color: rgba(232, 198, 111, 0.75);
+  animation: nsec-drum 380ms ease-in-out infinite alternate;
+}
+
+.nsec-hero.is-drum .nsec-hero-q {
+  color: var(--gold);
+  text-shadow: 0 0 60px rgba(232, 198, 111, 0.6);
+  animation: nsec-breathe 760ms ease-in-out infinite;
+}
+
+.nsec-hero-drum {
+  font-size: 48px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.nsec-hero.is-shown {
+  animation: nsec-hero-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) both;
+}
+
+.nsec-hero.is-win {
+  border-color: rgba(240, 210, 130, 0.95);
+  background:
+    radial-gradient(460px 360px at 50% 34%, rgba(232, 198, 111, 0.22), transparent 70%),
+    linear-gradient(180deg, rgba(48, 50, 66, 0.92), rgba(22, 24, 38, 0.92));
+  box-shadow:
+    0 0 0 2px rgba(232, 198, 111, 0.35),
+    0 0 140px rgba(232, 198, 111, 0.28),
+    0 40px 100px rgba(0, 0, 0, 0.45);
+}
+
+.nsec-hero.is-again {
+  border-color: rgba(255, 61, 139, 0.6);
+}
+
+.nsec-hero.is-practice {
+  border-color: rgba(232, 198, 111, 0.6);
+  box-shadow:
+    0 0 90px rgba(232, 198, 111, 0.14),
+    0 40px 100px rgba(0, 0, 0, 0.4);
+}
+
+.nsec-hero-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  font-size: 80px; /* “또?” 뱃지 크기 기준 */
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.nsec-hero-rec {
+  font-size: 44px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.nsec-hero-rec b {
+  margin-right: 6px;
+  font-size: 100px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.nsec-hero-err {
+  padding: 6px 24px 8px;
+  border: 1px solid rgba(232, 198, 111, 0.32);
+  border-radius: 999px;
+  background: rgba(232, 198, 111, 0.1);
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.nsec-hero-prize {
+  margin-top: 12px;
+  padding: 14px 32px 16px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #f6dd96, #c9a24a);
+  box-shadow: 0 10px 40px rgba(232, 198, 111, 0.3);
+  font-size: 46px;
+  font-weight: 900;
+  color: var(--gold-ink);
+  animation: nsec-pop 700ms cubic-bezier(0.2, 1.4, 0.4, 1) calc(var(--d, 0ms) + 350ms) both;
+}
+
+.nsec-hero-gift {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 34px;
+  font-weight: 700;
+  color: #ffc2da;
+  animation: nsec-pop 600ms cubic-bezier(0.2, 1.4, 0.4, 1) var(--d, 0ms) both;
+}
+
+.nsec .nsec-hero-gift .gift-note {
+  font-size: 40px;
+}
+
+.nsec-hero-pass {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 16px 30px 18px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #f6dd96, #c9a24a);
+  box-shadow: 0 10px 40px rgba(232, 198, 111, 0.3);
+  color: var(--gold-ink);
+  animation: nsec-pop 700ms cubic-bezier(0.2, 1.4, 0.4, 1) var(--d, 0ms) both;
+}
+
+.nsec-hero-pass span {
+  font-size: 34px;
+  font-weight: 800;
+}
+
+.nsec-hero-pass b {
+  font-size: 54px;
+  font-weight: 900;
+}
+
+.nsec-hero-note {
+  margin-top: 10px;
+  font-size: 34px;
+  font-weight: 700;
+  color: #b9d8ff;
+}
+
+.nsec-tie {
+  display: block;
+  font-size: 22px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.nsec-hero-rank .nsec-tie {
+  font-size: 28px;
+}
+
+/* 2위 아래 순위표 */
+.nsec-table {
+  --tpl: 140px minmax(0, 1fr) 220px 190px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.nsec-table.is-two {
+  --tpl: 92px minmax(0, 1fr) 150px 128px;
+}
+
+.nsec-thead {
+  display: grid;
+  grid-template-columns: var(--tpl);
+  column-gap: 16px;
+  padding: 0 28px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.nsec-thead span:nth-child(n + 3) {
+  text-align: right;
+}
+
+.nsec-table.is-two .nsec-thead {
+  display: none;
+}
+
+.nsec-rows {
+  display: grid;
+  grid-template-rows: repeat(var(--per-col), var(--row-h));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px 18px;
+  align-content: start;
+}
+
+.nsec-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--tpl);
+  align-items: center;
+  column-gap: 16px;
+  padding: 0 28px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 18px;
+  font-size: calc(var(--row-h) * 0.5);
+  transition: filter 450ms ease;
+}
+
+.nsec-row.is-wait {
+  background: rgba(255, 255, 255, 0.025);
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.nsec-wait-bar {
+  grid-column: 2 / -1;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+}
+
+.nsec-row.is-shown {
+  background: linear-gradient(90deg, rgba(31, 41, 69, 0.95), rgba(23, 31, 54, 0.9));
+  border-color: rgba(255, 255, 255, 0.09);
+  animation: nsec-row-in 560ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) both;
+}
+
+/* 공개되는 순간 금빛 테두리가 번쩍 */
+.nsec-row.is-shown::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--gold);
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  animation: nsec-flash 1300ms ease-out var(--d, 0ms) both;
+}
+
+.nsec-row.is-again {
+  border-color: rgba(255, 61, 139, 0.35);
+}
+
+.nsec-row-glow {
+  position: absolute;
+  inset: -2px;
+  border: 2px solid rgba(240, 210, 130, 0.95);
+  border-radius: 20px;
+  background: linear-gradient(90deg, rgba(232, 198, 111, 0.3), rgba(232, 198, 111, 0.08));
+  box-shadow: 0 0 60px rgba(232, 198, 111, 0.35);
+  pointer-events: none;
+  animation: nsec-glow 700ms ease-out var(--d, 0ms) both;
+}
+
+.nsec-board.is-drum .nsec-row.is-shown {
+  filter: brightness(0.45) saturate(0.7);
+}
+
+.nsec-board.is-passed .nsec-row.is-shown:not(.is-win) {
+  filter: brightness(0.6) saturate(0.8);
+}
+
+.nsec-rank {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  line-height: 1;
+}
+
+.nsec-rank-n {
+  font-size: calc(var(--row-h) * 0.52);
+  font-weight: 900;
+  color: var(--ink-2);
+}
+
+.nsec-rank-n small {
+  margin-left: 2px;
+  font-size: 0.55em;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.nsec-row.is-wait .nsec-rank-n {
+  color: rgba(255, 255, 255, 0.2);
+}
+
+.nsec-name {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.nsec-name-text {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.nsec-row-note {
+  display: inline-flex;
+  flex: none;
+  animation: nsec-pop 600ms cubic-bezier(0.2, 1.4, 0.4, 1) var(--d, 0ms) both;
+}
+
+.nsec .nsec-row-note .gift-note {
+  font-size: 28px;
+}
+
+.nsec-row-note.is-win {
+  padding: 6px 18px 8px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f6dd96, #c9a24a);
+  font-size: 30px;
+  font-weight: 900;
+  color: var(--gold-ink);
+  white-space: nowrap;
+}
+
+.nsec-table.is-two .nsec-row-note.is-win {
+  font-size: 22px;
+}
+
+.nsec-rec,
+.nsec-err {
+  position: relative;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.nsec-rec {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.nsec-rec small {
+  margin-left: 2px;
+  font-size: 0.6em;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.nsec-err {
+  font-size: calc(var(--row-h) * 0.42);
+  font-weight: 700;
+  color: var(--gold);
+}
+
+/* ───────── 움직임 ───────── */
+
+@keyframes nsec-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nsec-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes nsec-count {
+  0% {
+    opacity: 0;
+    transform: scale(1.5);
+    filter: blur(16px);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+  78% {
+    opacity: 1;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes nsec-go {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  28% {
+    transform: scale(1);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+
+@keyframes nsec-veil {
+  0% {
+    opacity: 0;
+    filter: blur(20px);
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+@keyframes nsec-row-in {
+  0% {
+    opacity: 0;
+    transform: translateX(90px);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nsec-flash {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes nsec-drum {
+  from {
+    box-shadow:
+      0 0 0 0 rgba(232, 198, 111, 0),
+      0 40px 100px rgba(0, 0, 0, 0.4);
+  }
+  to {
+    box-shadow:
+      0 0 70px 8px rgba(232, 198, 111, 0.35),
+      0 40px 100px rgba(0, 0, 0, 0.4);
+  }
+}
+
+@keyframes nsec-hero-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+    filter: blur(14px) brightness(2);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.03);
+    filter: blur(0) brightness(1.35);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes nsec-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nsec-glow {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

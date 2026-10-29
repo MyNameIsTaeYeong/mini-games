@@ -1,0 +1,428 @@
+/* 스페어 게임 — 카드 뒤집기. 무대 1920×1080 기준 px */
+
+.cards-headline {
+  position: absolute;
+  left: 80px;
+  right: 520px;
+  top: 116px;
+  font-size: 80px;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  animation: door-rise 520ms ease-out both;
+}
+
+.cards-subline {
+  position: absolute;
+  left: 82px;
+  top: 212px;
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.cards-status {
+  padding: 8px 28px 10px;
+  border-radius: 999px;
+  background: var(--d-gold);
+  color: var(--gold-ink);
+  font-size: 32px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cards-status.is-idle {
+  background: transparent;
+  color: var(--ink-2);
+  border: 1px solid var(--d-line);
+}
+
+/* 카드 판 */
+.cards-table {
+  position: absolute;
+}
+
+.cards-table::before {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  border-radius: 48px;
+  background: radial-gradient(60% 62% at 50% 50%, rgba(232, 198, 111, 0.07), transparent 72%);
+  pointer-events: none;
+}
+
+.cards-card {
+  position: absolute;
+}
+
+.cards-card.is-moving {
+  will-change: transform;
+}
+
+/* 카드 뒷면 */
+.cards-back {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid rgba(232, 198, 111, 0.62);
+  border-radius: calc(var(--cw, 200px) * 0.08);
+  background:
+    radial-gradient(70% 55% at 50% 50%, rgba(232, 198, 111, 0.14), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(232, 198, 111, 0.07) 0 2px, transparent 2px 13px),
+    repeating-linear-gradient(-45deg, rgba(232, 198, 111, 0.07) 0 2px, transparent 2px 13px),
+    linear-gradient(160deg, #1f2b4e, #10172e);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+}
+
+.cards-back-frame {
+  position: absolute;
+  inset: 7%;
+  border: 1px solid rgba(232, 198, 111, 0.42);
+  border-radius: calc(var(--cw, 200px) * 0.05);
+}
+
+.cards-num {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(232, 198, 111, 0.78);
+  border-radius: 50%;
+  background: radial-gradient(circle, #1c2646 58%, #131b36);
+  box-shadow: 0 0 0 4px rgba(16, 23, 46, 0.9);
+  color: var(--ink);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cards-emblem {
+  position: relative;
+  transform: rotate(45deg);
+  border: 2px solid rgba(232, 198, 111, 0.75);
+  box-shadow: 0 0 0 5px rgba(16, 23, 46, 0.9), 0 0 0 6px rgba(232, 198, 111, 0.3);
+}
+
+/* 뽑힌 자리 */
+.cards-slot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4%;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.cards-slot.is-empty {
+  border: 2px dashed rgba(232, 198, 111, 0.3);
+}
+
+.cards-slot.is-taken {
+  border: 2px solid var(--d-gold);
+  background: linear-gradient(180deg, #faf4e6, #eadfc4);
+  box-shadow: 0 0 26px rgba(232, 198, 111, 0.32);
+  animation: cards-taken-in 520ms ease-out both;
+}
+
+.cards-slot-num {
+  font-weight: 800;
+  line-height: 1;
+  color: rgba(232, 198, 111, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+
+.cards-slot.is-taken .cards-slot-num {
+  color: #9a7322;
+}
+
+.cards-slot-name {
+  max-width: 92%;
+  overflow: hidden;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--d-face-ink);
+}
+
+@keyframes cards-taken-in {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 당첨자 칸 */
+.cards-panel {
+  position: absolute;
+  padding-left: 36px;
+  border-left: 1px solid var(--d-line-soft);
+}
+
+.cards-panel-head {
+  height: 76px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--d-gold);
+}
+
+.cards-panel-head b {
+  font-size: 46px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cards-panel-head small {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.cards-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.cards-row-tag {
+  flex: none;
+  min-width: 86px;
+  padding: 4px 12px 6px;
+  border: 1px solid var(--d-line-soft);
+  border-radius: 999px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.cards-row.is-card.is-filled .cards-row-tag,
+.cards-row.is-card.is-pending .cards-row-tag {
+  border-color: transparent;
+  background: var(--d-gold);
+  color: var(--gold-ink);
+}
+
+.cards-row-name {
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.cards-row-name.is-new {
+  animation: cards-row-in 640ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.cards-row-wait {
+  font-size: 40px;
+  font-weight: 800;
+  color: rgba(232, 198, 111, 0.3);
+}
+
+.cards-row.is-pending .cards-row-wait {
+  color: var(--d-gold);
+  animation: cards-pulse 1s ease-in-out infinite;
+}
+
+@keyframes cards-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cards-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* 앞으로 나온 카드 */
+.cards-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background: radial-gradient(55% 60% at 50% 56%, rgba(4, 6, 11, 0.55), rgba(4, 6, 11, 0.93));
+}
+
+.cards-big {
+  --cw: 420px;
+  position: absolute;
+  z-index: 45;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  filter: drop-shadow(0 34px 60px rgba(0, 0, 0, 0.6));
+}
+
+.cards-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: radial-gradient(120% 80% at 50% 0%, #fffaf0, #f4e9d0 60%, #e7d7b3);
+  color: var(--d-face-ink);
+  transition: box-shadow 500ms;
+}
+
+.cards-face-frame {
+  position: absolute;
+  inset: 14px;
+  border: 2px solid #c9a24a;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 6px #f7eedb,
+    inset 0 0 0 7px rgba(201, 162, 74, 0.5);
+}
+
+.cards-face-band,
+.cards-face-crest,
+.cards-face-prize,
+.cards-face-plate {
+  position: absolute;
+  left: 34px;
+  right: 34px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.cards-face-band {
+  top: 6%;
+  height: 12%;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #8f6f2a;
+}
+
+.cards-face-crest {
+  top: 23%;
+  height: 19%;
+  font-size: 62px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #9a7322;
+}
+
+.cards-face-prize {
+  top: 46%;
+  height: 20%;
+  padding: 0 10px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #4a557e;
+}
+
+.cards-face-plate {
+  top: 72%;
+  height: 22%;
+  left: 30px;
+  right: 30px;
+  border-top: 2px solid rgba(201, 162, 74, 0.55);
+}
+
+.cards-face-name {
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: #121935;
+  animation: cards-name-in 640ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.cards-face-shimmer {
+  width: 72%;
+  height: 40%;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(201, 162, 74, 0.14), rgba(201, 162, 74, 0.45), rgba(201, 162, 74, 0.14));
+  background-size: 200% 100%;
+  animation: cards-shimmer 900ms linear infinite;
+}
+
+.cards-big.is-revealed .cards-face {
+  box-shadow:
+    0 0 0 3px #ffe7ad,
+    0 0 90px rgba(255, 217, 138, 0.6);
+}
+
+@keyframes cards-name-in {
+  from {
+    opacity: 0;
+    transform: scale(1.45);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes cards-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* 덮개(뒷면): 위에서부터 잘려 나감 */
+.cards-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.cards-cover .cards-back {
+  border-radius: 22px;
+  box-shadow: none;
+}
+
+/* 벗겨진 끝이 말려 올라간 부분(덮개 뒷면) */
+.cards-curl {
+  position: absolute;
+  z-index: 3;
+  left: -2px;
+  right: -2px;
+  border-radius: 0 0 46% 46% / 0 0 100% 100%;
+  background: linear-gradient(180deg, #fff3cf 0%, #e3c47a 30%, #b8913c 70%, #7d5f22 100%);
+  box-shadow:
+    inset 0 -6px 10px rgba(80, 58, 14, 0.35),
+    0 18px 24px rgba(0, 0, 0, 0.5);
+}
+
+.cards-curl::before {
+  /* 접힌 선의 반짝임 */
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.85);
+}

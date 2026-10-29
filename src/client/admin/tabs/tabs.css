@@ -1,0 +1,600 @@
+/* 상품 · 참가자 · 당첨 · 문항 · 설정 · 기록 탭 */
+
+.ad-tabhead {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 12px;
+}
+
+.ad-tabhead h2 {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.ad-tabhead-meta {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.ad-tabhead-meta b {
+  color: var(--ink);
+}
+
+.ad-tabnote {
+  max-width: 96ch;
+  margin: -4px 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ad-addform {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-style: dashed;
+}
+
+.ad-addform-k {
+  margin-right: 4px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.ad-grow {
+  flex: 1;
+  min-width: 220px;
+}
+
+.ad-mini-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ad-mini-field b {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+/* ── 상품 */
+.ad-prizes {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ad-prize {
+  display: grid;
+  grid-template-columns: 30px 96px minmax(0, 1fr) 128px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.ad-prize.is-shown {
+  border-color: rgba(90, 169, 255, 0.45);
+}
+
+.ad-prize.is-playing {
+  border-color: rgba(47, 211, 154, 0.42);
+}
+
+.ad-prize-order {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.ad-prize-index {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-2);
+}
+
+.ad-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: #0d1324;
+}
+
+.ad-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ad-thumb-empty {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.ad-thumb-up {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  height: 26px;
+  background: rgba(9, 13, 23, 0.8);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.ad-thumb:hover .ad-thumb-up,
+.ad-thumb:focus-within .ad-thumb-up,
+.ad-thumb-up.is-busy,
+.ad-thumb:has(.ad-thumb-empty) .ad-thumb-up {
+  opacity: 1;
+}
+
+.ad-thumb-up input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+fieldset:disabled .ad-thumb-up {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.ad-prize-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ad-prize-name {
+  width: calc(100% + 10px);
+  margin-left: -10px;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.ad-prize-fields {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.ad-prize-winners {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.ad-prize-winners .ad-sub-k {
+  display: inline;
+  margin: 0 2px 0 0;
+}
+
+.ad-prize-winners .ad-chip {
+  height: 24px;
+  font-size: 12.5px;
+}
+
+.ad-prize-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ad-prize-minor {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.ad-done-num {
+  color: var(--green);
+}
+
+/* ── 참가자 */
+.ad-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ad-search {
+  width: 260px;
+}
+
+.ad-people td:first-child,
+.ad-people th:first-child {
+  padding-left: 16px;
+}
+
+.ad-people td:last-child,
+.ad-people th:last-child {
+  padding-right: 16px;
+}
+
+.ad-online {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ad-online::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4a5170;
+}
+
+.ad-online.is-on {
+  color: var(--ink-2);
+}
+
+.ad-online.is-on::before {
+  background: var(--green);
+  box-shadow: 0 0 0 3px rgba(47, 211, 154, 0.18);
+}
+
+/* ── 당첨 · 작은 선물 */
+.ad-wins-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.ad-wins-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ad-wincard .ad-card-head {
+  margin-bottom: 4px;
+}
+
+.ad-winlist {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 6px;
+}
+
+.ad-winlist li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.ad-winlist-no {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ad-gold-soft);
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ad-winlist-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.ad-gifts {
+  position: sticky;
+  top: 0;
+}
+
+.ad-gifts .ad-table-wrap {
+  max-height: 520px;
+  margin-top: 8px;
+}
+
+/* ── 문항 */
+.ad-questions {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ad-question {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 8px 12px 10px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.ad-question.is-used {
+  box-shadow: inset 3px 0 0 rgba(90, 169, 255, 0.6);
+}
+
+.ad-question-no {
+  padding-top: 8px;
+  font-weight: 800;
+  color: var(--ink-2);
+  text-align: right;
+}
+
+.ad-question-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ad-question-text {
+  width: 100%;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.ad-question-opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ad-opt-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ad-opt-field .ad-input {
+  flex: 1;
+  color: var(--ink-2);
+}
+
+.ad-opt-field .ad-opt-key {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ad-question-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.ad-question-used {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.ad-question-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ad-question-tools .ad-link {
+  margin-left: 8px;
+}
+
+.ad-addform--q .ad-input:not(.ad-grow) {
+  width: 180px;
+}
+
+/* ── 설정 */
+.ad-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.ad-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ad-form-row {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.ad-form-row > span:first-child {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.ad-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ad-volume input[type='range'] {
+  width: 220px;
+  accent-color: var(--gold);
+}
+
+.ad-volume-num {
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 기록 · 데이터 */
+.ad-data-grid {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.ad-data-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ad-data-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ad-autobackup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+}
+
+.ad-autobackup .ad-sub-k {
+  margin-bottom: 2px;
+}
+
+.ad-danger-card {
+  border-color: rgba(255, 90, 95, 0.3);
+}
+
+.ad-danger-card .ad-card-title {
+  color: #ffb4b6;
+}
+
+.ad-reset-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ad-reset-label b {
+  color: var(--ink);
+}
+
+.ad-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 560px;
+  overflow-y: auto;
+}
+
+.ad-log-item {
+  display: grid;
+  grid-template-columns: 66px 50px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.ad-log-item:last-child {
+  border-bottom: 0;
+}
+
+.ad-log-time {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ad-log-kind {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.ad-log--win .ad-log-kind {
+  background: var(--ad-gold-soft);
+  color: var(--gold);
+}
+
+.ad-log--gift .ad-log-kind {
+  background: rgba(177, 151, 252, 0.15);
+  color: #cbb8ff;
+}
+
+.ad-log--restart .ad-log-kind,
+.ad-log--reset .ad-log-kind {
+  background: rgba(255, 90, 95, 0.15);
+  color: #ff9a9d;
+}
+
+.ad-log--stage .ad-log-kind,
+.ad-log--round .ad-log-kind,
+.ad-log--show .ad-log-kind {
+  background: rgba(90, 169, 255, 0.12);
+  color: #8cc4ff;
+}
+
+.ad-log--restore .ad-log-kind {
+  background: rgba(47, 211, 154, 0.13);
+  color: var(--green);
+}

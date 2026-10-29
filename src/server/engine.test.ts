@@ -1,0 +1,529 @@
+// 엔진 통합 테스트: 가짜 시계로 시간을 앞당기며 행사 전체 흐름과 완료 기준을 확인합니다.
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { RESET_PHRASE } from '../shared/games.ts';
+import { CARDS, DOOR, LUPI, MARATHON, NSEC, PLANE } from '../shared/timing.ts';
+import type { AdminCommand, DoorRound, LupiRound, MarathonRound, NsecRound, PlaneRound, PlayerAction } from '../shared/types.ts';
+import { Store } from './db.ts';
+import { Engine } from './engine.ts';
+import { adminView, playerView, screenView } from './views.ts';
+
+function setup(file = ':memory:') {
+  let t = Date.UTC(2026, 10, 24, 10, 0, 0);
+  const store = new Store(file);
+  const engine = new Engine(store, { now: () => t });
+  engine.adminConnected('admin');
+  let n = 0;
+  const run = (cmd: AdminCommand) => engine.admin('admin', { id: `c${++n}`, rev: engine.data.flowRev, cmd });
+  const cmd = (c: AdminCommand) => {
+    const ack = run(c);
+    if (!ack.ok) throw new Error(`${c.type}: ${ack.error}`);
+    return ack.data;
+  };
+  const players: string[] = [];
+  const enter = (name: string) => {
+    const ack = engine.player(null, { type: 'enter', name });
+    assert.ok(ack.ok, !ack.ok ? ack.error : '');
+    players.push(ack.data!.token!);
+    return ack.data!.token!;
+  };
+  const act = (token: string, a: PlayerAction) => engine.player(token, a);
+  const advance = (ms: number) => {
+    t += ms;
+    engine.tick();
+  };
+  const idOf = (token: string) => engine.participantByToken(token)!.id;
+  const round = <R>() => engine.current() as R;
+  return { engine, store, cmd, run, enter, act, advance, idOf, round, players, now: () => t };
+}
+
+function seedPlayers(s: ReturnType<typeof setup>, count: number) {
+  return Array.from({ length: count }, (_, i) => s.enter(`참가자${i + 1}`));
+}
+
+// ───────── 입장 · 재접속 · 이름
+
+test('입장: 같은 이름도 들어오고 관리자 화면에 중복 표시, 토큰으로 같은 참가자 복귀, 이름 정정', () => {
+  const s = setup();
+  const a = s.enter('김민수');
+  const b = s.enter('김 민수'); // 띄어쓰기만 다른 같은 이름
+  s.enter('이영희');
+  let admin = adminView(s.engine, 'admin');
+  assert.deepEqual(admin.participants.map((p) => p.dup), [true, true, false]);
+  // 같은 토큰 = 같은 참가자
+  assert.equal(playerView(s.engine, a).kind, 'lobby');
+  assert.equal((playerView(s.engine, a) as { me: { name: string } }).me.name, '김민수');
+  // 이름 정정 후 중복 해소, 발표용 화면 이름도 바뀜
+  assert.ok(s.act(b, { type: 'rename', name: '김민수B' }).ok);
+  admin = adminView(s.engine, 'admin');
+  assert.deepEqual(admin.participants.map((p) => p.dup), [false, false, false]);
+  assert.ok(s.engine.recentLogs.some((l) => l.kind === 'rename' && l.text.includes('김 민수 → 김민수B')));
+  // 잘못된 이름
+  assert.equal(s.engine.player(null, { type: 'enter', name: '   ' }).ok, false);
+  assert.equal(s.engine.player(null, { type: 'enter', name: '가'.repeat(21) }).ok, false);
+  // 없는 토큰은 입장 화면
+  assert.equal(playerView(s.engine, 'nope').kind, 'enter');
+});
+
+// ───────── 마라톤 + 당첨 기록 + 수량
+
+test('마라톤: 참가 마감 후 참가 불가, 1~6위 당첨, 수량 차감, 휴대폰에는 결과 없음', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 20);
+  s.cmd({ type: 'show.prize', prizeId: 'p1' });
+  assert.equal(screenView(s.engine).view, 'prize');
+  s.cmd({ type: 'round.create', prizeId: 'p1' });
+  s.cmd({ type: 'entry.open' });
+  const r = s.round<MarathonRound>();
+  for (const tk of tokens.slice(0, 18)) assert.ok(s.act(tk, { type: 'join', roundNo: r.no }).ok);
+  assert.equal(playerView(s.engine, tokens[0]).kind, 'done');
+  assert.equal(playerView(s.engine, tokens[19]).kind, 'join');
+  // 참가 순서대로 화면에 등장
+  const sv = screenView(s.engine).round as { runners: { name: string }[] };
+  assert.deepEqual(sv.runners.slice(0, 3).map((x) => x.name), ['참가자1', '참가자2', '참가자3']);
+  s.cmd({ type: 'entry.close' });
+  const late = s.act(tokens[19], { type: 'join', roundNo: r.no });
+  assert.equal(late.ok, false);
+  assert.equal(playerView(s.engine, tokens[19]).kind, 'closed');
+
+  s.cmd({ type: 'marathon.start' });
+  assert.equal(playerView(s.engine, tokens[0]).kind, 'playing');
+  // 레이스 중에는 시상대 공개 불가
+  assert.equal(s.run({ type: 'marathon.result' }).ok, false);
+  const race = s.round<MarathonRound>().race!; // 거절된 명령 뒤에는 상태 객체가 새로 만들어지므로 다시 읽습니다
+  s.advance(MARATHON.countdownMs + race.durationMs + 10);
+  assert.equal(s.round<MarathonRound>().stage, 'finished');
+  s.cmd({ type: 'marathon.result' });
+  const wins = s.engine.data.wins.filter((w) => !w.voided);
+  assert.equal(wins.length, 6);
+  assert.equal(s.engine.remaining('p1'), 0);
+  // 당첨자는 1~6위
+  const order = [...race.runners].sort((a, b) => a.place - b.place).map((x) => x.id);
+  assert.deepEqual(wins.map((w) => w.participantId), order.slice(0, 6));
+  // 휴대폰 뷰에는 순위 · 당첨 정보가 없음
+  for (const tk of tokens) assert.ok(!JSON.stringify(playerView(s.engine, tk)).match(/place|award|win|rank/));
+});
+
+test('발표용 화면을 새로고침해도 같은 경기 · 같은 결과(서버 재시작 포함)', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'lucky-'));
+  try {
+    const file = path.join(dir, 'event.db');
+    const s = setup(file);
+    const tokens = seedPlayers(s, 30);
+    s.cmd({ type: 'round.create', prizeId: 'p1' });
+    s.cmd({ type: 'entry.open' });
+    for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<MarathonRound>().no });
+    s.cmd({ type: 'entry.close' });
+    s.cmd({ type: 'marathon.start' });
+    const before = JSON.stringify(screenView(s.engine).round);
+    s.store.close();
+    // 서버 재시작
+    const again = new Engine(new Store(file), { now: s.now });
+    assert.equal(JSON.stringify(screenView(again).round), before);
+    assert.equal(again.participantByToken(tokens[3])?.name, '참가자4');
+    again.store.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ───────── 중복 당첨(또?) · 소수의 문 · 카드
+
+/** 마라톤으로 6명을 기당첨자로 만들고 그 ID를 돌려줍니다 */
+function runMarathon(s: ReturnType<typeof setup>, tokens: string[]) {
+  s.cmd({ type: 'round.create', prizeId: 'p1', force: true });
+  s.cmd({ type: 'entry.open' });
+  for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<MarathonRound>().no });
+  s.cmd({ type: 'entry.close' });
+  s.cmd({ type: 'marathon.start' });
+  s.advance(MARATHON.countdownMs + s.round<MarathonRound>().race!.durationMs + 10);
+  s.cmd({ type: 'marathon.result' });
+  return s.engine.data.wins.filter((w) => !w.voided).map((w) => w.participantId);
+}
+
+test('소수의 문: 동률은 탈락 없음, 생존 후보가 6명 이하가 되면 끝, 부족한 자리는 카드, 살아남은 기당첨자는 또?·작은 선물', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 20);
+  const prevIds = new Set(runMarathon(s, tokens));
+  const prevTokens = tokens.filter((tk) => prevIds.has(s.idOf(tk)));
+  const fresh = tokens.filter((tk) => !prevIds.has(s.idOf(tk))); // 14명
+
+  s.cmd({ type: 'show.prize', prizeId: 'p2' });
+  s.cmd({ type: 'round.create', prizeId: 'p2' });
+  s.cmd({ type: 'entry.open' });
+  const no = s.round<DoorRound>().no;
+  for (const tk of [...prevTokens.slice(0, 2), ...fresh]) assert.ok(s.act(tk, { type: 'join', roundNo: no }).ok);
+  s.cmd({ type: 'entry.close' });
+
+  // Q1: 8 대 8 동률 → 탈락 없음
+  s.cmd({ type: 'door.ask' });
+  const all = [...prevTokens.slice(0, 2), ...fresh];
+  all.forEach((tk, i) => assert.ok(s.act(tk, { type: 'door', roundNo: no, q: 0, choice: i % 2 ? 'A' : 'B' }).ok));
+  // 마감 전까지 선택 변경 가능(같은 쪽으로 다시 보내도 됨)
+  assert.ok(s.act(all[0], { type: 'door', roundNo: no, q: 0, choice: 'B' }).ok);
+  // 공개 전에는 발표용 화면에 집계가 없다
+  assert.equal((screenView(s.engine).round as { counts: unknown }).counts, null);
+  s.advance(s.round<DoorRound>().timeLimitSec * 1000 + DOOR.graceMs + 1);
+  assert.equal(s.round<DoorRound>().stage, 'closed');
+  assert.equal((screenView(s.engine).round as { counts: unknown }).counts, null);
+  s.cmd({ type: 'door.counts' });
+  assert.deepEqual((screenView(s.engine).round as { counts: { outcome: string } }).counts.outcome, 'tie');
+  s.advance(DOOR.countsMs);
+  s.cmd({ type: 'door.survivors' });
+  assert.equal(s.round<DoorRound>().survivors.length, 16);
+  s.advance(DOOR.listMs);
+
+  // Q2: 기당첨자 2명 + 후보 3명이 소수(A) → 생존 후보 3명 ≤ 6 → 끝, 부족한 3자리는 직전 문항 탈락 후보(11명) 중 카드
+  s.cmd({ type: 'door.ask' });
+  const minority = [...prevTokens.slice(0, 2), ...fresh.slice(0, 3)];
+  for (const tk of all) s.act(tk, { type: 'door', roundNo: no, q: 1, choice: minority.includes(tk) ? 'A' : 'B' });
+  // 휴대폰은 마감 전후 모두 결과를 모른다
+  s.advance(s.round<DoorRound>().timeLimitSec * 1000 + DOOR.graceMs + 1);
+  assert.equal(playerView(s.engine, fresh[10]).kind, 'playing');
+  s.cmd({ type: 'door.counts' });
+  // 공개 후 탈락자 휴대폰은 참여 완료
+  assert.equal(playerView(s.engine, fresh[10]).kind, 'done');
+  s.advance(DOOR.countsMs);
+  s.cmd({ type: 'door.survivors' });
+  const list = (screenView(s.engine).round as { survivorList: { name: string; again: boolean }[] }).survivorList;
+  assert.equal(list.length, 5);
+  assert.equal(list.filter((p) => p.again).length, 2); // 생존자 20명 이하라 또? 표시
+  s.advance(5 * DOOR.oneByOneMs + 600);
+  assert.equal(adminView(s.engine, 'admin').actions.find((a) => a.primary)?.cmd.type, 'door.final');
+  s.cmd({ type: 'door.final' });
+  const r = s.round<DoorRound>();
+  assert.equal(r.stage, 'cards');
+  assert.equal(r.cards!.need, 3);
+  assert.equal(r.cards!.pool.length, 11);
+  assert.ok(r.cards!.pool.every((id) => !prevIds.has(id))); // 카드 후보는 상품 후보만
+  assert.equal(s.engine.data.gifts.filter((g) => !g.voided).length, 2); // 살아남은 기당첨자 2명
+  // 섞기 전에는 고를 수 없음
+  assert.equal(s.run({ type: 'cards.pick', position: 0 }).ok, false);
+  s.cmd({ type: 'cards.shuffle' });
+  // 섞는 연출 중에는 고를 수 없음(연타 방지)
+  assert.equal(s.run({ type: 'cards.pick', position: 0 }).ok, false);
+  s.advance(CARDS.shuffleMs);
+  for (const position of [4, 7, 1]) {
+    s.cmd({ type: 'cards.pick', position });
+    // 이름은 공개 시각 전에는 발표용 화면에 없다
+    const pick = (screenView(s.engine).round as { cards: { picks: { name: string | null }[] } }).cards.picks.at(-1)!;
+    assert.equal(pick.name, null);
+    s.advance(CARDS.revealMs + CARDS.afterMs);
+    assert.ok((screenView(s.engine).round as { cards: { picks: { name: string | null }[] } }).cards.picks.at(-1)!.name);
+  }
+  assert.equal(s.run({ type: 'cards.pick', position: 2 }).ok, false); // 필요한 수만큼만
+  s.cmd({ type: 'cards.done' });
+  assert.equal(s.engine.data.wins.filter((w) => !w.voided && w.prizeId === 'p2').length, 6);
+  assert.equal(s.engine.remaining('p2'), 0);
+  // 한 사람은 전체에서 한 번만 당첨
+  const winners = s.engine.data.wins.filter((w) => !w.voided).map((w) => w.participantId);
+  assert.equal(new Set(winners).size, winners.length);
+});
+
+// ───────── 정확히 N초
+
+test('정확히 N초: 연습은 당첨 없음, 실전은 가장 높은 상품 후보가 수상하고 위의 기당첨자는 작은 선물', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 12);
+  const prevIds = new Set(runMarathon(s, tokens));
+  const prevToken = tokens.find((tk) => prevIds.has(s.idOf(tk)))!;
+  const others = tokens.filter((tk) => !prevIds.has(s.idOf(tk)));
+
+  const play = (targetMs: number, practice: boolean, records: [string, number][]) => {
+    s.cmd({ type: 'round.create', prizeId: 'p3', force: true });
+    s.cmd({ type: 'nsec.config', targetMs, practice });
+    s.cmd({ type: 'entry.open' });
+    const no = s.round<NsecRound>().no;
+    for (const [tk] of records) assert.ok(s.act(tk, { type: 'join', roundNo: no }).ok);
+    s.cmd({ type: 'entry.close' });
+    s.cmd({ type: 'nsec.start' });
+    assert.equal(playerView(s.engine, records[0][0]).kind, 'nsec');
+    s.advance(NSEC.countdownMs + targetMs + 3000);
+    for (const [tk, ms] of records) assert.ok(s.act(tk, { type: 'nsec', roundNo: no, ms, status: 'ok' }).ok);
+    // 모두 누르면 바로 마감
+    assert.equal(s.round<NsecRound>().stage, 'closed');
+    s.cmd({ type: 'nsec.reveal' });
+    return s.round<NsecRound>();
+  };
+
+  const practice = play(5000, true, [[others[0], 5001], [others[1], 4900]]);
+  assert.deepEqual(practice.awards, []);
+  assert.equal(s.engine.remaining('p3'), 3);
+
+  // 기당첨자가 1위(오차 1ms), 상품 후보가 2위 → 1위 작은 선물, 2위 마우스
+  const real = play(7700, false, [[prevToken, 7701], [others[0], 7710], [others[1], 7600]]);
+  assert.deepEqual(real.awards!.map((a) => a.kind), ['again', 'win']);
+  assert.equal(real.awards![1].participantId, s.idOf(others[0]));
+  assert.equal(s.engine.remaining('p3'), 2);
+  // 순위표: 하위부터 공개되고 1위는 마지막
+  s.advance(0);
+  let sv = screenView(s.engine).round as { reveal: { rows: { rank: number; again: boolean }[] } };
+  assert.deepEqual(sv.reveal.rows.map((r) => r.rank), [3]);
+  s.advance(NSEC.rowMs * 2 + NSEC.firstDelayMs);
+  sv = screenView(s.engine).round as { reveal: { rows: { rank: number; again: boolean }[] } };
+  assert.deepEqual(sv.reveal.rows.map((r) => r.rank), [3, 2, 1]);
+  assert.equal(sv.reveal.rows.at(-1)!.again, true);
+});
+
+test('정확히 N초: 서버가 지켜본 시간보다 긴 기록 · 화면 전환 기록은 무효, 버튼은 한 번만', () => {
+  const s = setup();
+  const [a, b, c] = seedPlayers(s, 3);
+  s.cmd({ type: 'round.create', prizeId: 'p3' });
+  s.cmd({ type: 'entry.open' });
+  const no = s.round<NsecRound>().no;
+  for (const tk of [a, b, c]) s.act(tk, { type: 'join', roundNo: no });
+  s.cmd({ type: 'entry.close' });
+  s.cmd({ type: 'nsec.start' });
+  s.advance(NSEC.countdownMs + 2000);
+  assert.ok(s.act(a, { type: 'nsec', roundNo: no, ms: 5000, status: 'ok' }).ok); // 2초 지났는데 5초라고 주장
+  assert.equal(s.act(a, { type: 'nsec', roundNo: no, ms: 1900, status: 'ok' }).ok, false);
+  assert.ok(s.act(b, { type: 'nsec', roundNo: no, ms: null, status: 'hidden' }).ok);
+  const r = s.round<NsecRound>();
+  assert.equal(r.records[s.idOf(a)].status, 'invalid');
+  assert.equal(r.records[s.idOf(b)].status, 'hidden');
+  // 누르지 않은 사람이 있어 목표 + 10초 뒤 자동 마감
+  s.advance(r.targetMs + NSEC.extraMs + NSEC.graceMs);
+  assert.equal(s.round<NsecRound>().stage, 'closed');
+  assert.equal(s.round<NsecRound>().ranking!.length, 0);
+});
+
+// ───────── 숫자 심리전
+
+test('숫자 심리전: 큰 숫자 · 앞의 0, 제출 후 변경 불가, 기당첨자 유일값은 또?·작은 선물 후 다음 유일값, 공개 전 집계 비공개', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 10);
+  const prevIds = new Set(runMarathon(s, tokens));
+  const prev = tokens.filter((tk) => prevIds.has(s.idOf(tk)));
+  const fresh = tokens.filter((tk) => !prevIds.has(s.idOf(tk)));
+  s.cmd({ type: 'round.create', prizeId: 'p4' });
+  s.cmd({ type: 'entry.open' });
+  const no = s.round<LupiRound>().no;
+  const submit = (tk: string, value: string) => s.act(tk, { type: 'lupi', roundNo: no, sub: 1, value });
+  assert.equal(submit(fresh[0], '0').ok, false);
+  assert.equal(submit(fresh[0], '-1').ok, false);
+  assert.equal(submit(fresh[0], '1.5').ok, false);
+  assert.ok(submit(prev[0], '0001').ok); // 기당첨자의 1(유일)
+  assert.equal(submit(prev[0], '2').ok, false); // 바꿀 수 없음
+  assert.ok(submit(fresh[0], '2').ok);
+  assert.ok(submit(fresh[1], '2').ok);
+  assert.ok(submit(fresh[2], '123456789012345678901234567890').ok);
+  assert.ok(submit(fresh[3], '123456789012345678901234567891').ok);
+  assert.equal(playerView(s.engine, fresh[0]).kind, 'done');
+  // 마감 전후로 발표용 화면에 숫자별 집계 없음
+  assert.deepEqual((screenView(s.engine).round as { cells: unknown[] }).cells, []);
+  s.cmd({ type: 'lupi.close' });
+  assert.deepEqual((screenView(s.engine).round as { cells: unknown[] }).cells, []);
+  s.cmd({ type: 'lupi.reveal' }); // 자동 공개
+  // 칸: 1(1명, 기당첨자) → 2(2명) → 3~…889(묶음) → …890(1명, 우승)
+  const step = () => {
+    const r = s.round<LupiRound>();
+    const sub = r.subs[0];
+    const cell = sub.cells![sub.shown - 1];
+    s.advance(cell.count === 0 ? LUPI.zeroMs : cell.count >= 2 ? LUPI.countMs + LUPI.dupMs : LUPI.countMs + LUPI.heartMs + LUPI.againHoldMs);
+  };
+  step();
+  step();
+  step();
+  const r = s.round<LupiRound>();
+  assert.equal(r.stage, 'done');
+  const win = s.engine.data.wins.find((w) => !w.voided && w.prizeId === 'p4')!;
+  assert.equal(win.participantId, s.idOf(fresh[2]));
+  assert.ok(s.engine.data.gifts.some((g) => !g.voided && g.participantId === s.idOf(prev[0]) && g.prizeId === 'p4'));
+  // 우승자 이름은 심장박동 뒤에 공개
+  assert.equal((screenView(s.engine).round as { winner: unknown }).winner, null);
+  s.advance(LUPI.countMs + LUPI.heartMs);
+  assert.equal((screenView(s.engine).round as { winner: { value: string } }).winner.value, '123456789012345678901234567890');
+});
+
+test('숫자 심리전: 유일한 숫자가 없으면 같은 참가자에게 재제출, 이전 회차 기록은 보관', () => {
+  const s = setup();
+  const [a, b, c, d] = seedPlayers(s, 4);
+  s.cmd({ type: 'settings.update', patch: { lupiRevealMode: 'manual' } });
+  s.cmd({ type: 'round.create', prizeId: 'p4' });
+  s.cmd({ type: 'entry.open' });
+  const no = s.round<LupiRound>().no;
+  for (const [tk, v] of [[a, '3'], [b, '3'], [c, '9'], [d, '9']] as const) s.act(tk, { type: 'lupi', roundNo: no, sub: 1, value: v });
+  s.advance(s.round<LupiRound>().timeLimitSec * 1000 + LUPI.graceMs + 1); // 시간이 지나 자동 마감
+  assert.equal(s.round<LupiRound>().stage, 'closed');
+  s.cmd({ type: 'lupi.reveal' });
+  while (s.round<LupiRound>().stage === 'reveal') {
+    s.advance(5000);
+    s.cmd({ type: 'lupi.step' });
+  }
+  assert.equal(s.round<LupiRound>().stage, 'nowinner');
+  s.advance(5000);
+  s.cmd({ type: 'lupi.resubmit' });
+  const r = s.round<LupiRound>();
+  assert.equal(r.subs.length, 2);
+  assert.equal(Object.keys(r.subs[0].entries).length, 4); // 이전 회차 보관
+  // 지난 회차 번호로 낸 숫자는 막힘
+  assert.equal(s.act(a, { type: 'lupi', roundNo: no, sub: 1, value: '5' }).ok, false);
+  for (const [tk, v] of [[a, '1'], [b, '2'], [c, '2']] as const) assert.ok(s.act(tk, { type: 'lupi', roundNo: no, sub: 2, value: v }).ok);
+  assert.ok(s.act(d, { type: 'lupi', roundNo: no, sub: 2, value: '2' }).ok);
+  // 대상자 모두 내면 바로 마감
+  assert.equal(s.round<LupiRound>().stage, 'closed');
+});
+
+// ───────── 종이비행기
+
+test('종이비행기: 1인 1메시지, 이름은 마지막에 공개, 기당첨자 메시지는 추첨 제외', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 8);
+  const prevIds = new Set(runMarathon(s, tokens));
+  s.cmd({ type: 'round.create', prizeId: 'p5' });
+  s.cmd({ type: 'entry.open' });
+  const no = s.round<PlaneRound>().no;
+  tokens.forEach((tk, i) => assert.ok(s.act(tk, { type: 'plane', roundNo: no, text: `메시지 ${i}` }).ok));
+  assert.equal(s.act(tokens[0], { type: 'plane', roundNo: no, text: '두 번째' }).ok, false);
+  assert.equal(s.act(tokens[1], { type: 'plane', roundNo: no, text: 'x'.repeat(PLANE.maxLength + 1) }).ok, false);
+  // 벽에는 내용만
+  const wall = screenView(s.engine).round as { messages: Record<string, unknown>[] };
+  assert.equal(wall.messages.length, 8);
+  assert.ok(wall.messages.every((m) => !('participantId' in m) && !('name' in m)));
+  s.cmd({ type: 'plane.spotlight', messageId: wall.messages[2].id as string });
+  assert.equal((screenView(s.engine).round as { spotlight: { text: string } }).spotlight.text, '메시지 2');
+  s.cmd({ type: 'plane.close' });
+  s.cmd({ type: 'plane.draw' });
+  const draw = () => (screenView(s.engine).round as { draw: { text: string | null; name: string | null } }).draw;
+  assert.deepEqual([draw().text, draw().name], [null, null]);
+  s.advance(PLANE.revealDelayMs);
+  assert.ok(draw().text);
+  assert.equal(draw().name, null);
+  s.advance(PLANE.nameDelayMs);
+  assert.ok(draw().name);
+  const r = s.round<PlaneRound>();
+  assert.equal(r.stage, 'done');
+  assert.ok(!prevIds.has(r.draws[0].participantId));
+});
+
+// ───────── 다시 시작 · 초기화 · 명령 안전장치
+
+test('게임 다시 시작: 그 회차의 입력 · 결과 · 당첨이 무효가 되고 수량이 복구되며 변경 이력에 남는다', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 10);
+  runMarathon(s, tokens);
+  assert.equal(s.engine.remaining('p1'), 0);
+  const old = s.round<MarathonRound>();
+  s.cmd({ type: 'round.restart' });
+  assert.equal(s.engine.remaining('p1'), 6);
+  assert.equal(s.engine.data.wins.filter((w) => !w.voided).length, 0);
+  assert.equal(s.engine.data.rounds.find((r) => r.id === old.id)!.voided, true);
+  const fresh = s.round<MarathonRound>();
+  assert.notEqual(fresh.id, old.id);
+  assert.equal(fresh.stage, 'setup');
+  assert.equal(fresh.entrants.length, 0);
+  assert.ok(s.engine.recentLogs.some((l) => l.kind === 'restart' && l.text.includes('당첨 6건')));
+  // 지난 회차 번호로 온 참가는 막힘
+  s.cmd({ type: 'entry.open' });
+  assert.equal(s.act(tokens[0], { type: 'join', roundNo: old.no }).ok, false);
+});
+
+test('기록 전체 초기화: 확인 문구 필요, 참가자 삭제 · 토큰 무효, 상품 · 문항 · 목표 초 설정은 유지', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 6);
+  runMarathon(s, tokens);
+  s.cmd({ type: 'nsec.config', targetMs: 7770, practice: false });
+  s.cmd({ type: 'question.add', text: '새 문항', a: '가', b: '나' });
+  const epoch = s.engine.data.epoch;
+  assert.equal(s.run({ type: 'reset', confirm: '초기화' }).ok, false);
+  assert.ok(s.run({ type: 'reset', confirm: RESET_PHRASE }).ok);
+  const d = s.engine.data;
+  assert.notEqual(d.epoch, epoch);
+  assert.deepEqual([d.participants.length, d.rounds.length, d.wins.length, d.gifts.length], [0, 0, 0, 0]);
+  assert.equal(d.prizes.length, 5);
+  assert.equal(s.engine.remaining('p1'), 6);
+  assert.equal(d.questions.at(-1)!.text, '새 문항');
+  assert.equal(d.settings.nsec.targetMs, 7770);
+  // 초기화 뒤의 입장 화면은 ‘새 서버’가 아니므로 휴대폰은 토큰을 지우고 다시 입장
+  assert.deepEqual(playerView(s.engine, tokens[0]), { kind: 'enter' });
+  assert.equal(s.engine.recentLogs.length, 1);
+  assert.equal(s.engine.recentLogs[0].kind, 'reset');
+  assert.equal(adminView(s.engine, 'admin').empty, false); // 일부러 비운 것이라 백업 복원 안내도 없음
+});
+
+test('관리자 명령: 같은 명령 ID는 한 번만, 지난 단계 번호는 무시, 다른 창은 보기 전용', () => {
+  const s = setup();
+  seedPlayers(s, 3);
+  s.cmd({ type: 'round.create', prizeId: 'p1' });
+  const rev = s.engine.data.flowRev;
+  const first = s.engine.admin('admin', { id: 'same', rev, cmd: { type: 'entry.open' } });
+  const dup = s.engine.admin('admin', { id: 'same', rev, cmd: { type: 'entry.open' } });
+  assert.ok(first.ok && dup.ok);
+  assert.equal(s.engine.recentLogs.filter((l) => l.text.startsWith('참가 열기')).length, 1);
+  // 연타: 같은 단계 번호로 다른 명령 ID가 또 오면 무시
+  const stale = s.engine.admin('admin', { id: 'other', rev, cmd: { type: 'entry.close' } });
+  assert.equal(stale.ok, false);
+  // 다른 창
+  s.engine.adminConnected('second');
+  const ro = s.engine.admin('second', { id: 'x', rev: s.engine.data.flowRev, cmd: { type: 'show.idle' } });
+  assert.equal(ro.ok, false);
+  assert.equal(adminView(s.engine, 'second').control.mine, false);
+  assert.ok(s.engine.admin('second', { id: 'y', rev: 0, cmd: { type: 'lock.take' } }).ok);
+  assert.equal(adminView(s.engine, 'admin').control.mine, false);
+});
+
+test('저장에 실패하면 다음 단계로 넘어가지 않고 상태도 그대로', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 8);
+  s.cmd({ type: 'round.create', prizeId: 'p1' });
+  s.cmd({ type: 'entry.open' });
+  for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<MarathonRound>().no });
+  s.cmd({ type: 'entry.close' });
+  s.cmd({ type: 'marathon.start' });
+  s.advance(MARATHON.countdownMs + s.round<MarathonRound>().race!.durationMs + 10);
+  const rev = s.engine.data.flowRev;
+  s.store.failNextCommit = true;
+  const ack = s.run({ type: 'marathon.result' });
+  assert.equal(ack.ok, false);
+  assert.equal(s.round<MarathonRound>().stage, 'finished');
+  assert.equal(s.engine.data.wins.length, 0);
+  assert.equal(s.engine.data.flowRev, rev);
+  // 다시 누르면 정상 진행
+  s.cmd({ type: 'marathon.result' });
+  assert.equal(s.engine.data.wins.length, 6);
+});
+
+test('서버 재시작: 진행 중이던 문항의 마감 시각이 지나 있으면 다시 켜질 때 마감 처리', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'lucky-'));
+  try {
+    const file = path.join(dir, 'event.db');
+    const s = setup(file);
+    const tokens = seedPlayers(s, 9);
+    s.cmd({ type: 'round.create', prizeId: 'p2' });
+    s.cmd({ type: 'entry.open' });
+    for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<DoorRound>().no });
+    s.cmd({ type: 'entry.close' });
+    s.cmd({ type: 'door.ask' });
+    s.act(tokens[0], { type: 'door', roundNo: s.round<DoorRound>().no, q: 0, choice: 'A' });
+    s.store.close();
+    let t = s.now() + 60_000;
+    const again = new Engine(new Store(file), { now: () => t });
+    again.tick();
+    const r = again.current() as DoorRound;
+    assert.equal(r.stage, 'closed');
+    assert.equal(r.asked[0].result!.survivors.length, 1); // 고른 1명만 생존(나머지는 시간 초과)
+    again.store.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('백업 내보내기 → 빈 서버에 복원하면 같은 토큰으로 복귀', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 8);
+  runMarathon(s, tokens);
+  const backup = JSON.parse(JSON.stringify(s.engine.backup()));
+  const t = setup();
+  // 재시작으로 텅 빈 새 서버: 관리자에게 복원 안내, 휴대폰은 토큰을 들고 기다림
+  assert.equal(adminView(t.engine, 'admin').empty, true);
+  assert.deepEqual(playerView(t.engine, tokens[2]), { kind: 'enter', fresh: true });
+  assert.ok(t.engine.restore(backup).ok);
+  assert.equal(t.engine.data.epoch, s.engine.data.epoch);
+  assert.equal(playerView(t.engine, tokens[2]).kind, 'lobby');
+  assert.equal(t.engine.data.wins.filter((w) => !w.voided).length, 6);
+  assert.ok(t.engine.recentLogs.some((l) => l.kind === 'restore'));
+  assert.equal(t.engine.restore({ kind: 'nope' } as never).ok, false);
+});

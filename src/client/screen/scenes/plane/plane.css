@@ -1,0 +1,745 @@
+/* 5. 종이비행기 메시지 추첨 — 깊은 남색 무대 위 아이보리 종이와 절제된 금빛. 무대 1920×1080px 기준 */
+
+.plane-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  --paper-ink: #1f2541;
+}
+
+.plane-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(1.2px 1.2px at 30% 40%, rgba(232, 198, 111, 0.5), transparent 70%) 0 0 / 173px 167px,
+    radial-gradient(1px 1px at 70% 20%, rgba(255, 244, 220, 0.4), transparent 70%) 0 0 / 241px 229px,
+    radial-gradient(1.4px 1.4px at 50% 60%, rgba(232, 198, 111, 0.35), transparent 70%) 0 0 / 317px 293px,
+    radial-gradient(1200px 520px at 50% 112%, rgba(232, 198, 111, 0.08), transparent 70%),
+    radial-gradient(1500px 950px at 50% 42%, transparent 58%, rgba(2, 4, 10, 0.6) 100%);
+  opacity: 0.9;
+}
+
+.plane-gold {
+  color: var(--gold);
+}
+
+/* ───────────── 머리글 ───────────── */
+
+.plane-head {
+  position: absolute;
+  left: 72px;
+  top: 50px;
+  width: 1330px;
+  animation: plane-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.plane-label {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--gold);
+}
+
+.plane-title {
+  margin-top: 8px;
+  font-size: 50px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.22;
+  color: var(--ink);
+}
+
+.plane-sub {
+  margin-top: 12px;
+  font-size: 26px;
+  color: var(--ink-2);
+}
+
+.plane-sub b {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.plane-sub-note {
+  color: var(--muted);
+  font-size: 22px;
+}
+
+.plane-count {
+  position: absolute;
+  right: 288px;
+  top: 44px;
+  text-align: right;
+  animation: plane-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
+}
+
+.plane-head.is-closed ~ .plane-count {
+  right: 72px;
+}
+
+.plane-count-label {
+  font-size: 22px;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+.plane-count-num {
+  margin-top: 2px;
+  font-size: 104px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fff3cf 0%, var(--gold) 55%, var(--gold-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: plane-bump 520ms cubic-bezier(0.2, 1.4, 0.4, 1);
+  transform-origin: 100% 70%;
+}
+
+.plane-qr {
+  position: absolute;
+  right: 64px;
+  top: 34px;
+  animation: plane-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 200ms both;
+}
+
+.plane-qr .join-qr > div:last-child {
+  font-size: 20px !important;
+  color: var(--ink-2) !important;
+}
+
+.plane-drawhead {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46px;
+  text-align: center;
+  animation: plane-rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) 200ms both;
+}
+
+.plane-drawhead .plane-label {
+  font-size: 30px;
+}
+
+.plane-drawhead-sub {
+  margin-top: 10px;
+  font-size: 26px;
+  color: var(--ink-2);
+}
+
+/* 메시지 마감 순간 */
+.plane-stamp {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, rgba(6, 9, 18, 0.55), rgba(4, 6, 12, 0.82));
+  animation: plane-stamp-bg 2600ms ease both;
+  animation-delay: var(--plane-delay, 0ms);
+  z-index: 20;
+}
+
+.plane-stamp-card {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 56px 120px 60px;
+  border-radius: 28px;
+  border: 1px solid rgba(232, 198, 111, 0.45);
+  background: linear-gradient(180deg, rgba(23, 31, 54, 0.96), rgba(13, 18, 34, 0.96));
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.6),
+    0 0 0 8px rgba(232, 198, 111, 0.06);
+  animation: plane-stamp-card 2600ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation-delay: var(--plane-delay, 0ms);
+}
+
+.plane-stamp-main {
+  font-size: 112px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  background: linear-gradient(180deg, #fff3cf 0%, var(--gold) 55%, var(--gold-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.plane-stamp-sub {
+  font-size: 46px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* ───────────── 안내 화면 · 빈 벽 ───────────── */
+
+.plane-setup {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  padding-top: 80px;
+}
+
+.plane-setup-img {
+  width: 168px;
+  height: 168px;
+  object-fit: cover;
+  border-radius: 50%;
+  margin-bottom: 26px;
+  box-shadow:
+    0 0 0 3px rgba(232, 198, 111, 0.7),
+    0 0 0 10px rgba(232, 198, 111, 0.08),
+    0 20px 50px rgba(0, 0, 0, 0.5);
+  animation: plane-rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.plane-setup-prize {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  animation: plane-rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+}
+
+.plane-setup-prize span {
+  color: var(--ink-2);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.plane-setup-title {
+  margin-top: 14px;
+  font-size: 108px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--ink);
+  animation: plane-rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
+}
+
+.plane-ornament {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 40px 0 6px;
+  color: var(--gold);
+  font-size: 26px;
+  animation: plane-rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) 200ms both;
+}
+
+.plane-ornament i {
+  width: 220px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(232, 198, 111, 0.75));
+}
+
+.plane-ornament i:last-child {
+  background: linear-gradient(90deg, rgba(232, 198, 111, 0.75), transparent);
+}
+
+.plane-rules {
+  list-style: none;
+  margin: 38px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 24px;
+  text-align: left;
+}
+
+.plane-rules li {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 42px;
+  font-weight: 600;
+  color: var(--ink);
+  animation: plane-rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.plane-rules b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 2px solid rgba(232, 198, 111, 0.65);
+  color: var(--gold);
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.plane-empty {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 760px;
+  text-align: center;
+  animation: plane-rise 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 300ms both;
+}
+
+.plane-empty-main {
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.plane-empty-sub {
+  margin-top: 10px;
+  font-size: 26px;
+  color: var(--muted);
+}
+
+/* ───────────── 종이(카드 공통) ───────────── */
+
+/* 펼친 종이비행기: 가운데 가로로 접힌 자국 + 머리(오른쪽 가운데)로 모이는 대각선 자국. 캔버스 그림(sky.ts)과 같은 색 */
+.plane-paper {
+  color: var(--paper-ink);
+  background:
+    linear-gradient(to top right, transparent calc(50% - 0.8px), rgba(120, 96, 50, 0.13) 50%, transparent calc(50% + 0.8px)) top / 100% 50% no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - 0.8px), rgba(120, 96, 50, 0.13) 50%, transparent calc(50% + 0.8px)) bottom / 100% 50% no-repeat,
+    linear-gradient(to bottom, transparent calc(50% - 0.7px), rgba(140, 108, 52, 0.13) 50%, transparent calc(50% + 0.7px)),
+    linear-gradient(180deg, #fbf6ea 0%, #efe5cf 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(214, 178, 96, 0.32),
+    0 10px 28px rgba(0, 0, 0, 0.4);
+}
+
+/* ───────────── 벽 ───────────── */
+
+.plane-wall {
+  position: absolute;
+  inset: 0;
+  transition: opacity 320ms ease;
+}
+
+.plane-wall.is-gone {
+  opacity: 0;
+  transition: none;
+}
+
+.plane-wall.is-dim {
+  opacity: 0.15;
+  transition: opacity 1600ms ease 300ms;
+}
+
+.plane-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--pc-w);
+  height: var(--pc-h);
+  padding: var(--pc-pad);
+  font-size: var(--pc-fs);
+  border-radius: var(--pc-radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  contain: layout style;
+  box-shadow:
+    inset 0 0 0 1px rgba(214, 178, 96, 0.3),
+    0 calc(var(--pc-h) * 0.05) calc(var(--pc-h) * 0.16) rgba(0, 0, 0, 0.42);
+}
+
+.plane-card-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--pc-lines);
+  overflow: hidden;
+  max-width: 100%;
+  line-height: 1.36; /* layout.ts CARD_LH */
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* ───────────── 도착해서 크게 펼쳐진 카드 ───────────── */
+
+.plane-heroes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.plane-hero {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 820ms cubic-bezier(0.6, 0.02, 0.25, 1),
+    opacity 340ms linear 470ms; /* arrivals.ts SHRINK_MS · wall.ts ENTER_DELAY_MS */
+  box-shadow:
+    inset 0 0 0 1px rgba(214, 178, 96, 0.38),
+    0 30px 70px rgba(0, 0, 0, 0.5),
+    0 0 90px rgba(232, 198, 111, 0.14);
+}
+
+.plane-hero.is-leaving {
+  opacity: 0;
+}
+
+.plane-hero-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 100%;
+  line-height: 1.42; /* arrivals.ts HERO_LH */
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  animation: plane-ink 420ms ease-out 120ms both;
+}
+
+.plane-sky {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  pointer-events: none;
+}
+
+/* ───────────── 진행자 읽기 ───────────── */
+
+.plane-spot-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.plane-dim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 52%, rgba(6, 9, 18, 0.74), rgba(3, 5, 10, 0.92));
+  opacity: 0;
+  transition: opacity 520ms ease;
+}
+
+.plane-dim.is-on {
+  opacity: 1;
+}
+
+.plane-spot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: 30px;
+  box-shadow:
+    inset 0 0 0 1px rgba(214, 178, 96, 0.4),
+    0 40px 120px rgba(0, 0, 0, 0.6),
+    0 0 120px rgba(232, 198, 111, 0.12);
+}
+
+.plane-spot-label {
+  position: absolute;
+  left: 92px;
+  top: 30px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #9a7a35;
+}
+
+.plane-spot-text {
+  margin-top: 24px;
+  line-height: 1.5;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* ───────────── 추첨 결과 ───────────── */
+
+.plane-reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+.plane-reveal-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 44px;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+}
+
+.plane-reveal-card {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 26px; /* choreo.ts 마지막 비행기가 펼쳐진 모서리와 같게 */
+  box-shadow:
+    inset 0 0 0 1px rgba(214, 178, 96, 0.32),
+    0 40px 110px rgba(0, 0, 0, 0.55),
+    0 0 140px rgba(232, 198, 111, 0.16);
+}
+
+.plane-reveal-text {
+  line-height: 1.45;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.plane-reveal.is-live .plane-reveal-text {
+  animation: plane-reveal-in 1000ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.plane-reveal-wait {
+  display: flex;
+  gap: 18px;
+}
+
+.plane-reveal-wait i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(154, 122, 53, 0.55);
+  animation: plane-wait 1200ms ease-in-out infinite;
+}
+
+.plane-reveal-wait i:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.plane-reveal-wait i:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+.plane-reveal-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.plane-who {
+  display: flex;
+  align-items: baseline;
+  gap: 30px;
+}
+
+.plane-who-by {
+  font-size: 34px;
+  font-weight: 600;
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+}
+
+.plane-who-name {
+  font-size: 132px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #fff3cf 0%, var(--gold) 52%, var(--gold-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 26px rgba(232, 198, 111, 0.35));
+}
+
+.plane-who.is-live .plane-who-by {
+  animation: plane-rise 600ms ease-out both;
+}
+
+.plane-who.is-live .plane-who-name {
+  display: inline-block;
+  animation: plane-name 900ms cubic-bezier(0.2, 1.3, 0.35, 1) 120ms both;
+}
+
+.plane-who-wait {
+  margin-top: 36px;
+  font-size: 40px;
+  font-weight: 600;
+  color: var(--ink-2);
+  animation: plane-rise 700ms ease-out 600ms both;
+}
+
+.plane-dots {
+  display: inline-block;
+  margin-left: 4px;
+  animation: plane-blink 1100ms ease-in-out infinite;
+}
+
+.plane-others {
+  position: absolute;
+  left: 72px;
+  bottom: 40px;
+  display: flex;
+  gap: 18px;
+  align-items: baseline;
+  font-size: 24px;
+  color: var(--muted);
+}
+
+.plane-others b {
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+/* 글자 크기 재는 숨은 요소: 실제 클래스를 함께 입히되 자르기 · 줄임은 끔 */
+.plane-measure {
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+  display: block !important;
+  height: auto !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  -webkit-line-clamp: unset !important;
+  visibility: hidden !important;
+  pointer-events: none;
+  animation: none !important;
+}
+
+/* ───────────── 움직임 ───────────── */
+
+@keyframes plane-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes plane-bump {
+  0% {
+    transform: scale(1.18);
+    filter: brightness(1.35);
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes plane-ink {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes plane-reveal-in {
+  0% {
+    opacity: 0;
+    filter: blur(14px);
+    transform: scale(0.97);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+@keyframes plane-name {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes plane-wait {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes plane-blink {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes plane-stamp-bg {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes plane-stamp-card {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  24% {
+    transform: scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-260px) scale(0.55);
+  }
+}

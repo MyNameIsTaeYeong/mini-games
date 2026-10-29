@@ -1,0 +1,1129 @@
+/* 소수의 문 발표용 장면. 무대 1920×1080 기준 px(무대가 통째로 확대 · 축소됩니다) */
+
+.door-scene {
+  --d-gold: var(--gold);
+  --d-gold-2: var(--gold-2);
+  --d-glow: #ffd98a;
+  --d-line: rgba(232, 198, 111, 0.62);
+  --d-line-soft: rgba(232, 198, 111, 0.2);
+  --d-face: #f6eedb;
+  --d-face-ink: #151c33;
+  --d-hurry: #ff9a85;
+  --d-serif: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.door-scene > * {
+  position: absolute;
+  inset: 0;
+  animation: door-fade 480ms ease-out both;
+}
+
+.door-serif {
+  font-family: var(--d-serif);
+  font-weight: 400;
+}
+
+@keyframes door-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes door-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ───────────── 윗줄 ───────────── */
+
+.door-top {
+  position: absolute;
+  left: 80px;
+  right: 80px;
+  top: 34px;
+  height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 5;
+}
+
+.door-top::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -10px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--d-line-soft), rgba(232, 198, 111, 0.06) 70%, transparent);
+}
+
+.door-top-left {
+  display: flex;
+  align-items: baseline;
+  gap: 28px;
+}
+
+.door-top-game {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--d-gold);
+  letter-spacing: 0.02em;
+}
+
+.door-top-q {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.door-top-q b {
+  font-size: 46px;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.door-top-right {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.door-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.door-stat-label,
+.door-stat-unit {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.door-stat-value {
+  font-size: 54px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────── 장식 문(대기 화면) ───────────── */
+
+.door-arch {
+  position: absolute;
+  width: 250px;
+  height: 680px;
+  border: 2px solid var(--d-line);
+  border-radius: 125px 125px 8px 8px;
+  background: linear-gradient(180deg, rgba(26, 35, 64, 0.8), rgba(12, 17, 32, 0.92));
+  box-shadow:
+    inset 0 0 0 12px rgba(9, 13, 25, 0.85),
+    inset 0 0 0 13px var(--d-line-soft),
+    0 30px 80px rgba(0, 0, 0, 0.35);
+  transition:
+    background 900ms,
+    box-shadow 900ms;
+}
+
+/* 문 아래 틈으로 새는 빛 */
+.door-arch::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: -3px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--d-glow);
+  opacity: 0.18;
+  transition:
+    opacity 900ms,
+    box-shadow 900ms;
+}
+
+.door-arch.is-lit {
+  background:
+    radial-gradient(120% 45% at 50% 100%, rgba(255, 217, 138, 0.26), transparent 70%),
+    linear-gradient(180deg, rgba(26, 35, 64, 0.8), rgba(12, 17, 32, 0.92));
+}
+
+.door-arch.is-lit::after {
+  opacity: 0.95;
+  box-shadow: 0 0 46px 10px rgba(255, 217, 138, 0.42);
+}
+
+.door-arch-letter {
+  position: absolute;
+  top: 64px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 92px;
+  line-height: 1;
+  color: var(--d-gold);
+}
+
+.door-arch-knob {
+  position: absolute;
+  top: 54%;
+  right: 30px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff3cf, var(--d-gold-2));
+  box-shadow: 0 0 12px rgba(232, 198, 111, 0.45);
+}
+
+.door-arch.is-right .door-arch-knob {
+  right: auto;
+  left: 30px;
+}
+
+/* ───────────── 안내 · 참가 · 마감 ───────────── */
+
+.door-lobby-arch {
+  top: 230px;
+}
+
+.door-lobby-arch.is-left {
+  left: 92px;
+}
+
+.door-lobby-arch.is-right {
+  right: 92px;
+}
+
+.door-lobby-main {
+  position: absolute;
+  left: 380px;
+  right: 380px;
+  top: 40px;
+  bottom: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  text-align: center;
+}
+
+.door-lobby-title {
+  font-size: 176px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  background: linear-gradient(180deg, #fffaf0 30%, #e9cf8c 110%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 8px 40px rgba(0, 0, 0, 0.45));
+}
+
+.door-lobby-entry .door-lobby-title,
+.door-lobby-ready .door-lobby-title {
+  font-size: 128px;
+}
+
+.door-prize {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 32px;
+  border: 1px solid var(--d-line-soft);
+  border-radius: 999px;
+  background: rgba(23, 31, 54, 0.6);
+}
+
+.door-prize:has(.door-prize-img) {
+  padding-left: 12px;
+}
+
+.door-prize-img {
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.door-prize-name {
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--d-gold);
+}
+
+.door-prize-qty {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.door-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+  font-size: 40px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-align: left;
+}
+
+.door-rules li {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.door-rules li::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  background: var(--d-gold);
+}
+
+.door-rules.is-compact {
+  gap: 12px;
+  font-size: 30px;
+}
+
+.door-rules.is-compact li {
+  gap: 18px;
+}
+
+.door-rules.is-compact li::before {
+  width: 9px;
+  height: 9px;
+}
+
+.door-entry {
+  display: flex;
+  align-items: center;
+  gap: 60px;
+  text-align: left;
+}
+
+.door-entry-side {
+  display: grid;
+  gap: 40px;
+}
+
+.door-entry-count,
+.door-ready-line {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  white-space: nowrap;
+}
+
+.door-entry-count b,
+.door-ready-line b {
+  display: inline-block;
+  font-size: 160px;
+  font-weight: 800;
+  line-height: 0.9;
+  color: var(--d-gold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.door-entry-count span {
+  font-size: 60px;
+  font-weight: 700;
+}
+
+.door-ready-line span {
+  font-size: 64px;
+  font-weight: 700;
+}
+
+.door-bump {
+  animation: door-bump 420ms ease-out;
+}
+
+@keyframes door-bump {
+  from {
+    transform: scale(1.1);
+    text-shadow: 0 0 40px rgba(255, 217, 138, 0.6);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ───────────── 문항 · 마감 · 인원 공개 ───────────── */
+
+.door-q-missing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+  color: var(--muted);
+}
+
+.door-q-text {
+  position: absolute;
+  left: 120px;
+  right: 120px;
+  top: 116px;
+  height: 236px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  animation: door-rise 520ms ease-out both;
+}
+
+.door-q-doors {
+  position: absolute;
+  left: 140px;
+  right: 140px;
+  top: 384px;
+  height: 552px;
+  display: grid;
+  grid-template-columns: 1fr 320px 1fr;
+}
+
+.door-q-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+
+.door-q-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 966px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.door-q-rule {
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* 문 */
+.door-door {
+  position: relative;
+}
+
+.door-door-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  border: 2px solid var(--d-line);
+  border-radius: 330px 330px 16px 16px / 170px 170px 16px 16px;
+  background: linear-gradient(180deg, rgba(27, 37, 67, 0.94), rgba(13, 18, 34, 0.97));
+  box-shadow:
+    inset 0 0 0 12px rgba(9, 13, 25, 0.8),
+    inset 0 0 0 13px var(--d-line-soft),
+    0 30px 70px rgba(0, 0, 0, 0.4);
+  transition:
+    border-color 500ms,
+    box-shadow 700ms,
+    filter 700ms;
+}
+
+.door-door-letter {
+  position: relative;
+  z-index: 1;
+  margin-top: 46px;
+  font-size: 100px;
+  line-height: 1;
+  color: var(--d-gold);
+}
+
+.door-door-text {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 60px 46px;
+  text-align: center;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  transition: transform 600ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.door-door.has-count .door-door-text {
+  transform: translateY(-70px) scale(0.82);
+}
+
+.door-door-count {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 36px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.45);
+}
+
+.door-door-count b {
+  font-size: 164px;
+  font-weight: 800;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.door-door-count span {
+  font-size: 54px;
+  font-weight: 700;
+}
+
+/* 차오르는 빛: 글자를 가로지르는 선이 생기지 않게 경계는 부드러운 빛 띠로 */
+.door-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(0deg, rgba(255, 196, 92, 0.1), rgba(255, 200, 104, 0.16) 55%, rgba(255, 218, 150, 0.38));
+  mix-blend-mode: screen;
+  transition:
+    opacity 300ms,
+    filter 700ms;
+}
+
+.door-fill::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -36px;
+  height: 72px;
+  background: radial-gradient(60% 50% at 50% 50%, rgba(255, 233, 179, 0.55), rgba(255, 233, 179, 0) 100%);
+}
+
+.door-spill {
+  position: absolute;
+  left: -14%;
+  right: -14%;
+  bottom: -70px;
+  height: 130px;
+  background: radial-gradient(50% 50% at 50% 35%, rgba(255, 217, 138, 0.4), transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 800ms;
+}
+
+/* 적은 쪽(생존) */
+.door-door.is-win .door-door-frame {
+  border-color: var(--d-glow);
+  box-shadow:
+    inset 0 0 0 12px rgba(9, 13, 25, 0.5),
+    inset 0 0 0 13px rgba(255, 217, 138, 0.55),
+    0 0 0 3px rgba(255, 217, 138, 0.3),
+    0 0 110px rgba(255, 217, 138, 0.38);
+}
+
+.door-door.is-win .door-fill {
+  background: linear-gradient(0deg, rgba(255, 186, 84, 0.34), rgba(255, 200, 112, 0.3) 55%, rgba(255, 226, 160, 0.62));
+}
+
+.door-door.is-win .door-door-frame {
+  background:
+    radial-gradient(90% 60% at 50% 100%, rgba(255, 196, 96, 0.22), transparent 75%),
+    linear-gradient(180deg, rgba(27, 37, 67, 0.94), rgba(13, 18, 34, 0.97));
+}
+
+.door-door.is-win .door-spill {
+  opacity: 1;
+}
+
+/* 많은 쪽(탈락) */
+.door-door.is-lose .door-door-frame {
+  filter: saturate(0.1) brightness(0.48);
+}
+
+.door-plaque {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: -34px;
+  padding: 6px 44px 10px;
+  border-radius: 999px;
+  font-size: 50px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  white-space: nowrap;
+  animation: door-plaque-in 560ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.door-plaque.is-win {
+  background: linear-gradient(180deg, #ffeab8, var(--d-gold-2));
+  color: var(--gold-ink);
+  box-shadow: 0 10px 44px rgba(255, 217, 138, 0.5);
+}
+
+.door-plaque.is-lose {
+  background: #262c40;
+  color: #9ba2b9;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  animation-delay: 120ms;
+}
+
+@keyframes door-plaque-in {
+  from {
+    transform: translateX(-50%) scale(0.3);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) scale(1);
+    opacity: 1;
+  }
+}
+
+/* 남은 시간 고리 */
+.door-ring {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  display: grid;
+  place-items: center;
+}
+
+.door-ring svg {
+  position: absolute;
+  inset: 0;
+}
+
+.door-ring-track {
+  fill: rgba(9, 13, 25, 0.55);
+  stroke: rgba(232, 198, 111, 0.15);
+  stroke-width: 10;
+}
+
+.door-ring-bar {
+  fill: none;
+  stroke: var(--d-gold);
+  stroke-width: 10;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 8px rgba(232, 198, 111, 0.55));
+  transition: stroke 400ms;
+}
+
+.door-ring-sec {
+  position: relative;
+  font-size: 116px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  animation: door-tick 380ms ease-out;
+}
+
+.door-ring.is-hurry .door-ring-bar {
+  stroke: var(--d-hurry);
+  filter: drop-shadow(0 0 10px rgba(255, 154, 133, 0.6));
+}
+
+.door-ring.is-hurry .door-ring-sec {
+  color: #ffc4b8;
+}
+
+@keyframes door-tick {
+  from {
+    transform: scale(1.22);
+    opacity: 0.5;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.door-answered {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+}
+
+.door-answered span {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.door-answered b {
+  font-size: 60px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.door-answered small {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.door-closed-stamp {
+  padding: 2px 28px 8px;
+  border: 5px solid var(--d-gold);
+  border-radius: 18px;
+  font-size: 96px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--d-gold);
+  transform: rotate(-6deg);
+  animation: door-stamp 440ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes door-stamp {
+  from {
+    transform: rotate(-6deg) scale(1.9);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-6deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.door-closed-sub {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.door-dots::after {
+  content: '…';
+  display: inline-block;
+  width: 0;
+  overflow: hidden;
+  vertical-align: bottom;
+  animation: door-dots 1.5s steps(4, end) infinite;
+}
+
+@keyframes door-dots {
+  to {
+    width: 1.25em;
+  }
+}
+
+.door-counts-hint {
+  white-space: pre-line;
+  text-align: center;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+
+.door-outcome {
+  display: flex;
+  align-items: baseline;
+  gap: 48px;
+  animation: door-rise 420ms ease-out both;
+}
+
+.door-outcome-main {
+  font-size: 50px;
+  font-weight: 800;
+  color: var(--d-gold);
+}
+
+.door-outcome-none {
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--d-hurry);
+}
+
+/* ───────────── 생존자 공개 ───────────── */
+
+.door-surv-head {
+  position: absolute;
+  left: 120px;
+  right: 120px;
+  top: 118px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.door-surv-q {
+  max-width: 1560px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.door-surv-label {
+  margin-top: 8px;
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--d-gold);
+  animation: door-rise 500ms ease-out both;
+}
+
+.door-surv-option {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  animation: door-rise 560ms 80ms ease-out both;
+}
+
+.door-surv-letter {
+  display: inline-grid;
+  place-items: center;
+  width: 1.12em;
+  height: 1.12em;
+  border: 2px solid var(--d-line);
+  border-radius: 50%;
+  font-size: 0.78em;
+  line-height: 1;
+  color: var(--d-gold);
+}
+
+.door-surv-quote::before {
+  content: '“';
+  color: var(--d-gold);
+}
+
+.door-surv-quote::after {
+  content: '”';
+  color: var(--d-gold);
+}
+
+.door-surv.is-compact .door-surv-q {
+  font-size: 28px;
+}
+
+.door-surv.is-compact .door-surv-label {
+  margin-top: 2px;
+  font-size: 32px;
+}
+
+.door-names {
+  position: absolute;
+  left: 80px;
+  width: 1760px;
+  top: 384px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+}
+
+.door-surv.is-compact .door-names {
+  top: 326px;
+}
+
+.door-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  animation: door-name-in 560ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.door-surv.is-few .door-name {
+  animation-name: door-name-pop;
+  animation-duration: 700ms;
+}
+
+.door-surv.is-plated .door-name-text {
+  padding: 0.08em 0.5em 0.12em;
+  border: 1px solid var(--d-line-soft);
+  border-radius: 0.2em;
+  background: linear-gradient(180deg, rgba(31, 42, 76, 0.8), rgba(15, 21, 40, 0.8));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.door-name.is-old {
+  animation: none;
+}
+
+.door-name-text {
+  position: relative;
+}
+
+/* “또?” 뱃지는 명패 오른쪽 끝에 스티커처럼 걸쳐 붙입니다(이름 옆).
+   대부분이 명패 밖 열 사이 여백으로 나가서 이름 글자도, 위아래 줄 명패도 가리지 않습니다. */
+.door-name-badge {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  top: 50%;
+  line-height: 1;
+  transform: translate(90%, -50%);
+}
+
+.door-name-badge .again-badge {
+  margin-left: 0;
+}
+
+@keyframes door-name-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes door-name-pop {
+  0% {
+    opacity: 0;
+    transform: scale(1.3);
+    filter: blur(10px);
+    text-shadow: 0 0 40px rgba(255, 217, 138, 0.95);
+  }
+  55% {
+    opacity: 1;
+    filter: none;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    text-shadow: 0 0 0 rgba(255, 217, 138, 0);
+  }
+}
+
+.door-surv-foot {
+  position: absolute;
+  left: 80px;
+  right: 80px;
+  bottom: 30px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+}
+
+.door-cand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.door-cand b {
+  font-size: 58px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.door-cand i {
+  margin: 0 10px;
+  font-size: 44px;
+  font-style: normal;
+  color: var(--muted);
+}
+
+.door-surv-next {
+  padding: 8px 24px;
+  border: 1px solid var(--d-line);
+  border-radius: 999px;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--d-gold);
+}
+
+/* ───────────── 최종 결과 ───────────── */
+
+.door-final-head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 128px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.door-final-prize {
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--d-gold);
+}
+
+.door-final-title {
+  font-size: 116px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  background: linear-gradient(180deg, #fffaf0 30%, #e9cf8c 110%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.door-final-wins {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 420px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  justify-content: center;
+  gap: 30px 36px;
+}
+
+.door-final.has-gifts .door-final-wins {
+  top: 384px;
+}
+
+.door-final-win {
+  position: relative;
+  height: 172px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--d-line);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(31, 42, 76, 0.9), rgba(15, 21, 40, 0.94));
+  box-shadow:
+    inset 0 0 0 9px rgba(9, 13, 25, 0.55),
+    inset 0 0 0 10px var(--d-line-soft),
+    0 24px 60px rgba(0, 0, 0, 0.35);
+  animation: door-plate-in 640ms cubic-bezier(0.2, 1.25, 0.4, 1) both;
+}
+
+.door-final-name {
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.door-final-detail {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  padding: 2px 16px 4px;
+  border-radius: 999px;
+  background: var(--d-gold);
+  color: var(--gold-ink);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+@keyframes door-plate-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.door-final-empty {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 480px;
+  text-align: center;
+  font-size: 48px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.door-final-gifts {
+  position: absolute;
+  left: 120px;
+  right: 120px;
+  bottom: 64px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  animation: door-rise 600ms ease-out both;
+}
+
+.door-final-gifts-label {
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.door-final-gifts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 60px;
+  font-size: 58px;
+  font-weight: 800;
+}
+
+.door-final-gifts li {
+  display: flex;
+  align-items: center;
+  gap: 0.16em;
+  white-space: nowrap;
+}
+
+.door-final-gifts .gift-note {
+  margin-left: 0.3em;
+}

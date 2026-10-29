@@ -1,0 +1,1039 @@
+/* 매스 마라톤 발표용 화면. 무대는 1920×1080px 기준(통째로 확대 · 축소됨). */
+
+.mara {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.mara-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  pointer-events: none;
+}
+
+.mara--setup .mara-canvas {
+  opacity: 0.32;
+  transition: opacity 600ms;
+}
+
+.mara--result .mara-canvas {
+  opacity: 0.12;
+  filter: blur(2px);
+  transition: opacity 900ms, filter 900ms;
+}
+
+/* ───────────── 제목 ───────────── */
+
+.mara-header {
+  position: absolute;
+  left: 44px;
+  top: 16px;
+  width: 392px;
+  z-index: 2;
+}
+
+.mara-title {
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--gold);
+}
+
+.mara-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 20px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.mara-sub b {
+  font-size: 23px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.mara-dot {
+  color: var(--muted);
+}
+
+.mara-clock {
+  min-width: 52px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.mara-prize-line {
+  margin-top: 4px;
+  font-size: 19px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ───────────── 리더보드 ───────────── */
+
+.mara-board {
+  position: absolute;
+  z-index: 3;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(25, 33, 58, 0.95), rgba(16, 22, 41, 0.95));
+  border: 1px solid rgba(232, 198, 111, 0.3);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+  animation: mara-fade-in 500ms ease-out both;
+}
+
+.mara-board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.mara-board-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--gold);
+}
+
+.mara-board-note {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.mara-live {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff4d5e;
+  animation: mara-live 1.4s ease-out infinite;
+}
+
+.mara-board-rows {
+  position: relative;
+  margin: 8px 10px 0;
+}
+
+.mara-board-wait {
+  padding: 18px 12px;
+  font-size: 20px;
+  color: var(--muted);
+}
+
+.mara-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px 0 8px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 5px 0 0 var(--hl);
+  transition:
+    transform 520ms cubic-bezier(0.22, 0.9, 0.24, 1),
+    opacity 380ms ease,
+    box-shadow 300ms;
+  animation: mara-row-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.mara-row.is-hl {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.mara-row.is-leaving {
+  opacity: 0;
+}
+
+.mara-row-rank {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #26304f;
+  color: var(--gold);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.mara-row.r1 .mara-row-rank {
+  background: linear-gradient(180deg, #f8e19c, #c9a24a);
+  color: #241b08;
+}
+
+.mara-row.r2 .mara-row-rank {
+  background: linear-gradient(180deg, #f2f4f8, #aab3c5);
+  color: #1a1f2c;
+}
+
+.mara-row.r3 .mara-row-rank {
+  background: linear-gradient(180deg, #f2c08f, #b8763f);
+  color: #2a1606;
+}
+
+.mara-row-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: 29px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.mara-row-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mara-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 19px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mara-row.is-done .mara-row-meta {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.mara-flag {
+  width: 20px;
+  height: 20px;
+  color: var(--gold);
+}
+
+/* ───────────── 중계 자막 ───────────── */
+
+.mara-caps {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.mara-cap {
+  position: absolute;
+  padding: 9px 18px;
+  border: 2px solid var(--c);
+  border-radius: 16px;
+  background: #0d1222;
+  color: var(--ink);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
+  white-space: nowrap;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.5),
+    0 0 0 4px color-mix(in srgb, var(--c) 18%, transparent);
+  animation-name: mara-cap;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  transform-origin: var(--tail) 100%;
+}
+
+.mara-cap.tail-top {
+  transform-origin: var(--tail) 0;
+}
+
+.mara-cap.tail-left {
+  transform-origin: 0 var(--tail);
+}
+
+.mara-cap.tail-right {
+  transform-origin: 100% var(--tail);
+}
+
+.mara-cap.is-big {
+  padding: 10px 22px;
+  border-radius: 18px;
+  font-size: 34px;
+  line-height: 1.2;
+  background: #15142a;
+  box-shadow:
+    0 14px 40px rgba(0, 0, 0, 0.55),
+    0 0 0 5px color-mix(in srgb, var(--c) 28%, transparent),
+    0 0 40px color-mix(in srgb, var(--c) 35%, transparent);
+}
+
+.mara-cap.is-wrap {
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.mara-cap-name {
+  display: inline-block;
+  padding: 0 0.24em;
+  margin: 0 0.06em;
+  border-radius: 0.22em;
+  background: var(--c);
+  color: #0b0f1a;
+  font-weight: 800;
+  line-height: inherit;
+  white-space: nowrap;
+}
+
+.mara-cap-tail {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: inherit;
+  border: 2px solid var(--c);
+  transform: rotate(45deg);
+}
+
+.mara-cap.is-big .mara-cap-tail {
+  background: #15142a;
+}
+
+.tail-bottom .mara-cap-tail {
+  left: calc(var(--tail) - 8px);
+  bottom: -9px;
+  border-top: 0;
+  border-left: 0;
+}
+
+.tail-top .mara-cap-tail {
+  left: calc(var(--tail) - 8px);
+  top: -9px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.tail-left .mara-cap-tail {
+  top: calc(var(--tail) - 8px);
+  left: -9px;
+  border-top: 0;
+  border-right: 0;
+}
+
+.tail-right .mara-cap-tail {
+  top: calc(var(--tail) - 8px);
+  right: -9px;
+  border-bottom: 0;
+  border-left: 0;
+}
+
+/* ───────────── 카운트다운 ───────────── */
+
+.mara-count {
+  position: absolute;
+  z-index: 5;
+  translate: -50% -50%;
+  pointer-events: none;
+  text-align: center;
+}
+
+.mara-count-text {
+  display: block;
+  font-size: 280px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--gold);
+  text-shadow:
+    0 6px 0 rgba(0, 0, 0, 0.25),
+    0 0 80px rgba(232, 198, 111, 0.35);
+  animation: mara-count 950ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.mara-count-text.is-word {
+  font-size: 110px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.mara-count-text.is-go {
+  font-size: 190px;
+  color: #fff7df;
+  animation: mara-go 1100ms ease-out both;
+}
+
+/* ───────────── 참가 · 대기 ───────────── */
+
+.mara-entry,
+.mara-prizecard {
+  position: absolute;
+  left: 1512px;
+  top: 24px;
+  bottom: 24px;
+  width: 384px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 26px 34px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(25, 33, 58, 0.94), rgba(14, 19, 36, 0.94));
+  border: 1px solid rgba(232, 198, 111, 0.32);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  animation: mara-fade-in 500ms ease-out both;
+}
+
+.mara-entry-kicker {
+  margin-bottom: 22px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--gold);
+}
+
+.mara-entry-url {
+  margin-top: 14px;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  word-break: break-all;
+  color: var(--ink);
+}
+
+.mara-entry-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: auto;
+}
+
+.mara-entry-count b {
+  display: block;
+  font-size: 150px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  animation: mara-bump 460ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.mara-entry-count span {
+  margin-top: 4px;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.mara-entry-hint {
+  margin-top: 22px;
+  font-size: 19px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--muted);
+}
+
+.mara-empty-hint {
+  position: absolute;
+  left: 764px;
+  top: 540px;
+  z-index: 2;
+  translate: -50% -50%;
+  padding: 18px 34px;
+  border-radius: 999px;
+  background: rgba(13, 18, 34, 0.75);
+  border: 1px solid rgba(232, 198, 111, 0.3);
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--ink-2);
+  white-space: nowrap;
+  animation: mara-breathe 2.4s ease-in-out infinite;
+}
+
+.mara-ready {
+  position: absolute;
+  z-index: 3;
+  translate: -50% -50%;
+  text-align: center;
+  pointer-events: none;
+  animation: mara-rise 700ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.mara-ready-count {
+  font-size: 130px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+}
+
+.mara-ready-count b {
+  color: var(--gold);
+}
+
+.mara-ready-sub {
+  margin-top: 18px;
+  font-size: 44px;
+  font-weight: 800;
+  color: var(--ink-2);
+  animation: mara-breathe 1.8s ease-in-out infinite;
+}
+
+.mara-prizecard {
+  justify-content: center;
+  gap: 22px;
+  text-align: center;
+}
+
+.mara-prizecard .mara-entry-kicker {
+  margin-bottom: 0;
+}
+
+.mara-prizecard-img {
+  width: 260px;
+  height: 260px;
+  object-fit: contain;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.mara-prizecard-name {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.mara-prizecard-sub {
+  font-size: 20px;
+  color: var(--muted);
+}
+
+/* ───────────── 결승 ───────────── */
+
+.mara-finish {
+  position: absolute;
+  z-index: 5;
+  translate: -50% -50%;
+  text-align: center;
+  pointer-events: none;
+}
+
+.mara-finish-title {
+  font-size: 200px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  background: linear-gradient(180deg, #fff3c8 10%, #e8c66f 55%, #b38a36 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 12px 40px rgba(0, 0, 0, 0.55));
+  animation: mara-count 900ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.mara-finish-sub {
+  margin-top: 12px;
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--ink-2);
+  animation: mara-fade-in 600ms 500ms ease-out both;
+}
+
+/* ───────────── 게임 소개 ───────────── */
+
+.mara-setup {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  width: 1160px;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  gap: 26px;
+  text-align: center;
+}
+
+.mara-setup-kicker {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+  animation: mara-fade-in 600ms ease-out both;
+}
+
+.mara-setup-title {
+  font-size: 150px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  background: linear-gradient(180deg, #fff6d8 0%, #e8c66f 60%, #b38a36 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: mara-rise 800ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.mara-setup-rules {
+  display: grid;
+  gap: 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.mara-setup-rules li {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--ink);
+  animation: mara-rise 600ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.mara-setup-no {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid rgba(232, 198, 111, 0.6);
+  color: var(--gold);
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.mara-setup-prize {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 18px;
+  padding: 18px 34px;
+  border-radius: 22px;
+  background: rgba(23, 31, 54, 0.85);
+  border: 1px solid rgba(232, 198, 111, 0.35);
+  text-align: left;
+  animation: mara-fade-in 700ms 800ms ease-out both;
+}
+
+.mara-setup-prize img {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  border-radius: 14px;
+}
+
+.mara-setup-prize-label {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.mara-setup-prize-name {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.mara-setup-prize-name span {
+  color: var(--gold);
+}
+
+/* ───────────── 시상대 ───────────── */
+
+.mara-podium {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background:
+    radial-gradient(900px 520px at 38% 34%, rgba(232, 198, 111, 0.16), transparent 70%),
+    radial-gradient(700px 500px at 80% 70%, rgba(90, 120, 255, 0.08), transparent 70%);
+}
+
+.mara-podium-head {
+  position: absolute;
+  left: 740px;
+  top: 64px;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 1300px;
+  text-align: center;
+  animation: mara-fade-in 600ms ease-out both;
+}
+
+.mara-podium-kicker {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+}
+
+.mara-podium-prize {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.mara-podium-prize img {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.mara-podium-prize h2 {
+  font-size: 54px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.mara-stands {
+  position: absolute;
+  left: 740px;
+  bottom: 70px;
+  translate: -50% 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+
+.mara-stand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 320px;
+}
+
+.mara-block {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: start;
+  width: 100%;
+  height: var(--h);
+  padding-top: 22px;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(180deg, #27325a 0%, #1a2242 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 0;
+  transform-origin: bottom;
+  animation: mara-block 620ms var(--d) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.mara-block::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 10px;
+  border-radius: 18px 18px 0 0;
+  background: var(--medal);
+}
+
+.mara-stand.s1 {
+  --medal: linear-gradient(90deg, #c9a24a, #f8e19c, #c9a24a);
+}
+
+.mara-stand.s2 {
+  --medal: linear-gradient(90deg, #8f99ad, #f2f4f8, #8f99ad);
+}
+
+.mara-stand.s3 {
+  --medal: linear-gradient(90deg, #a5642f, #f2c08f, #a5642f);
+}
+
+.mara-block-rank {
+  font-size: 110px;
+  font-weight: 900;
+  line-height: 1;
+  background: var(--medal);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.mara-block-label {
+  margin-top: -4px;
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--ink-2);
+}
+
+.mara-winner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 10px;
+  animation: mara-winner 700ms var(--nd) cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.mara-winner.is-empty {
+  height: 1px;
+}
+
+.mara-icon {
+  display: block;
+  margin-bottom: -4px;
+}
+
+.mara-winner-name {
+  display: flex;
+  align-items: center;
+  max-width: 340px;
+  font-size: 56px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  white-space: nowrap;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+
+.mara-stand.s1 .mara-winner-name {
+  font-size: 66px;
+  color: #fff3cc;
+}
+
+.mara-winner-meta {
+  margin-top: 4px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.mara-rest {
+  position: absolute;
+  left: 1380px;
+  top: 320px;
+  width: 480px;
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mara-rest li {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 22px;
+  border-radius: 18px;
+  background: rgba(23, 31, 54, 0.9);
+  border: 1px solid rgba(232, 198, 111, 0.22);
+  animation: mara-slide 560ms var(--d) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.mara-rest li.is-again {
+  border-color: rgba(255, 61, 139, 0.45);
+}
+
+.mara-rest-rank {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.mara-rest-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.mara-rest-meta {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.mara-podium-empty {
+  position: absolute;
+  left: 740px;
+  top: 540px;
+  translate: -50% -50%;
+  font-size: 40px;
+  color: var(--muted);
+}
+
+.mara-podium.is-instant *,
+.mara-podium.is-instant {
+  animation-duration: 1ms !important;
+  animation-delay: 0ms !important;
+}
+
+/* ───────────── 움직임 ───────────── */
+
+@keyframes mara-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mara-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mara-live {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(255, 77, 94, 0);
+  }
+}
+
+@keyframes mara-row-in {
+  from {
+    opacity: 0;
+    translate: 40px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes mara-cap {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--tilt)) scale(0.55);
+  }
+  5% {
+    opacity: 1;
+    transform: rotate(var(--tilt)) scale(1.07);
+  }
+  9% {
+    transform: rotate(var(--tilt)) scale(0.98);
+  }
+  12% {
+    transform: rotate(var(--tilt)) scale(1);
+  }
+  88% {
+    opacity: 1;
+    transform: rotate(var(--tilt)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--tilt)) translateY(-8px) scale(0.95);
+  }
+}
+
+@keyframes mara-count {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mara-go {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes mara-bump {
+  0% {
+    transform: scale(0.82);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes mara-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+@keyframes mara-block {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes mara-winner {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mara-slide {
+  from {
+    opacity: 0;
+    transform: translateX(60px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

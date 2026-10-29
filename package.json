@@ -1,25 +1,38 @@
 {
   "name": "mini-games",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "로그인 없이 바로 참여하는 100명 동시 미니게임",
-  "main": "server/index.js",
+  "description": "송년회 상품 추첨 — 관리자·발표용·휴대폰 3화면 실시간 게임",
+  "type": "module",
   "scripts": {
-    "start": "node server/index.js",
-    "dev": "node --watch server/index.js",
-    "test": "node --test server/games.test.js server/room.test.js",
-    "bots": "node scripts/bots.js"
+    "dev": "node --watch-path=src/server --watch-path=src/shared --disable-warning=ExperimentalWarning src/server/index.ts",
+    "build": "vite build",
+    "start": "NODE_ENV=production node --disable-warning=ExperimentalWarning src/server/index.ts",
+    "test": "node --test --disable-warning=ExperimentalWarning \"src/**/*.test.ts\"",
+    "typecheck": "tsc -p .",
+    "check": "npm run typecheck && npm test && npm run build",
+    "bots": "node --disable-warning=ExperimentalWarning scripts/bots.ts",
+    "drive": "node --disable-warning=ExperimentalWarning scripts/drive.ts"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18"
   },
   "dependencies": {
-    "dseg": "^0.46.0",
     "express": "^5.3.0",
     "qrcode": "^1.5.4",
-    "socket.io": "^4.8.4"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
-    "socket.io-client": "^4.8.4"
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.5",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5"
   }
 }

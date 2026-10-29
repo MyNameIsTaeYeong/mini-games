@@ -1,0 +1,166 @@
+/* 메시지 엔딩. 위아래 가장자리는 서서히 사라지게 가리고, 가운데 열로 메시지가 올라갑니다. */
+
+.cred {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.cred-view {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 190px, #000 890px, transparent 1080px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 190px, #000 890px, transparent 1080px);
+}
+
+.cred-roll {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  will-change: transform;
+}
+
+/* 메시지가 하나도 없을 때: 마지막 인사만 가운데 */
+.cred-roll--still {
+  bottom: 0;
+  align-content: center;
+}
+
+/* 여백은 margin으로(가운데 위치를 잴 때 padding이 섞이지 않게) */
+.cred-head {
+  display: grid;
+  justify-items: center;
+  gap: 30px;
+  margin-bottom: 170px;
+  animation: cred-fade 1600ms ease-out both;
+}
+
+.cred-head-mark {
+  width: 14px;
+  height: 14px;
+  background: var(--gold);
+  transform: rotate(45deg);
+  box-shadow: 0 0 18px rgba(232, 198, 111, 0.6);
+}
+
+.cred-head-title {
+  font-size: 60px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--gold);
+}
+
+@keyframes cred-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.cred-list {
+  display: grid;
+  justify-items: center;
+  width: 1200px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cred-msg {
+  position: relative;
+  width: 100%;
+}
+
+/* 메시지 사이 작은 금색 마름모 */
+.cred-msg + .cred-msg {
+  margin-top: 150px;
+}
+
+.cred-msg + .cred-msg::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -80px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  background: rgba(232, 198, 111, 0.65);
+  transform: rotate(45deg);
+}
+
+.cred-msg p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+  font-size: 46px;
+  font-weight: 500;
+  line-height: 1.58;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  text-align: center;
+  white-space: pre-line;
+  text-wrap: balance;
+}
+
+.cred-end {
+  display: grid;
+  justify-items: center;
+  margin-top: 440px;
+  text-align: center;
+}
+
+.cred-roll--still .cred-end {
+  margin-top: 0;
+  animation: cred-fade 1800ms ease-out both;
+}
+
+.cred-end-year {
+  font-size: 150px;
+  font-weight: 150;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #fff3cf 0%, #ecca74 42%, #b68c3a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.cred-end-title {
+  margin-top: 24px;
+  max-width: 1600px;
+  font-size: 100px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+}
+
+.cred-end-rule {
+  display: block;
+  width: 120px;
+  height: 3px;
+  margin: 56px 0 50px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(232, 198, 111, 0.15), var(--gold), rgba(232, 198, 111, 0.15));
+}
+
+/* 마지막 제목이 멈춘 뒤에 떠오르는 인사 */
+.cred-end-thanks {
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--gold);
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 1800ms ease-out,
+    transform 1800ms ease-out;
+}
+
+.cred-end.is-settled .cred-end-thanks {
+  opacity: 1;
+  transform: none;
+}

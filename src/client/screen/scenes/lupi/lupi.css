@@ -1,0 +1,1165 @@
+/* 숫자 심리전 — 발표용 화면(긴박하게). 크기는 1920×1080 무대 px 기준.
+   한 칸의 연출은 칸이 시작된 서버 시각 기준 --d(helpers.tsx)와 --count-ms(카운터 시간)로 맞춥니다.
+   1명 칸의 우승 · 기당첨자 구분(.is-win · .is-again)은 이름 카드에만 씁니다 — 이름 전에 다르게 보이면 안 됨. */
+
+.lupi {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.lupi::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(1300px 640px at 50% 112%, rgba(255, 90, 95, 0.09), transparent 70%),
+    radial-gradient(1100px 620px at 50% 38%, rgba(232, 198, 111, 0.05), transparent 72%),
+    linear-gradient(180deg, rgba(4, 6, 11, 0.25), rgba(4, 6, 11, 0.5));
+}
+
+/* ───────── 위 막대 ───────── */
+
+.lupi-top {
+  position: absolute;
+  z-index: 1;
+  top: 36px;
+  left: 72px;
+  right: 72px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, rgba(232, 198, 111, 0.5) 12%, rgba(232, 198, 111, 0.5) 88%, transparent) 1;
+}
+
+.lupi-top-title {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.lupi-game {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+
+.lupi-sub {
+  padding: 6px 20px 8px;
+  border: 2px solid rgba(255, 90, 95, 0.6);
+  border-radius: 999px;
+  background: rgba(255, 90, 95, 0.12);
+  font-size: 28px;
+  font-weight: 800;
+  color: #ffc9cb;
+}
+
+.lupi-left {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.lupi-left b {
+  display: inline-block;
+  min-width: 1.2em;
+  margin-left: 10px;
+  font-size: 64px;
+  font-weight: 900;
+  text-align: right;
+  color: var(--gold);
+}
+
+.lupi-left.is-done {
+  font-size: 44px;
+  font-weight: 900;
+  color: var(--gold);
+}
+
+/* ───────── 안내 ───────── */
+
+.lupi-intro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 30px;
+  padding: 60px 120px;
+  text-align: center;
+}
+
+.lupi-kicker {
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.32em;
+  color: var(--gold);
+}
+
+.lupi-intro-title {
+  font-size: 140px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  animation: lupi-rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.lupi-intro-title em,
+.lupi-closed-sub b,
+.lupi-tally-rule b {
+  font-style: normal;
+  background: linear-gradient(180deg, #fff6da 0%, #ecd08a 46%, #b98f3a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lupi-intro-lead {
+  font-size: 54px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.lupi-example {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  margin-top: 6px;
+}
+
+.lupi-example-tiles {
+  display: flex;
+  gap: 18px;
+}
+
+.lupi-ex {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  width: 150px;
+  height: 160px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 22px;
+  background: rgba(23, 31, 54, 0.85);
+}
+
+.lupi-ex b {
+  font-size: 72px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.lupi-ex span {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.lupi-ex em {
+  min-height: 1.3em;
+  font-size: 24px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.lupi-ex.is-dup {
+  border-color: rgba(255, 90, 95, 0.35);
+  background: rgba(255, 90, 95, 0.07);
+}
+
+.lupi-ex.is-dup b {
+  color: rgba(255, 150, 152, 0.7);
+  text-decoration: line-through;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 6px;
+}
+
+.lupi-ex.is-dup em {
+  color: var(--red);
+}
+
+.lupi-ex.is-win {
+  border: 2px solid var(--gold);
+  background: linear-gradient(180deg, rgba(246, 221, 150, 0.22), rgba(201, 162, 74, 0.1));
+  box-shadow: 0 0 40px rgba(232, 198, 111, 0.3);
+  transform: translateY(-8px);
+}
+
+.lupi-ex.is-win b,
+.lupi-ex.is-win em {
+  color: var(--gold);
+}
+
+.lupi-ex.is-zero {
+  opacity: 0.4;
+}
+
+.lupi-ex.is-big b {
+  color: var(--ink-2);
+}
+
+.lupi-example-note {
+  font-size: 30px;
+  color: var(--muted);
+}
+
+.lupi-rules {
+  display: flex;
+  gap: 18px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rule;
+}
+
+.lupi-rules li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px 14px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background: rgba(23, 31, 54, 0.7);
+  counter-increment: rule;
+  font-size: 30px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.lupi-rules li::before {
+  content: counter(rule);
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid rgba(232, 198, 111, 0.6);
+  border-radius: 50%;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.lupi-intro-prize {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 4px;
+  font-size: 46px;
+  font-weight: 600;
+}
+
+.lupi-intro-prize b {
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.lupi-intro-prize img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border: 1px solid rgba(232, 198, 111, 0.4);
+  border-radius: 16px;
+  background: #fff;
+}
+
+/* ───────── 제출 ───────── */
+
+.lupi-banner {
+  position: absolute;
+  z-index: 2;
+  top: 150px;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 46px 16px;
+  border: 1px solid rgba(255, 90, 95, 0.5);
+  border-radius: 22px;
+  background: rgba(255, 90, 95, 0.13);
+  box-shadow: 0 20px 60px rgba(255, 90, 95, 0.15);
+  font-size: 44px;
+  font-weight: 700;
+  color: #ffd6d7;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: lupi-banner 800ms cubic-bezier(0.2, 1.2, 0.3, 1) both;
+}
+
+.lupi-banner b {
+  font-weight: 900;
+  color: #fff;
+}
+
+.lupi-banner small {
+  font-size: 26px;
+  font-weight: 600;
+  color: #ffb3b6;
+}
+
+.lupi-entry {
+  position: absolute;
+  inset: 150px 72px 60px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 620px minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+}
+
+.lupi-entry > .lupi-timer {
+  grid-column: 2;
+}
+
+.lupi-qr {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  padding: 34px 30px;
+  border: 1px solid rgba(232, 198, 111, 0.22);
+  border-radius: 30px;
+  background: linear-gradient(180deg, rgba(31, 41, 69, 0.78), rgba(23, 31, 54, 0.62));
+}
+
+.lupi-qr p {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.lupi-timer {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  width: 600px;
+  height: 600px;
+}
+
+.lupi-ring {
+  position: absolute;
+  inset: 0;
+}
+
+.lupi-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.lupi-ring circle {
+  fill: none;
+  stroke-width: 16;
+}
+
+.lupi-ring-bg {
+  stroke: rgba(255, 255, 255, 0.07);
+}
+
+.lupi-ring-fg {
+  stroke: var(--gold);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  filter: drop-shadow(0 0 10px rgba(232, 198, 111, 0.45));
+  animation: lupi-ring var(--total) linear var(--d, 0ms) both;
+  transition: stroke 300ms ease;
+}
+
+.lupi-timer.is-urgent .lupi-ring-fg,
+.lupi-timer.is-over .lupi-ring-fg {
+  stroke: var(--red);
+  filter: drop-shadow(0 0 14px rgba(255, 90, 95, 0.6));
+}
+
+.lupi-timer-num {
+  font-size: 250px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+
+.lupi-timer.is-urgent .lupi-timer-num {
+  color: var(--red);
+  text-shadow: 0 0 70px rgba(255, 90, 95, 0.5);
+  animation: lupi-tick-pop 1000ms ease-out both;
+}
+
+.lupi-timer.is-over .lupi-timer-num {
+  color: var(--red);
+}
+
+.lupi-timer-label {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: var(--muted);
+}
+
+.lupi-timer.is-urgent .lupi-timer-label,
+.lupi-timer.is-over .lupi-timer-label {
+  color: #ffb3b6;
+}
+
+.lupi-tally {
+  grid-column: 3;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.lupi-tally-label {
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: var(--ink-2);
+}
+
+.lupi-tally-num {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  line-height: 1;
+}
+
+.lupi-tally-num b {
+  font-size: 180px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.lupi-tally-num span {
+  font-size: 76px;
+  font-weight: 800;
+  color: var(--ink-2);
+}
+
+.lupi-tally-num small {
+  font-size: 56px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.lupi-tally-rule {
+  margin-top: 10px;
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ───────── 마감 ───────── */
+
+.lupi-closed {
+  position: absolute;
+  inset: 128px 0 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 30px;
+  animation: lupi-slam 700ms cubic-bezier(0.2, 1.2, 0.3, 1) var(--d, 0ms) both;
+}
+
+.lupi-closed-big {
+  font-size: 290px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-shadow: 0 0 90px rgba(255, 90, 95, 0.35);
+}
+
+.lupi-closed-sub {
+  font-size: 62px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.lupi-closed-sub b {
+  font-size: 84px;
+  font-weight: 900;
+}
+
+/* ───────── 공개 ───────── */
+
+.lupi-reveal {
+  position: absolute;
+  inset: 0;
+}
+
+.lupi-spot {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* 1명 칸: 카운터가 멈추면 주변이 어두워지며 화면이 멈춘 듯 */
+.lupi-freeze {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(1000px 620px at 50% 40%, rgba(4, 6, 11, 0.15), rgba(4, 6, 11, 0.9) 72%);
+  opacity: 0;
+  animation: lupi-fade-in 450ms ease-out calc(var(--d, 0ms) + var(--count-ms)) both;
+}
+
+.has-winner .lupi-freeze {
+  animation: lupi-unfreeze 1400ms ease-in-out 1600ms both;
+}
+
+.lupi-num {
+  position: absolute;
+  top: 146px;
+  left: 0;
+  right: 0;
+  height: 420px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  animation: lupi-num-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) both;
+}
+
+.lupi-num-beat {
+  position: relative;
+}
+
+.is-unique .lupi-num-beat {
+  animation: lupi-beat var(--beat-ms) ease-out calc(var(--d, 0ms) + var(--count-ms)) var(--beats) both;
+}
+
+/* 심장박동에 맞춰 숫자 뒤로 붉은 빛 */
+.is-unique .lupi-num-beat::before {
+  content: '';
+  position: absolute;
+  inset: -10% -6%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 70, 80, 0.42), transparent);
+  filter: blur(24px);
+  opacity: 0;
+  animation: lupi-glowbeat var(--beat-ms) ease-out calc(var(--d, 0ms) + var(--count-ms)) var(--beats) both;
+}
+
+.lupi-num-box {
+  position: relative;
+  display: inline-block;
+  transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* 이름이 나오면 숫자는 조금 물러나고 이름이 주인공 */
+.ph-name .lupi-num-box {
+  transform: translateY(-28px) scale(0.8);
+}
+
+.lupi-num-text {
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  text-shadow: 0 0 80px rgba(232, 198, 111, 0.16);
+}
+
+.is-range .lupi-num-text,
+.is-zero .lupi-num-text {
+  color: rgba(201, 194, 179, 0.6);
+  text-shadow: none;
+}
+
+.is-dup .lupi-num-text {
+  animation: lupi-dim 380ms ease-out calc(var(--d, 0ms) + var(--count-ms)) both;
+}
+
+.is-unique .lupi-num-text {
+  animation: lupi-glow 500ms ease-out calc(var(--d, 0ms) + var(--count-ms)) both;
+}
+
+.lupi-strike {
+  position: absolute;
+  top: 50%;
+  left: -4%;
+  right: -4%;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 9px;
+  background: var(--red);
+  box-shadow: 0 0 34px rgba(255, 90, 95, 0.65);
+  transform: scaleX(0) rotate(-4deg);
+  transform-origin: left center;
+  animation: lupi-strike 320ms cubic-bezier(0.7, 0, 0.3, 1) calc(var(--d, 0ms) + var(--count-ms)) both;
+}
+
+.lupi-digits {
+  margin-top: 8px;
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* 카운터 */
+.lupi-meter {
+  position: absolute;
+  top: 586px;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  transition: opacity 250ms ease;
+}
+
+.lupi-counter {
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink-2);
+}
+
+.lupi-counter b {
+  display: inline-block;
+  min-width: 0.7em;
+  margin-right: 6px;
+  font-size: 120px;
+  font-weight: 900;
+  text-align: center;
+  color: var(--ink);
+}
+
+.is-zero .lupi-counter b {
+  color: var(--muted);
+}
+
+.is-dup .lupi-counter b {
+  animation: lupi-red 300ms ease-out calc(var(--d, 0ms) + var(--count-ms)) both;
+}
+
+.is-unique .lupi-counter b {
+  animation: lupi-gold 420ms ease-out calc(var(--d, 0ms) + var(--count-ms)) both;
+}
+
+.lupi-progress {
+  position: relative;
+  display: block;
+  width: 600px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  transition: opacity 200ms ease;
+}
+
+.lupi-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #b98f3a, #f2d68b);
+  transform-origin: left center;
+  animation: lupi-progress var(--count-ms) linear var(--d, 0ms) both;
+}
+
+.ph-dup .lupi-progress,
+.ph-heart .lupi-progress,
+.ph-name .lupi-progress {
+  opacity: 0;
+}
+
+.lupi-pass {
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.32em;
+  color: var(--muted);
+  animation: lupi-fade-in 260ms ease-out calc(var(--d, 0ms) + 120ms) both;
+}
+
+.lupi-stamp {
+  position: absolute;
+  top: -6px;
+  left: calc(50% + 190px);
+  padding: 4px 26px 8px;
+  border: 7px solid var(--red);
+  border-radius: 18px;
+  font-size: 76px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--red);
+  text-shadow: 0 0 30px rgba(255, 90, 95, 0.4);
+  animation: lupi-stamp 440ms cubic-bezier(0.2, 1.5, 0.4, 1) calc(var(--d, 0ms) + var(--count-ms)) both;
+}
+
+.ph-name .lupi-meter {
+  opacity: 0;
+}
+
+/* 이름 */
+.lupi-name {
+  position: absolute;
+  z-index: 3;
+  top: 528px;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  animation: lupi-name-in 700ms cubic-bezier(0.2, 1.2, 0.3, 1) var(--d, 0ms) both;
+}
+
+.lupi-name-kicker {
+  font-size: 54px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+  text-shadow: 0 0 30px rgba(232, 198, 111, 0.45);
+}
+
+.lupi-name.is-again .lupi-name-kicker {
+  color: #ffc2da;
+}
+
+.lupi-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 96px; /* “또?” 뱃지 크기 기준 */
+}
+
+.lupi-name-text {
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow: 0 0 54px rgba(232, 198, 111, 0.45);
+}
+
+.lupi-name-gift {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 46px;
+  font-weight: 800;
+  color: #ffc2da;
+  animation: lupi-pop 600ms cubic-bezier(0.2, 1.4, 0.4, 1) calc(var(--d, 0ms) + 700ms) both;
+}
+
+.lupi .lupi-name-gift .gift-note {
+  font-size: 40px;
+}
+
+.lupi-name-prize {
+  margin-top: 4px;
+  padding: 10px 36px 12px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #f6dd96, #c9a24a);
+  box-shadow: 0 12px 50px rgba(232, 198, 111, 0.35);
+  font-size: 50px;
+  font-weight: 900;
+  color: var(--gold-ink);
+  animation: lupi-pop 700ms cubic-bezier(0.2, 1.4, 0.4, 1) calc(var(--d, 0ms) + 450ms) both;
+}
+
+/* 아래쪽 띠 */
+.lupi-strip {
+  position: absolute;
+  z-index: 1;
+  left: 72px;
+  right: 72px;
+  bottom: 44px;
+  height: 140px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 70px, #000 calc(100% - 150px), transparent);
+  mask-image: linear-gradient(90deg, transparent 0, #000 70px, #000 calc(100% - 150px), transparent);
+}
+
+.lupi-tape {
+  position: absolute;
+  inset: 0;
+  transition: transform 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.lupi-tile {
+  position: absolute;
+  top: 4px;
+  width: 132px;
+  height: 132px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  align-items: center;
+  padding: 10px 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  background: rgba(23, 31, 54, 0.92);
+  transition:
+    background 300ms ease,
+    border-color 300ms ease,
+    opacity 300ms ease;
+}
+
+.lupi-tile-num {
+  position: relative;
+  display: inline-block;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.lupi-tile-num i {
+  position: absolute;
+  top: 50%;
+  left: -8%;
+  right: -8%;
+  height: 5px;
+  margin-top: -2px;
+  border-radius: 3px;
+  background: var(--red);
+  transform: rotate(-6deg);
+}
+
+.lupi-tile-res {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.lupi-tile.is-unknown {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.lupi-tile-q {
+  grid-row: 1 / -1;
+  font-size: 58px;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.16);
+}
+
+.lupi-tile.is-zero {
+  opacity: 0.5;
+}
+
+.lupi-tile.is-zero .lupi-tile-res {
+  color: var(--muted);
+}
+
+.lupi-tile.is-dup {
+  border-color: rgba(255, 90, 95, 0.35);
+  background: rgba(255, 90, 95, 0.08);
+}
+
+.lupi-tile.is-dup .lupi-tile-num {
+  color: rgba(255, 170, 172, 0.75);
+}
+
+.lupi-tile.is-dup .lupi-tile-res {
+  color: var(--red);
+}
+
+.lupi-tile.is-one .lupi-tile-res,
+.lupi-tile.is-live .lupi-tile-res {
+  color: var(--gold);
+}
+
+.lupi-tile.is-live .lupi-tile-res {
+  animation: lupi-breathe 600ms ease-in-out infinite;
+}
+
+.lupi-tile.is-again {
+  border-color: rgba(255, 61, 139, 0.55);
+  background: rgba(255, 61, 139, 0.12);
+}
+
+.lupi-tile.is-again .lupi-tile-res {
+  color: #ff8fc0;
+}
+
+.lupi-tile.is-win {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, rgba(246, 221, 150, 0.3), rgba(201, 162, 74, 0.16));
+  box-shadow: 0 0 40px rgba(232, 198, 111, 0.4);
+}
+
+.lupi-tile.is-win .lupi-tile-res {
+  color: var(--gold);
+}
+
+.lupi-tile.is-current {
+  border: 2px solid var(--gold);
+  box-shadow:
+    0 0 0 5px rgba(232, 198, 111, 0.14),
+    0 0 40px rgba(232, 198, 111, 0.28);
+  animation: lupi-tile-cur 500ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+/* 재제출 안내(띠는 그대로 보이게 위쪽만 덮음) */
+.lupi-nowinner {
+  position: absolute;
+  z-index: 5;
+  inset: 128px 0 200px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 26px;
+  background: radial-gradient(1100px 560px at 50% 50%, rgba(10, 14, 26, 0.94), rgba(6, 8, 15, 0.97));
+  animation: lupi-fade-in 600ms ease-out var(--d, 0ms) both;
+}
+
+.lupi-nowinner-big {
+  font-size: 124px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.lupi-nowinner-sub {
+  padding: 12px 40px 16px;
+  border: 2px solid rgba(232, 198, 111, 0.6);
+  border-radius: 22px;
+  font-size: 76px;
+  font-weight: 800;
+  color: var(--gold);
+  animation: lupi-pop 700ms cubic-bezier(0.2, 1.4, 0.4, 1) calc(var(--d, 0ms) + 500ms) both;
+}
+
+/* ───────── 움직임 ───────── */
+
+@keyframes lupi-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lupi-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lupi-unfreeze {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.3;
+  }
+}
+
+@keyframes lupi-banner {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -24px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes lupi-ring {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes lupi-tick-pop {
+  0% {
+    transform: scale(1.16);
+  }
+  30% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes lupi-slam {
+  0% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lupi-num-in {
+  0% {
+    opacity: 0;
+    transform: translateY(46px) scale(0.94);
+    filter: blur(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes lupi-beat {
+  0% {
+    transform: scale(1);
+  }
+  9% {
+    transform: scale(1.075);
+  }
+  22% {
+    transform: scale(1);
+  }
+  31% {
+    transform: scale(1.045);
+  }
+  46%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes lupi-glowbeat {
+  0% {
+    opacity: 0;
+  }
+  9% {
+    opacity: 1;
+  }
+  31% {
+    opacity: 0.75;
+  }
+  70%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes lupi-dim {
+  to {
+    color: rgba(255, 90, 95, 0.6);
+    text-shadow: none;
+  }
+}
+
+@keyframes lupi-glow {
+  to {
+    color: #fff8e6;
+    text-shadow:
+      0 0 60px rgba(232, 198, 111, 0.55),
+      0 0 150px rgba(232, 198, 111, 0.35);
+  }
+}
+
+@keyframes lupi-strike {
+  from {
+    transform: scaleX(0) rotate(-4deg);
+  }
+  to {
+    transform: scaleX(1) rotate(-4deg);
+  }
+}
+
+@keyframes lupi-red {
+  to {
+    color: var(--red);
+  }
+}
+
+@keyframes lupi-gold {
+  to {
+    color: var(--gold);
+    text-shadow: 0 0 44px rgba(232, 198, 111, 0.6);
+  }
+}
+
+@keyframes lupi-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes lupi-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.4) rotate(-10deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-10deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-10deg);
+  }
+}
+
+@keyframes lupi-name-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+    filter: blur(12px) brightness(2);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.05);
+    filter: blur(0) brightness(1.3);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes lupi-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lupi-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes lupi-tile-cur {
+  0% {
+    transform: translateY(18px) scale(0.9);
+  }
+  100% {
+    transform: none;
+  }
+}
