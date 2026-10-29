@@ -1,5 +1,6 @@
 /* 숫자 심리전 — 발표용 화면(긴박하게). 크기는 1920×1080 무대 px 기준.
-   한 칸의 연출은 칸이 시작된 서버 시각 기준 --d(helpers.tsx)와 --count-ms(카운터 시간)로 맞춥니다.
+   한 칸의 단계(.ph-intro → pass | rise → heart → name | climb → dup)는 서버 시각으로 계산해 붙이고,
+   칸이 시작될 때의 애니메이션은 --d(helpers.tsx)로 새로고침해도 같은 지점부터 이어집니다.
    1명 칸의 우승 · 기당첨자 구분(.is-win · .is-again)은 이름 카드에만 씁니다 — 이름 전에 다르게 보이면 안 됨. */
 
 .lupi {
@@ -499,22 +500,22 @@
   pointer-events: none;
 }
 
-/* 1명 칸: 카운터가 멈추면 주변이 어두워지며 화면이 멈춘 듯 */
+/* 두근두근 · 이름: 주변이 어두워지며 화면이 멈춘 듯(0명이 아닌 칸은 모두 똑같이) */
 .lupi-freeze {
   position: absolute;
   inset: 0;
-  background: radial-gradient(1000px 620px at 50% 40%, rgba(4, 6, 11, 0.15), rgba(4, 6, 11, 0.9) 72%);
-  opacity: 0;
-  animation: lupi-fade-in 450ms ease-out calc(var(--d, 0ms) + var(--count-ms)) both;
+  background: radial-gradient(1000px 640px at 50% 48%, rgba(4, 6, 11, 0.12), rgba(4, 6, 11, 0.9) 72%);
+  animation: lupi-fade-in 600ms ease-out both;
 }
 
 .has-winner .lupi-freeze {
   animation: lupi-unfreeze 1400ms ease-in-out 1600ms both;
 }
 
+/* 가운데 큰 숫자 */
 .lupi-num {
   position: absolute;
-  top: 146px;
+  top: 120px;
   left: 0;
   right: 0;
   height: 420px;
@@ -524,36 +525,20 @@
   animation: lupi-num-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) both;
 }
 
-.lupi-num-beat {
-  position: relative;
-}
-
-.is-unique .lupi-num-beat {
-  animation: lupi-beat var(--beat-ms) ease-out calc(var(--d, 0ms) + var(--count-ms)) var(--beats) both;
-}
-
-/* 심장박동에 맞춰 숫자 뒤로 붉은 빛 */
-.is-unique .lupi-num-beat::before {
-  content: '';
-  position: absolute;
-  inset: -10% -6%;
-  z-index: -1;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 70, 80, 0.42), transparent);
-  filter: blur(24px);
-  opacity: 0;
-  animation: lupi-glowbeat var(--beat-ms) ease-out calc(var(--d, 0ms) + var(--count-ms)) var(--beats) both;
-}
-
 .lupi-num-box {
   position: relative;
   display: inline-block;
   transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* 이름이 나오면 숫자는 조금 물러나고 이름이 주인공 */
+/* 결과가 나오면 숫자는 물러나고 이름 · 쓴 사람 목록이 주인공 */
 .ph-name .lupi-num-box {
-  transform: translateY(-28px) scale(0.8);
+  transform: translateY(-40px) scale(0.78);
+}
+
+.ph-climb .lupi-num-box,
+.ph-dup .lupi-num-box {
+  transform: translateY(-78px) scale(0.6);
 }
 
 .lupi-num-text {
@@ -562,20 +547,28 @@
   letter-spacing: -0.035em;
   color: var(--ink);
   text-shadow: 0 0 80px rgba(232, 198, 111, 0.16);
+  transition:
+    color 400ms ease,
+    text-shadow 400ms ease;
 }
 
 .is-range .lupi-num-text,
-.is-zero .lupi-num-text {
+.ph-pass .lupi-num-text {
   color: rgba(201, 194, 179, 0.6);
   text-shadow: none;
 }
 
-.is-dup .lupi-num-text {
-  animation: lupi-dim 380ms ease-out calc(var(--d, 0ms) + var(--count-ms)) both;
+.ph-heart .lupi-num-text,
+.ph-name .lupi-num-text {
+  color: #fff8e6;
+  text-shadow:
+    0 0 60px rgba(232, 198, 111, 0.45),
+    0 0 140px rgba(232, 198, 111, 0.25);
 }
 
-.is-unique .lupi-num-text {
-  animation: lupi-glow 500ms ease-out calc(var(--d, 0ms) + var(--count-ms)) both;
+.ph-dup .lupi-num-text {
+  color: rgba(255, 90, 95, 0.6);
+  text-shadow: none;
 }
 
 .lupi-strike {
@@ -590,7 +583,7 @@
   box-shadow: 0 0 34px rgba(255, 90, 95, 0.65);
   transform: scaleX(0) rotate(-4deg);
   transform-origin: left center;
-  animation: lupi-strike 320ms cubic-bezier(0.7, 0, 0.3, 1) calc(var(--d, 0ms) + var(--count-ms)) both;
+  animation: lupi-strike 320ms cubic-bezier(0.7, 0, 0.3, 1) both;
 }
 
 .lupi-digits {
@@ -600,71 +593,101 @@
   color: var(--muted);
 }
 
-/* 카운터 */
+/* 인원 카운터: 0명 → 0에서 1로 천천히 → ‘1명’이 커지며 두근두근 → (2명 이상) 1 → N */
 .lupi-meter {
   position: absolute;
-  top: 586px;
+  top: 560px;
   left: 0;
   right: 0;
   display: grid;
   justify-items: center;
-  gap: 16px;
-  transition: opacity 250ms ease;
+  gap: 18px;
+  transition:
+    transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 300ms ease;
+}
+
+.ph-climb .lupi-meter,
+.ph-dup .lupi-meter {
+  transform: translateY(-170px);
+}
+
+.ph-name .lupi-meter {
+  opacity: 0;
 }
 
 .lupi-counter {
-  font-size: 56px;
-  font-weight: 700;
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-size: 60px;
+  font-weight: 800;
   line-height: 1;
   color: var(--ink-2);
+  transform-origin: 50% 62%;
+  will-change: transform;
 }
 
-.lupi-counter b {
-  display: inline-block;
-  min-width: 0.7em;
-  margin-right: 6px;
-  font-size: 120px;
+/* 두근두근: 카운터 뒤로 붉은 빛이 박동마다 번짐 */
+.ph-heart .lupi-counter::before {
+  content: '';
+  position: absolute;
+  inset: -40% -30%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 70, 80, 0.5), transparent);
+  filter: blur(26px);
+  animation: lupi-glowbeat var(--beat-ms) ease-out infinite both;
+}
+
+.lupi-roll {
+  position: relative;
+  display: inline-grid;
+  height: 1.06em;
+  font-size: 140px;
   font-weight: 900;
-  text-align: center;
+  line-height: 1.06;
   color: var(--ink);
 }
 
-.is-zero .lupi-counter b {
+/* 0 → 1로 굴러가는 동안만 칸 밖을 가립니다(다른 단계에서 가리면 숫자 빛이 네모로 잘림) */
+.ph-rise .lupi-roll {
+  overflow: hidden;
+}
+
+.lupi-roll b {
+  grid-area: 1 / 1;
+  min-width: 0.62em;
+  text-align: center;
+}
+
+.lupi-roll b.is-step {
+  animation: lupi-pop 260ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.ph-intro .lupi-roll,
+.ph-pass .lupi-roll {
   color: var(--muted);
 }
 
-.is-dup .lupi-counter b {
-  animation: lupi-red 300ms ease-out calc(var(--d, 0ms) + var(--count-ms)) both;
+.ph-heart .lupi-roll {
+  color: var(--gold);
+  text-shadow: 0 0 46px rgba(232, 198, 111, 0.65);
 }
 
-.is-unique .lupi-counter b {
-  animation: lupi-gold 420ms ease-out calc(var(--d, 0ms) + var(--count-ms)) both;
+.ph-heart .lupi-counter-unit {
+  color: var(--gold);
 }
 
-.lupi-progress {
-  position: relative;
-  display: block;
-  width: 600px;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  transition: opacity 200ms ease;
+.ph-climb .lupi-roll {
+  color: #ff9a9d;
 }
 
-.lupi-progress::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, #b98f3a, #f2d68b);
-  transform-origin: left center;
-  animation: lupi-progress var(--count-ms) linear var(--d, 0ms) both;
-}
-
-.ph-dup .lupi-progress,
-.ph-heart .lupi-progress,
-.ph-name .lupi-progress {
-  opacity: 0;
+.ph-dup .lupi-roll {
+  color: var(--red);
+  text-shadow: 0 0 34px rgba(255, 90, 95, 0.45);
 }
 
 .lupi-pass {
@@ -672,26 +695,76 @@
   font-weight: 800;
   letter-spacing: 0.32em;
   color: var(--muted);
-  animation: lupi-fade-in 260ms ease-out calc(var(--d, 0ms) + 120ms) both;
+  animation: lupi-fade-in 200ms ease-out both;
 }
 
 .lupi-stamp {
   position: absolute;
-  top: -6px;
-  left: calc(50% + 190px);
+  top: 6px;
+  left: calc(50% + 170px);
   padding: 4px 26px 8px;
   border: 7px solid var(--red);
   border-radius: 18px;
-  font-size: 76px;
+  font-size: 72px;
   font-weight: 900;
   letter-spacing: 0.1em;
   color: var(--red);
   text-shadow: 0 0 30px rgba(255, 90, 95, 0.4);
-  animation: lupi-stamp 440ms cubic-bezier(0.2, 1.5, 0.4, 1) calc(var(--d, 0ms) + var(--count-ms)) both;
+  animation: lupi-stamp 440ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 
-.ph-name .lupi-meter {
-  opacity: 0;
+/* 2명 이상 칸: 이 숫자를 쓴 사람 목록 */
+.lupi-writers {
+  position: absolute;
+  top: 600px;
+  left: 120px;
+  right: 120px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+.lupi-writers-title {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  animation: lupi-fade-in 300ms ease-out both;
+}
+
+.lupi-writers-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 12px 14px;
+  max-height: 270px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.lupi-chip {
+  padding: 0.16em 0.62em 0.2em;
+  border: 1px solid rgba(255, 90, 95, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 90, 95, 0.12);
+  font-size: var(--chip, 40px);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ink);
+  animation: lupi-pop 320ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.lupi-chip.is-more {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+}
+
+.ph-dup .lupi-chip {
+  border-color: rgba(255, 90, 95, 0.6);
 }
 
 /* 이름 */
@@ -1015,25 +1088,6 @@
   }
 }
 
-@keyframes lupi-beat {
-  0% {
-    transform: scale(1);
-  }
-  9% {
-    transform: scale(1.075);
-  }
-  22% {
-    transform: scale(1);
-  }
-  31% {
-    transform: scale(1.045);
-  }
-  46%,
-  100% {
-    transform: scale(1);
-  }
-}
-
 @keyframes lupi-glowbeat {
   0% {
     opacity: 0;
@@ -1050,50 +1104,12 @@
   }
 }
 
-@keyframes lupi-dim {
-  to {
-    color: rgba(255, 90, 95, 0.6);
-    text-shadow: none;
-  }
-}
-
-@keyframes lupi-glow {
-  to {
-    color: #fff8e6;
-    text-shadow:
-      0 0 60px rgba(232, 198, 111, 0.55),
-      0 0 150px rgba(232, 198, 111, 0.35);
-  }
-}
-
 @keyframes lupi-strike {
   from {
     transform: scaleX(0) rotate(-4deg);
   }
   to {
     transform: scaleX(1) rotate(-4deg);
-  }
-}
-
-@keyframes lupi-red {
-  to {
-    color: var(--red);
-  }
-}
-
-@keyframes lupi-gold {
-  to {
-    color: var(--gold);
-    text-shadow: 0 0 44px rgba(232, 198, 111, 0.6);
-  }
-}
-
-@keyframes lupi-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
   }
 }
 

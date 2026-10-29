@@ -6,7 +6,7 @@ import { HIGHLIGHT_COLORS, MARATHON } from '../../shared/timing.ts';
 import { seededRandom } from '../random.ts';
 
 const STEP = 100; // 계산 간격(ms)
-const BASE_MS = 74_000; // 평균 속도로 달리면 결승까지 걸리는 시간
+const BASE_MS = 62_000; // 평균 속도로 달리면 결승까지 걸리는 시간(1위가 50초대 중반에 들어와 경기 전체 약 1분)
 const PACE_SD = 0.15; // 페이스 흔들림
 const PACE_KEEP = 0.8; // 직전 페이스를 얼마나 이어 가는지(클수록 무리가 길게 퍼짐)
 const V0 = TRACK / BASE_MS;

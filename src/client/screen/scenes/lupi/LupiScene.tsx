@@ -1,9 +1,10 @@
 // 숫자 심리전 — 발표용 화면(긴박하게)
 // 규칙 안내 → 제출(마감 카운트다운) → 마감 → 1부터 한 칸씩 공개 → 우승 / 재제출.
-// 한 칸 공개: 0명이 아닌 칸은 모두 같은 길이(LUPI.countMs) 동안 같은 속도로 카운터가 올라가다 멈추고, 그다음 결과
-//   0명: 빠르게 통과 · 2명 이상: 붉게 지워짐(탈락) · 1명: 화면이 멈추고 심장박동 → 정적 → 이름
-// 유일값 앞에서 느려지거나 1명 칸만 다르게 보이면 결과를 미리 알려 주게 되므로, 이름이 나오기 전까지는
-// 1명 칸(우승 · 기당첨자)도 똑같이 보이고 들립니다. 진행 단계(reveal → done/nowinner)는 칸 공개와 동시에 바뀌므로 화면에 쓰지 않습니다.
+// 한 칸 공개: 숫자를 가운데 띄우고 0명 → 0명이면 바로 통과
+//   → 아니면 0에서 1로 천천히 → ‘1명’이 점점 커지며 두근두근
+//   → 1명이면 효과음과 함께 당첨자, 2명 이상이면 1부터 제출 인원까지 올라가며 쓴 사람 목록 → 탈락
+// 두근두근이 끝날 때까지는 1명 칸과 2명 이상 칸이 똑같이 보이고 들려서 결과를 미리 알 수 없습니다.
+// 진행 단계(reveal → done/nowinner)는 칸 공개와 동시에 바뀌므로 화면에 쓰지 않습니다.
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import type { ScreenLupi, ScreenLupiCell, ScreenPrize } from '../../../../shared/types.ts';
 import { GAME_RULES } from '../../../../shared/games.ts';
@@ -18,12 +19,13 @@ import type { SceneProps } from '../types.ts';
 import { Fit, Since, useClock, useCues, useSince, type Cue } from './helpers.tsx';
 import './lupi.css';
 
-/** 카운터가 한 명씩 올라가는 간격. 모든 칸이 같고, 인원이 많아 countMs 안에 못 끝날 때만 그 칸이 빨라집니다(1명 칸과는 무관) */
-const STEP_MS = 240;
-const COUNT_BUDGET_MS = LUPI.countMs - 360;
 /** sfx 'heartbeat' 박동 간격과 같게 */
 const BEAT_MS = 780;
-const BEATS = 3;
+const BEATS = Math.max(1, Math.floor(LUPI.heartMs / BEAT_MS));
+/** 두근두근 동안 ‘1명’이 커지는 최대 배율 */
+const HEART_GROW = 0.85;
+/** 쓴 사람 목록을 한 화면에 보여 줄 최대 인원(넘치면 “외 n명”) */
+const NAMES_MAX = 30;
 
 /** 공개 띠(아래쪽 칸 줄) */
 const TILE_PITCH = 146;
@@ -31,12 +33,11 @@ const TAPE_PAD = 64; // 첫 칸이 왼쪽 가장자리 그림자에 가리지 �
 const FOCUS_SLOT = 5; // 지금 칸을 왼쪽에서 몇 번째 자리에 둘지
 
 const TIMING_VARS = {
-  '--count-ms': `${LUPI.countMs}ms`,
   '--beat-ms': `${BEAT_MS}ms`,
-  '--beats': BEATS,
 } as CSSProperties;
 
-type Phase = 'zero' | 'count' | 'dup' | 'heart' | 'name';
+/** 한 칸의 진행: 띄우기(0명) → 통과 | 0→1 → 두근두근 → 이름 | 1→N(쓴 사람 목록) → 탈락 */
+type Phase = 'intro' | 'pass' | 'rise' | 'heart' | 'name' | 'climb' | 'dup';
 
 export default function LupiScene({ view, round }: SceneProps<ScreenLupi>) {
   let body: ReactNode;
@@ -82,21 +83,48 @@ function cellLabel(cell: { from: string; to: string }, maxChars: number, sep = '
   return `${formatDecimal(cell.from, half)}${sep}${formatDecimal(cell.to, half)}`;
 }
 
-function stepOf(count: number): number {
-  return Math.min(STEP_MS, COUNT_BUDGET_MS / Math.max(1, count));
-}
-
-/** 칸이 시작되고 t(ms) 뒤에 카운터가 보여 줄 인원 */
-function shownCount(count: number, t: number): number {
-  if (count <= 0 || t <= 0) return 0;
-  return Math.min(count, Math.floor(t / stepOf(count) + 1e-6));
-}
+const HEART_AT = LUPI.introMs + LUPI.riseMs; // 칸이 시작되고 두근두근이 시작되는 시각
 
 function phaseOf(cell: ScreenLupiCell, t: number): Phase {
-  if (cell.count === 0) return 'zero';
-  if (t < LUPI.countMs) return 'count';
-  if (cell.count >= 2) return 'dup';
-  return cell.name ? 'name' : 'heart';
+  if (t < LUPI.introMs) return 'intro';
+  if (cell.count === 0) return 'pass';
+  if (t < HEART_AT) return 'rise';
+  const tm = lupiCellTiming(cell.count, cell.win, cell.again);
+  // 결과(이름 · 목록)는 서버가 공개 시각에 보내 줍니다. 도착 전에는 두근두근을 이어 갑니다.
+  if (t < tm.nameIn) return 'heart';
+  if (cell.count === 1) return cell.name ? 'name' : 'heart';
+  if (!cell.names) return 'heart';
+  return t < tm.nameIn + (cell.count - 1) * tm.climbStep ? 'climb' : 'dup';
+}
+
+/** 카운터 숫자와 0→1 굴림 진행률(0~1) */
+function counterOf(cell: ScreenLupiCell, t: number, phase: Phase): { value: number; roll: number } {
+  switch (phase) {
+    case 'intro':
+    case 'pass':
+      return { value: 0, roll: 0 };
+    case 'rise': {
+      const p = Math.min(1, Math.max(0, (t - LUPI.introMs) / LUPI.riseMs));
+      return { value: 0, roll: p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2 };
+    }
+    case 'heart':
+    case 'name':
+      return { value: 1, roll: 0 };
+    case 'climb': {
+      const tm = lupiCellTiming(cell.count, cell.win, cell.again);
+      return { value: Math.min(cell.count, 1 + Math.floor((t - tm.nameIn) / tm.climbStep + 1e-6)), roll: 0 };
+    }
+    case 'dup':
+      return { value: cell.count, roll: 0 };
+  }
+}
+
+/** 두근두근: 점점 커지면서 박동마다 한 번 더 툭 */
+function heartScale(u: number): number {
+  const p = Math.min(1, Math.max(0, u / LUPI.heartMs));
+  const beat = u % BEAT_MS;
+  const bump = beat < 110 ? beat / 110 : beat < 260 ? 1 - (beat - 110) / 150 : beat < 340 ? ((beat - 260) / 80) * 0.55 : beat < 470 ? 0.55 * (1 - (beat - 340) / 130) : 0;
+  return (1 + HEART_GROW * p * p) * (1 + 0.09 * bump);
 }
 
 // ───────────── 안내 ─────────────
@@ -230,18 +258,22 @@ function Closed({ round }: { round: ScreenLupi }) {
 // ───────────── 공개 ─────────────
 
 function cellCues(cell: ScreenLupiCell, key: string): Cue[] {
-  if (cell.count === 0) return [{ id: `${key}-zero`, at: cell.at, play: () => sfx.play('tick') }];
-  const list: Cue[] = [];
-  const step = stepOf(cell.count);
-  const every = Math.max(1, Math.ceil(60 / step)); // 인원이 아주 많으면 소리는 몇 개씩 건너뜀
-  for (let k = 1; k <= cell.count; k++) {
-    if (k % every === 0 || k === cell.count) list.push({ id: `${key}-c${k}`, at: cell.at + k * step, play: () => sfx.play('count') });
+  const list: Cue[] = [{ id: `${key}-in`, at: cell.at, play: () => sfx.play('tick') }];
+  if (cell.count === 0) return list;
+  const tm = lupiCellTiming(cell.count, cell.win, cell.again);
+  // 0 → 1이 되는 순간과 두근두근은 1명 칸 · 2명 이상 칸이 똑같습니다.
+  list.push({ id: `${key}-one`, at: cell.at + HEART_AT - 140, play: () => sfx.play('count') });
+  list.push({ id: `${key}-heart`, at: cell.at + HEART_AT, play: () => sfx.play('heartbeat', { beats: BEATS }) });
+  if (cell.count === 1) {
+    // 당첨자 공개(우승은 축하 효과가 팡파르를, 기당첨자는 “또?” 뱃지가 소리를 더함)
+    list.push({ id: `${key}-reveal`, at: cell.at + tm.nameIn, play: () => sfx.play('reveal') });
+    return list;
   }
-  list.push(
-    cell.count >= 2
-      ? { id: `${key}-dup`, at: cell.at + LUPI.countMs, play: () => sfx.play('eliminate') }
-      : { id: `${key}-heart`, at: cell.at + LUPI.countMs, play: () => sfx.play('heartbeat', { beats: BEATS }) },
-  );
+  const every = Math.max(1, Math.ceil(70 / tm.climbStep)); // 인원이 아주 많으면 소리는 몇 개씩 건너뜀
+  for (let k = 2; k <= cell.count; k++) {
+    if (k % every === 0 || k === cell.count) list.push({ id: `${key}-c${k}`, at: cell.at + tm.nameIn + (k - 1) * tm.climbStep, play: () => sfx.play('count') });
+  }
+  list.push({ id: `${key}-dup`, at: cell.at + tm.nameIn + (cell.count - 1) * tm.climbStep + 160, play: () => sfx.play('eliminate') });
   return list;
 }
 
@@ -250,14 +282,14 @@ function Reveal({ round, prizeName }: { round: ScreenLupi; prizeName: string }) 
   const idx = cells.length - 1;
   const cur = idx >= 0 ? cells[idx] : null;
   const endAt = cur ? cur.at + lupiCellTiming(cur.count, cur.win, cur.again).total : 0;
-  const now = useClock(cur !== null && serverNow() < endAt + 300, 40);
+  const now = useClock(cur !== null && serverNow() < endAt + 300, 16);
   const t = cur ? now - cur.at : 0;
   const phase = cur ? phaseOf(cur, t) : null;
   // 재제출 안내는 마지막 칸 연출이 끝난 뒤에
   const noWinner = round.stage === 'nowinner' && (!cur || now >= endAt);
   const left = Math.max(0, round.totalCells - cells.length);
 
-  const cueKey = cur ? `${round.sub}-${idx}-${cur.at}-${cur.count}` : '';
+  const cueKey = cur ? `${round.sub}-${idx}-${cur.at}-${cur.count}-${cur.name ? 1 : 0}` : '';
   const cues = useMemo<Cue[]>(() => {
     const list = cur ? cellCues(cur, `${round.sub}-${idx}`) : [];
     if (round.stage === 'nowinner') list.push({ id: `nowin-${round.sub}`, at: cur ? endAt : round.stageAt, play: () => sfx.play('thud') });
@@ -288,37 +320,67 @@ function Reveal({ round, prizeName }: { round: ScreenLupi; prizeName: string }) 
   );
 }
 
-/** 지금 공개 중인 칸: 아주 큰 숫자 + 카운터 + 결과. 칸이 바뀌면 새로 그립니다(key) */
+/** 지금 공개 중인 칸: 아주 큰 숫자 + 인원 카운터 + 결과. 칸이 바뀌면 새로 그립니다(key) */
 function Spot({ cell, phase, t, prizeName }: { cell: ScreenLupiCell; phase: Phase; t: number; prizeName: string }) {
   const since = useSince(cell.at);
-  const zero = cell.count === 0;
-  const dup = cell.count >= 2;
-  const unique = cell.count === 1;
   const range = cell.from !== cell.to;
   const label = cellLabel(cell, range ? 30 : 27);
   const digits = cell.from.length;
+  const { value, roll } = counterOf(cell, t, phase);
+  const scale = phase === 'heart' ? heartScale(t - HEART_AT) : 1;
+  const tense = phase === 'heart' || phase === 'name';
   return (
-    <div className={`lupi-spot ${zero ? 'is-zero' : dup ? 'is-dup' : 'is-unique'}${range ? ' is-range' : ''}`} style={{ '--d': `${since}ms` } as CSSProperties}>
-      {unique && <div className="lupi-freeze" />}
+    <div className={`lupi-spot ph-${phase}${range ? ' is-range' : ''}`} style={{ '--d': `${since}ms` } as CSSProperties}>
+      {tense && <div className="lupi-freeze" />}
       <div className="lupi-num">
-        <div className="lupi-num-beat">
-          <span className="lupi-num-box">
-            <Fit text={label} max={range ? 1560 : 1660} size={range ? 210 : 380} className="lupi-num-text" />
-            {dup && <i className="lupi-strike" />}
-          </span>
-        </div>
+        <span className="lupi-num-box">
+          <Fit text={label} max={range ? 1560 : 1660} size={range ? 210 : 380} className="lupi-num-text" />
+          {phase === 'dup' && <i className="lupi-strike" />}
+        </span>
         {!range && digits > 15 && <p className="lupi-digits">{digits.toLocaleString()}자리 숫자</p>}
         {range && <p className="lupi-digits">사이의 숫자는 아무도 쓰지 않았어요</p>}
       </div>
       <div className="lupi-meter">
-        <p className="lupi-counter">
-          <b>{zero ? 0 : shownCount(cell.count, t)}</b>명
+        <p className="lupi-counter" style={{ transform: `scale(${scale})` }}>
+          <span className="lupi-roll">
+            {phase === 'rise' ? (
+              <>
+                <b style={{ transform: `translateY(${-roll * 100}%)` }}>0</b>
+                <b style={{ transform: `translateY(${(1 - roll) * 100}%)` }}>1</b>
+              </>
+            ) : (
+              <b key={phase === 'climb' ? value : undefined} className={phase === 'climb' ? 'is-step' : undefined}>
+                {value}
+              </b>
+            )}
+          </span>
+          <span className="lupi-counter-unit">명</span>
         </p>
-        {!zero && <i className="lupi-progress" />}
-        {zero && <span className="lupi-pass">통과</span>}
-        {dup && <span className="lupi-stamp">탈락</span>}
+        {phase === 'pass' && <span className="lupi-pass">통과</span>}
+        {phase === 'dup' && <span className="lupi-stamp">탈락</span>}
       </div>
+      {(phase === 'climb' || phase === 'dup') && cell.names && <Writers names={cell.names} shown={value} />}
       {phase === 'name' && cell.name && <NameCard cell={cell} name={cell.name} prizeName={prizeName} />}
+    </div>
+  );
+}
+
+/** 2명 이상 칸: 카운터가 올라가는 만큼 이 숫자를 쓴 사람들이 나타납니다 */
+function Writers({ names, shown }: { names: string[]; shown: number }) {
+  const visible = names.slice(0, Math.min(shown, NAMES_MAX));
+  const more = names.length - NAMES_MAX;
+  const size = names.length <= 6 ? 46 : names.length <= 12 ? 40 : names.length <= 20 ? 34 : 29;
+  return (
+    <div className="lupi-writers" style={{ '--chip': `${size}px` } as CSSProperties}>
+      <p className="lupi-writers-title">이 숫자를 쓴 사람</p>
+      <ul className="lupi-writers-list">
+        {visible.map((name, i) => (
+          <li key={i} className="lupi-chip">
+            {name}
+          </li>
+        ))}
+        {more > 0 && shown >= names.length && <li className="lupi-chip is-more">외 {more}명</li>}
+      </ul>
     </div>
   );
 }
@@ -374,8 +436,8 @@ function Tile({ index, cell, current, phase }: { index: number; cell: ScreenLupi
       </div>
     );
   }
-  // 지금 칸은 결과가 나온 뒤에만 결과 표시, 1명 칸의 우승 · 기당첨자 구분은 이름이 나온 뒤에만
-  const counting = current && phase === 'count';
+  // 지금 칸은 결과가 나온 뒤에만 결과 표시(두근두근이 끝나기 전에는 1명인지 여럿인지 보이지 않게)
+  const counting = current && (phase === 'intro' || phase === 'rise' || phase === 'heart');
   const named = !current || phase === 'name';
   let kind: string;
   let result: ReactNode;
@@ -386,8 +448,8 @@ function Tile({ index, cell, current, phase }: { index: number; cell: ScreenLupi
     kind = 'zero';
     result = '0명';
   } else if (cell.count >= 2) {
-    kind = 'dup';
-    result = `${cell.count}명`;
+    kind = current && phase === 'climb' ? 'live' : 'dup';
+    result = current && phase === 'climb' ? '…' : `${cell.count}명`;
   } else if (!named) {
     kind = 'one';
     result = '1명';

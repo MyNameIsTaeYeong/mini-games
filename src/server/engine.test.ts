@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { RESET_PHRASE } from '../shared/games.ts';
-import { CARDS, DOOR, LUPI, MARATHON, NSEC, PLANE } from '../shared/timing.ts';
+import { CARDS, DOOR, LUPI, MARATHON, NSEC, PLANE, lupiCellTiming } from '../shared/timing.ts';
 import type { AdminCommand, DoorRound, LupiRound, MarathonRound, NsecRound, PlaneRound, PlayerAction } from '../shared/types.ts';
 import { Store } from './db.ts';
 import { Engine } from './engine.ts';
@@ -192,7 +192,10 @@ test('소수의 문: 동률은 탈락 없음, 생존 후보가 6명 이하가 �
   assert.equal(list.length, 5);
   assert.equal(list.filter((p) => p.again).length, 2); // 생존자 20명 이하라 또? 표시
   s.advance(5 * DOOR.oneByOneMs + 600);
-  assert.equal(adminView(s.engine, 'admin').actions.find((a) => a.primary)?.cmd.type, 'door.final');
+  // 생존 후보가 상품 수 이하: 다음 동작은 최종 결과, 원하면 문항을 더 낼 수도 있음
+  const actions = adminView(s.engine, 'admin').actions;
+  assert.equal(actions.find((a) => a.primary)?.cmd.type, 'door.final');
+  assert.ok(actions.some((a) => !a.primary && a.cmd.type === 'door.ask' && !a.disabled));
   s.cmd({ type: 'door.final' });
   const r = s.round<DoorRound>();
   assert.equal(r.stage, 'cards');
@@ -318,23 +321,29 @@ test('숫자 심리전: 큰 숫자 · 앞의 0, 제출 후 변경 불가, 기당
   assert.deepEqual((screenView(s.engine).round as { cells: unknown[] }).cells, []);
   s.cmd({ type: 'lupi.reveal' }); // 자동 공개
   // 칸: 1(1명, 기당첨자) → 2(2명) → 3~…889(묶음) → …890(1명, 우승)
-  const step = () => {
-    const r = s.round<LupiRound>();
-    const sub = r.subs[0];
-    const cell = sub.cells![sub.shown - 1];
-    s.advance(cell.count === 0 ? LUPI.zeroMs : cell.count >= 2 ? LUPI.countMs + LUPI.dupMs : LUPI.countMs + LUPI.heartMs + LUPI.againHoldMs);
+  const current = () => {
+    const sub = s.round<LupiRound>().subs[0];
+    const i = sub.shown - 1;
+    return { cell: sub.cells![i], timing: lupiCellTiming(sub.cells![i].count, i === sub.winnerCell, sub.cells![i].again) };
   };
-  step();
-  step();
-  step();
+  const shownCell = () => (screenView(s.engine).round as { cells: { count: number; names: string[] | null }[] }).cells.at(-1)!;
+  s.advance(current().timing.total);
+  // 2명 칸: 두근두근이 끝나기 전에는 쓴 사람 목록이 없고, 끝나면 제출 순서대로 나옴
+  const dup = current();
+  assert.equal(dup.cell.count, 2);
+  assert.equal(shownCell().names, null);
+  s.advance(dup.timing.nameIn);
+  assert.deepEqual(shownCell().names, [0, 1].map((i) => s.engine.nameOf(s.idOf(fresh[i]))));
+  s.advance(dup.timing.total - dup.timing.nameIn);
+  s.advance(current().timing.total); // 묶음 0명 칸
   const r = s.round<LupiRound>();
   assert.equal(r.stage, 'done');
   const win = s.engine.data.wins.find((w) => !w.voided && w.prizeId === 'p4')!;
   assert.equal(win.participantId, s.idOf(fresh[2]));
   assert.ok(s.engine.data.gifts.some((g) => !g.voided && g.participantId === s.idOf(prev[0]) && g.prizeId === 'p4'));
-  // 우승자 이름은 심장박동 뒤에 공개
+  // 우승자 이름은 0 → 1, 두근두근 뒤에 공개
   assert.equal((screenView(s.engine).round as { winner: unknown }).winner, null);
-  s.advance(LUPI.countMs + LUPI.heartMs);
+  s.advance(LUPI.introMs + LUPI.riseMs + LUPI.heartMs);
   assert.equal((screenView(s.engine).round as { winner: { value: string } }).winner.value, '123456789012345678901234567890');
 });
 
@@ -350,11 +359,11 @@ test('숫자 심리전: 유일한 숫자가 없으면 같은 참가자에게 재
   assert.equal(s.round<LupiRound>().stage, 'closed');
   s.cmd({ type: 'lupi.reveal' });
   while (s.round<LupiRound>().stage === 'reveal') {
-    s.advance(5000);
+    s.advance(10_000); // 한 칸 연출이 끝나야 다음 칸(2명 이상 칸은 쓴 사람 목록까지 보여 줌)
     s.cmd({ type: 'lupi.step' });
   }
   assert.equal(s.round<LupiRound>().stage, 'nowinner');
-  s.advance(5000);
+  s.advance(10_000); // 마지막 칸 연출이 끝난 뒤 재제출
   s.cmd({ type: 'lupi.resubmit' });
   const r = s.round<LupiRound>();
   assert.equal(r.subs.length, 2);
@@ -526,4 +535,32 @@ test('백업 내보내기 → 빈 서버에 복원하면 같은 토큰으로 복
   assert.equal(t.engine.data.wins.filter((w) => !w.voided).length, 6);
   assert.ok(t.engine.recentLogs.some((l) => l.kind === 'restore'));
   assert.equal(t.engine.restore({ kind: 'nope' } as never).ok, false);
+});
+
+test('소수의 문: 참가자가 상품 수보다 적어도 진행자가 문항을 낼 수 있고, 끝나면 남은 후보 전원 당첨', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 3);
+  s.cmd({ type: 'round.create', prizeId: 'p2' });
+  s.cmd({ type: 'entry.open' });
+  const no = s.round<DoorRound>().no;
+  for (const tk of tokens) s.act(tk, { type: 'join', roundNo: no });
+  s.cmd({ type: 'entry.close' });
+  // 후보 3명 ≤ 상품 6개: 규칙상 바로 최종 결과지만 문항도 낼 수 있음
+  const actions = adminView(s.engine, 'admin').actions;
+  assert.equal(actions.find((a) => a.primary)?.cmd.type, 'door.final');
+  assert.ok(actions.some((a) => a.cmd.type === 'door.ask'));
+  s.cmd({ type: 'door.ask' });
+  s.act(tokens[0], { type: 'door', roundNo: no, q: 0, choice: 'A' });
+  s.act(tokens[1], { type: 'door', roundNo: no, q: 0, choice: 'B' });
+  s.act(tokens[2], { type: 'door', roundNo: no, q: 0, choice: 'B' });
+  s.advance(s.round<DoorRound>().timeLimitSec * 1000 + DOOR.graceMs + 1);
+  s.cmd({ type: 'door.counts' });
+  s.advance(DOOR.countsMs);
+  s.cmd({ type: 'door.survivors' });
+  s.advance(DOOR.oneByOneMs + 600);
+  s.cmd({ type: 'door.final' });
+  // 생존 1명 + 직전 문항 탈락 2명(부족한 자리보다 적어서 모두 당첨) = 3명 당첨, 3개는 남음
+  assert.equal(s.round<DoorRound>().stage, 'final');
+  assert.equal(s.engine.data.wins.filter((w) => !w.voided).length, 3);
+  assert.equal(s.engine.remaining('p2'), 3);
 });

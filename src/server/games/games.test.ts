@@ -26,11 +26,11 @@ test('마라톤: 같은 시드면 같은 경기, 다른 시드면 다른 경기'
   assert.notDeepEqual(finishOrder(a), finishOrder(c));
 });
 
-test('마라톤: 60~90초 경기, 타임라인으로 계산한 순위와 저장된 순위가 같다', () => {
+test('마라톤: 약 1분 경기, 타임라인으로 계산한 순위와 저장된 순위가 같다', () => {
   for (const seed of [1, 7, 99, 2026, 123456]) {
     const race = simulateRace(ids(90), { seed, slots: 6, isPrev: none });
     const full: MarathonRace = { ...race, startAt: 0 };
-    assert.ok(race.durationMs >= 55_000 && race.durationMs <= 95_000, `경기 길이 ${race.durationMs}`);
+    assert.ok(race.durationMs >= 50_000 && race.durationMs <= 68_000, `경기 길이 ${race.durationMs}`);
     const finished = race.runners.filter((r) => r.finishT !== null);
     assert.ok(finished.length >= 6);
     // 재생 끝 시점의 순위 = 저장한 최종 순위

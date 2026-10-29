@@ -40,12 +40,19 @@ export const NSEC = {
   againTop: 5, // 이 순위 이내의 기당첨자에게만 “또?” 뱃지
 };
 
+// 숫자 심리전 한 칸 공개 순서
+// 숫자를 가운데 띄우고 0명 → (0명이면 바로 통과) → 0에서 1로 천천히 → ‘1명’이 커지며 두근두근
+// → 1명이면 당첨자 공개, 2명 이상이면 1부터 제출 인원까지 올라가며 쓴 사람 목록
+// 두근두근이 끝날 때까지는 1명 칸과 2명 이상 칸이 똑같이 보여 결과를 미리 알 수 없습니다.
 export const LUPI = {
   graceMs: 1000,
-  zeroMs: 900, // 0명 칸
-  countMs: 1800, // 카운터가 올라가다 멈추는 시간(모든 칸 같은 길이)
-  dupMs: 1100, // 2명 이상: 붉게 지워짐
-  heartMs: 2600, // 1명: 심장박동 + 정적 뒤 이름
+  introMs: 700, // 숫자를 띄우고 0명 표시
+  zeroMs: 1100, // 0명 칸 전체(띄웠다가 바로 통과)
+  riseMs: 1200, // 0 → 1 천천히
+  heartMs: 2800, // ‘1명’이 점점 커지며 두근두근
+  climbStepMs: 330, // 2명 이상: 1 → N으로 올라가는 간격
+  climbMaxMs: 2600, // 인원이 많으면 간격을 줄여 이 시간 안에
+  dupHoldMs: 2400, // 쓴 사람 목록을 보여 주는 시간
   againHoldMs: 2600, // 기당첨자 이름 공개 후 작은 선물 안내
   holdMs: 2800,
   maxDigits: 1000,
@@ -63,13 +70,19 @@ export const PLANE = {
   },
 };
 
-/** 숫자 심리전 한 칸의 공개 길이. 1명 칸은 이름이 나오는 시각(nameIn)도 돌려줍니다 */
-export function lupiCellTiming(count: number, isWinner: boolean, again: boolean): { total: number; nameIn: number } {
-  if (count === 0) return { total: LUPI.zeroMs, nameIn: 0 };
-  if (count >= 2) return { total: LUPI.countMs + LUPI.dupMs, nameIn: 0 };
-  const nameIn = LUPI.countMs + LUPI.heartMs;
-  if (isWinner) return { total: nameIn + LUPI.holdMs, nameIn };
-  return { total: nameIn + (again ? LUPI.againHoldMs : LUPI.holdMs), nameIn };
+/**
+ * 숫자 심리전 한 칸의 공개 길이.
+ * nameIn: 두근두근이 끝나 결과(1명이면 이름, 2명 이상이면 쓴 사람 목록)가 나오기 시작하는 시각
+ * climbStep: 2명 이상 칸에서 카운터가 1 → N으로 한 칸 오르는 간격
+ */
+export function lupiCellTiming(count: number, isWinner: boolean, again: boolean): { total: number; nameIn: number; climbStep: number } {
+  if (count === 0) return { total: LUPI.zeroMs, nameIn: 0, climbStep: 0 };
+  const nameIn = LUPI.introMs + LUPI.riseMs + LUPI.heartMs;
+  if (count >= 2) {
+    const climbStep = Math.min(LUPI.climbStepMs, LUPI.climbMaxMs / (count - 1));
+    return { total: nameIn + (count - 1) * climbStep + LUPI.dupHoldMs, nameIn, climbStep };
+  }
+  return { total: nameIn + (isWinner ? LUPI.holdMs : again ? LUPI.againHoldMs : LUPI.holdMs), nameIn, climbStep: 0 };
 }
 
 /** 정확히 N초 결과: 하위 순위부터 i번째(0부터) 줄이 공개되는 시각 */

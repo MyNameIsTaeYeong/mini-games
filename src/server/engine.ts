@@ -401,7 +401,7 @@ export class Engine {
       case 'door.ask': {
         const r = this.need('door', 'ready', 'survivors');
         this.notBusy(r);
-        if (this.doorShouldEnd(r)) reject('생존 후보가 상품 수 이하라 문항을 더 낼 수 없어요. 최종 결과로 넘어가 주세요.');
+        // 생존 후보가 상품 수 이하가 돼도 진행자가 원하면 문항을 더 낼 수 있습니다(최종 결과는 그때도 언제든).
         const q = this.nextQuestion(r) ?? reject('남은 문항이 없어요.');
         r.asked.push({
           questionId: q.id,

@@ -335,11 +335,19 @@ function screenLupi(engine: Engine, r: LupiRound): ScreenRound {
         const at = isLast ? sub.stepAt : 0; // 지난 칸은 연출 없이 결과만
         const timing = lupiCellTiming(cell.count, i === sub.winnerCell, cell.again);
         const nameAt = at + timing.nameIn;
+        const named = now >= nameAt;
         return {
           from: cell.from,
           to: cell.to,
           count: cell.count,
-          name: cell.count === 1 && cell.owner && now >= nameAt ? engine.nameOf(cell.owner) : null,
+          name: cell.count === 1 && cell.owner && named ? engine.nameOf(cell.owner) : null,
+          names:
+            cell.count >= 2 && named
+              ? Object.entries(sub.entries)
+                  .filter(([, e]) => e.value === cell.from)
+                  .sort((a, b) => a[1].at - b[1].at)
+                  .map(([id]) => engine.nameOf(id))
+              : null,
           again: cell.again,
           win: i === sub.winnerCell,
           at,
@@ -629,12 +637,16 @@ function roundActions(
         case 'entry':
           return add({ type: 'entry.close' }, `참가 마감 (${r.entrants.length}명)`, { primary: true, disabled: r.entrants.length ? undefined : '아직 참가자가 없어요' });
         case 'ready':
-        case 'survivors':
-          if (end) return add({ type: 'door.final' }, '최종 결과', { primary: true, disabled: busy });
-          return add({ type: 'door.ask' }, r.asked.length ? `다음 문항 (Q${r.asked.length + 1})` : '첫 문항 내기', {
-            primary: true,
-            disabled: busy ?? (nextQ ? undefined : '남은 문항이 없어요'),
-          });
+        case 'survivors': {
+          const askLabel = r.asked.length ? `다음 문항 (Q${r.asked.length + 1})` : '첫 문항 내기';
+          if (end) {
+            // 생존 후보가 상품 수 이하(또는 문항 소진): 규칙상 최종 결과가 다음 동작이지만, 문항을 더 낼 수도 있게 둡니다.
+            add({ type: 'door.final' }, '최종 결과', { primary: true, disabled: busy });
+            if (nextQ) add({ type: 'door.ask' }, r.asked.length ? `문항 더 내기 (Q${r.asked.length + 1})` : '그래도 첫 문항 내기', { disabled: busy });
+            return;
+          }
+          return add({ type: 'door.ask' }, askLabel, { primary: true, disabled: busy ?? (nextQ ? undefined : '남은 문항이 없어요') });
+        }
         case 'question':
           return add({ type: 'door.counts' }, '집계 공개', { primary: true, disabled: '응답 받는 중… 제한 시간이 끝나면 자동으로 마감돼요' });
         case 'closed':

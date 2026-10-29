@@ -2,7 +2,7 @@
 // 매 프레임 90명을 그리므로 새 객체 · 문자열을 만들지 않고, 색은 미리 만든 문자열과 globalAlpha로 바꿉니다.
 import { HIGHLIGHT_COLORS } from '../../../../shared/timing.ts';
 import { TRACK } from '../../../../shared/marathon.ts';
-import { COURSE, FINISH_X, START_X, trackX, type LaneMetrics } from './geometry.ts';
+import { COURSE, FIELD_X1, START_X, finishScreenX, screenX, type LaneMetrics } from './geometry.ts';
 import { font } from './fonts.ts';
 
 export const JERSEYS = ['#e8c66f', '#5aa9ff', '#2fd39a', '#ff8a7a', '#c3a6ff', '#ffb057', '#5fd3e6', '#f48fb1', '#a5d86a', '#ece6d8'];
@@ -101,26 +101,70 @@ export function paintCourse(ctx: CanvasRenderingContext2D, k: number): void {
   ctx.roundRect(x0, y0, w, h, 20);
   ctx.fill();
 
-  // 출발 대기 구역 · 결승 뒤 구역
+  // 테두리
+  ctx.strokeStyle = 'rgba(232, 198, 111, 0.28)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x0 + 0.75, y0 + 0.75, w - 1.5, h - 1.5, 20);
+  ctx.stroke();
+}
+
+const TICK_GAP = 48; // 코스 가장자리 눈금 간격(무대 px). 카메라가 움직이면 빠르게 흘러가 속도감을 줍니다
+const BAND_GAP = 360; // 바닥의 옅은 띠 간격
+
+/** 카메라를 따라 움직이는 코스 표시: 출발 · 결승선, 거리 표시, 가장자리 눈금, 바닥 띠, 코스 아래 글자 */
+export function paintCourseMarks(ctx: CanvasRenderingContext2D, cam: number): void {
+  const { x0, y0, x1, y1 } = COURSE;
+  const h = y1 - y0;
+  const startX = screenX(0, cam);
+  const finishX = finishScreenX(cam);
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(x0, y0, w, h, 20);
+  ctx.roundRect(x0, y0, x1 - x0, h, 20);
   ctx.clip();
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
-  ctx.fillRect(x0, y0, START_X - x0, h);
-  const fin = ctx.createLinearGradient(FINISH_X, 0, x1, 0);
-  fin.addColorStop(0, 'rgba(232, 198, 111, 0.16)');
-  fin.addColorStop(1, 'rgba(232, 198, 111, 0.03)');
-  ctx.fillStyle = fin;
-  ctx.fillRect(FINISH_X, y0, x1 - FINISH_X, h);
+
+  // 바닥의 옅은 띠(번갈아 밝게)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.018)';
+  const firstBand = Math.floor((cam - START_X + x0) / BAND_GAP);
+  for (let b = firstBand; ; b++) {
+    const bx = START_X + b * BAND_GAP - cam;
+    if (bx > x1) break;
+    if (b % 2 === 0) ctx.fillRect(bx, y0, BAND_GAP, h);
+  }
+
+  // 출발 대기 구역 · 결승 뒤 구역
+  if (startX > x0) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+    ctx.fillRect(x0, y0, startX - x0, h);
+  }
+  if (finishX < x1) {
+    const fin = ctx.createLinearGradient(finishX, 0, x1, 0);
+    fin.addColorStop(0, 'rgba(232, 198, 111, 0.16)');
+    fin.addColorStop(1, 'rgba(232, 198, 111, 0.03)');
+    ctx.fillStyle = fin;
+    ctx.fillRect(finishX, y0, x1 - finishX, h);
+  }
+
+  // 가장자리 눈금(위 · 아래)
+  ctx.fillStyle = 'rgba(246, 241, 230, 0.16)';
+  const firstTick = Math.ceil((cam - START_X + x0) / TICK_GAP);
+  for (let k = firstTick; ; k++) {
+    const tx = START_X + k * TICK_GAP - cam;
+    if (tx > x1) break;
+    if (tx < startX || tx > finishX) continue;
+    const big = k % 5 === 0;
+    ctx.fillRect(tx, y0 + 2, 2, big ? 14 : 7);
+    ctx.fillRect(tx, y1 - (big ? 16 : 9), 2, big ? 14 : 7);
+  }
 
   // 거리 표시
   ctx.setLineDash([5, 9]);
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.11)';
   ctx.beginPath();
   for (const [km] of KM_MARKS) {
-    const x = Math.round(trackX((km / 42.195) * TRACK)) + 0.5;
+    const x = Math.round(screenX((km / 42.195) * TRACK, cam)) + 0.5;
+    if (x < x0 || x > x1) continue;
     ctx.moveTo(x, y0 + 6);
     ctx.lineTo(x, y1 - 6);
   }
@@ -128,45 +172,50 @@ export function paintCourse(ctx: CanvasRenderingContext2D, k: number): void {
   ctx.setLineDash([]);
 
   // 출발선
-  ctx.fillStyle = 'rgba(246, 241, 230, 0.85)';
-  ctx.fillRect(START_X - 2, y0 + 4, 4, h - 8);
+  if (startX > x0 - 4 && startX < x1) {
+    ctx.fillStyle = 'rgba(246, 241, 230, 0.85)';
+    ctx.fillRect(startX - 2, y0 + 4, 4, h - 8);
+  }
 
   // 결승선(체크무늬)
-  const q = 7;
-  for (let row = 0, y = y0 + 4; y < y1 - 4; row++, y += q) {
-    const hh = Math.min(q, y1 - 4 - y);
-    ctx.fillStyle = row % 2 ? '#0b0f1a' : 'rgba(246, 241, 230, 0.92)';
-    ctx.fillRect(FINISH_X - q, y, q, hh);
-    ctx.fillStyle = row % 2 ? 'rgba(246, 241, 230, 0.92)' : '#0b0f1a';
-    ctx.fillRect(FINISH_X, y, q, hh);
+  if (finishX > x0 && finishX < x1 + 8) {
+    const q = 7;
+    for (let row = 0, y = y0 + 4; y < y1 - 4; row++, y += q) {
+      const hh = Math.min(q, y1 - 4 - y);
+      ctx.fillStyle = row % 2 ? '#0b0f1a' : 'rgba(246, 241, 230, 0.92)';
+      ctx.fillRect(finishX - q, y, q, hh);
+      ctx.fillStyle = row % 2 ? 'rgba(246, 241, 230, 0.92)' : '#0b0f1a';
+      ctx.fillRect(finishX, y, q, hh);
+    }
+    ctx.fillStyle = 'rgba(232, 198, 111, 0.55)';
+    ctx.fillRect(finishX + q, y0 + 4, 2, h - 8);
   }
-  ctx.fillStyle = 'rgba(232, 198, 111, 0.55)';
-  ctx.fillRect(FINISH_X + q, y0 + 4, 2, h - 8);
   ctx.restore();
 
-  // 테두리
-  ctx.strokeStyle = 'rgba(232, 198, 111, 0.28)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(x0 + 0.75, y0 + 0.75, w - 1.5, h - 1.5, 20);
-  ctx.stroke();
-
-  // 코스 아래 글자: 출발 · 거리 · 결승
+  // 코스 아래 글자: 출발 · 거리 · 결승(오른쪽 리더보드 · 자막 자리는 피함)
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.font = font(600, 15);
   ctx.fillStyle = 'rgba(201, 194, 179, 0.55)';
-  for (const [km, label] of KM_MARKS) ctx.fillText(label, trackX((km / 42.195) * TRACK), y1 + 22);
+  for (const [km, label] of KM_MARKS) {
+    const x = screenX((km / 42.195) * TRACK, cam);
+    if (x > x0 + 20 && x < FIELD_X1 + 20) ctx.fillText(label, x, y1 + 22);
+  }
   ctx.font = font(800, 18);
-  ctx.fillStyle = 'rgba(246, 241, 230, 0.8)';
-  ctx.fillText('출발', START_X, y1 + 24);
-  ctx.fillStyle = GOLD;
-  ctx.fillText('결승', FINISH_X, y1 + 24);
+  if (startX > x0 + 20 && startX < FIELD_X1 + 20) {
+    ctx.fillStyle = 'rgba(246, 241, 230, 0.8)';
+    ctx.fillText('출발', startX, y1 + 24);
+  }
+  if (finishX > x0 + 20 && finishX < FIELD_X1 + 20) {
+    ctx.fillStyle = GOLD;
+    ctx.fillText('결승', finishX, y1 + 24);
+  }
 }
 
 /** 줄 구분선(참가 인원에 따라 간격이 바뀌므로 매 프레임) */
-export function paintLanes(ctx: CanvasRenderingContext2D, m: LaneMetrics, count: number): void {
+export function paintLanes(ctx: CanvasRenderingContext2D, m: LaneMetrics, count: number, cam = 0): void {
   if (count <= 0) return;
+  const from = Math.max(COURSE.x0 + 8, screenX(0, cam) + 4);
   const alpha = Math.min(0.09, 0.035 + m.gap * 0.0012);
   ctx.globalAlpha = alpha;
   ctx.strokeStyle = '#ffffff';
@@ -176,7 +225,7 @@ export function paintLanes(ctx: CanvasRenderingContext2D, m: LaneMetrics, count:
   for (let i = -1; i < count; i++) {
     const y = m.first + i * m.gap + off;
     if (y < COURSE.y0 + 6 || y > COURSE.y1 - 4) continue;
-    ctx.moveTo(START_X + 4, y);
+    ctx.moveTo(from, y);
     ctx.lineTo(COURSE.x1 - 8, y);
   }
   ctx.stroke();
@@ -433,6 +482,23 @@ export function paintSpeedLines(ctx: CanvasRenderingContext2D, x: number, y: num
 }
 
 /** 감속: 머리 뒤로 튀는 땀방울 */
+/** 달리는 선수 뒤로 흐르는 옅은 바람 줄. 카메라가 선두를 따라가면 선수가 화면에서 거의 제자리라 속도감을 더합니다. k = 빠르기(0~1) */
+export function paintTrail(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, k: number): void {
+  ctx.strokeStyle = `rgba(246, 241, 230, ${(0.08 + 0.16 * k).toFixed(3)})`;
+  ctx.lineWidth = Math.max(1, s * 0.05);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  const len = s * (0.45 + 1.15 * k);
+  const back = x - s * 0.4;
+  ctx.moveTo(back, y - s * 0.62);
+  ctx.lineTo(back - len * 0.7, y - s * 0.62);
+  ctx.moveTo(back - s * 0.08, y - s * 0.38);
+  ctx.lineTo(back - s * 0.08 - len, y - s * 0.38);
+  ctx.moveTo(back, y - s * 0.14);
+  ctx.lineTo(back - len * 0.55, y - s * 0.14);
+  ctx.stroke();
+}
+
 export function paintSweat(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, u: number): void {
   ctx.fillStyle = SWEAT;
   const r = Math.max(1.6, 0.07 * s);

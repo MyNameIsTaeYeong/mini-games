@@ -1,6 +1,7 @@
 // 마라톤 재생기: requestAnimationFrame 하나로 코스 · 선수 · 효과 · 이름표를 그리고, 리더보드 · 자막 · 카운트다운 값을 오버레이에 넘깁니다.
 // 화면에 보이는 모든 것은 경기 시각 t(= 서버 시각 − 출발 시각)에서 계산하므로, 새로고침해도 같은 순간에는 같은 장면이 나옵니다.
 import type { MarathonCaption, ScreenMarathon, ScreenPerson } from '../../../../shared/types.ts';
+import { TRACK } from '../../../../shared/marathon.ts';
 import { MARATHON } from '../../../../shared/timing.ts';
 import { serverNow } from '../../../lib/realtime.ts';
 import { sfx } from '../../sfx.ts';
@@ -8,7 +9,7 @@ import { layoutCaptions, type CapPlace } from './captionLayout.ts';
 import { font, loadGlyphs } from './fonts.ts';
 import {
   COURSE,
-  FINISH_X,
+  FIELD_X1,
   RUNOUT,
   RUNOUT_MS,
   SIDE,
@@ -17,8 +18,10 @@ import {
   START_X,
   boardBottom,
   corralX,
+  finishScreenX,
   laneMetrics,
-  trackX,
+  screenX,
+  VIEW_SPAN,
   type LaneMetrics,
 } from './geometry.ts';
 import {
@@ -34,6 +37,7 @@ import {
   newPose,
   paintBigLabel,
   paintCourse,
+  paintCourseMarks,
   paintDizzy,
   paintDust,
   paintFinishBurst,
@@ -44,10 +48,11 @@ import {
   paintRunner,
   paintSpeedLines,
   paintSweat,
+  paintTrail,
   type LabelSprite,
 } from './paint.ts';
 import { Store } from './store.ts';
-import { EV_BOOST, EV_CRASH, EV_FALL, EV_SCUFFLE, EV_SLOW, formatKm, formatRaceTime, posAt, prepareRace, raceKey, upperBound, type RaceData } from './timeline.ts';
+import { EV_BOOST, EV_CRASH, EV_FALL, EV_SCUFFLE, EV_SLOW, cameraAt, formatKm, formatRaceTime, posAt, prepareRace, raceKey, upperBound, type RaceData } from './timeline.ts';
 import { HIGHLIGHT_COLORS } from '../../../../shared/timing.ts';
 
 export interface BoardRow {
@@ -80,6 +85,8 @@ const BOARD_FROM_MS = 1500; // 출발 직후(모두 0에 있을 때)에는 순�
 const LABEL_DIM = 0.2;
 const DUST_TAIL = 980;
 const BEEPS = [-3000, -2000, -1000];
+/** 바람 줄 굵기 기준 속도(서버 기본 페이스: 약 62초에 완주) */
+const PACE_REF = TRACK / 62_000;
 
 type Mode = 'course' | 'corral' | 'race';
 
@@ -331,11 +338,15 @@ export class MarathonEngine {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.fg.width, this.fg.height);
     ctx.setTransform(this.k, 0, 0, this.k, 0, 0);
-    paintLanes(ctx, this.m, n);
 
-    if (this.mode === 'race' && this.data) this.drawRace(now, dt);
-    else if (this.mode === 'corral') this.drawCorral(now, dt);
-    else this.clearOverlays();
+    if (this.mode === 'race' && this.data) {
+      this.drawRace(now, dt); // 카메라 위치를 정한 뒤 코스 표시 · 줄부터 그립니다
+    } else {
+      paintCourseMarks(ctx, 0);
+      paintLanes(ctx, this.m, n);
+      if (this.mode === 'corral') this.drawCorral(now, dt);
+      else this.clearOverlays();
+    }
 
     if (import.meta.env.DEV && window.__mara) {
       const stats = window.__mara;
@@ -523,6 +534,9 @@ export class MarathonEngine {
 
     const pose = this.pose;
     const walkF = t < 0 ? easeInOut(clamp((t + MARATHON.countdownMs) / (MARATHON.countdownMs - 900), 0, 1)) : 1;
+    // 카메라: 선두를 따라 오른쪽으로(경기 시각만으로 정해져 새로고침해도 같은 화면)
+    const cam = t < 0 ? 0 : cameraAt(d, T);
+    const finishX = finishScreenX(cam);
     for (let i = 0; i < n; i++) {
       this.sy[i] = m.first + i * m.gap;
       if (t < 0) {
@@ -533,8 +547,10 @@ export class MarathonEngine {
       const p = posAt(d, i, T);
       this.pos[i] = p;
       const ft = d.finishT[i];
-      this.sx[i] = ft <= T ? FINISH_X + RUNOUT * easeOut(Math.min(1, (T - ft) / RUNOUT_MS)) : trackX(p);
+      this.sx[i] = ft <= T ? finishX + RUNOUT * easeOut(Math.min(1, (T - ft) / RUNOUT_MS)) : screenX(p, cam);
     }
+    paintCourseMarks(ctx, cam);
+    paintLanes(ctx, m, n, cam);
 
     // 2) 하이라이트 빛(캐릭터 뒤)
     const pulse = 0.5 + 0.5 * Math.sin(now * 0.009);
@@ -555,7 +571,8 @@ export class MarathonEngine {
       pose.lean = 0;
       pose.u = 0;
       pose.dur = 0;
-      pose.phase = ((x - START_X) / (STRIDE * (0.9 + 0.2 * h))) * Math.PI + h * 6.28;
+      const run = t < 0 ? x - START_X : (this.pos[i] / TRACK) * VIEW_SPAN;
+      pose.phase = (run / (STRIDE * (0.9 + 0.2 * h))) * Math.PI + h * 6.28;
       const ft = d.finishT[i];
       const e = this.hlEv[i];
       if (t < 0) {
@@ -585,9 +602,10 @@ export class MarathonEngine {
         } else if (kind === EV_SLOW) pose.lean = 0.2;
       } else {
         pose.pose = POSE_RUN;
-        const seg = d.segs[i];
-        pose.amp = seg[d.cursor[i] * 3 + 2] > 0 ? 1 : 0;
+        const v = d.segs[i][d.cursor[i] * 3 + 2];
+        pose.amp = v > 0 ? 1 : 0;
         if (!pose.amp) pose.pose = POSE_STAND;
+        else if (t > 0) paintTrail(ctx, x, y, s0, clamp((v / PACE_REF - 0.7) / 0.6, 0, 1));
       }
       paintRunner(ctx, pose);
       if (e >= 0 && d.evKind[e] === EV_SLOW) paintSweat(ctx, x, y, s0, T - d.events[e].t);
@@ -624,7 +642,7 @@ export class MarathonEngine {
       // 결승 통과 금빛 조각
       for (let i = 0; i < n; i++) {
         const ft = d.finishT[i];
-        if (ft <= T && T - ft < 1500 && d.place[i] <= this.slots) paintFinishBurst(ctx, FINISH_X, this.sy[i] - s0 * 0.5, s0, T - ft, d.place[i] === 1, i);
+        if (ft <= T && T - ft < 1500 && d.place[i] <= this.slots) paintFinishBurst(ctx, finishX, this.sy[i] - s0 * 0.5, s0, T - ft, d.place[i] === 1, i);
       }
     }
 
@@ -664,7 +682,7 @@ export class MarathonEngine {
     const bh = Math.round(bigFont * 1.32);
     let bigCount = 0;
     for (let i = 0; i < n && bigCount < this.bigIdx.length; i++) {
-      if (this.hl[i] < 0) continue;
+      if (this.hl[i] < 0 || this.offscreen(i)) continue;
       if (!race && now - this.seenAt[i] < 0) continue;
       const name = this.persons[i]?.name ?? '';
       const w = this.bigLabelWidth(name, bigFont) + Math.round(bigFont * 0.9);
@@ -707,7 +725,7 @@ export class MarathonEngine {
     for (let a = 0; a < order.length; a++) {
       const i = order[a];
       const sp = this.sprites[i];
-      if (!sp || this.hl[i] >= 0) continue;
+      if (!sp || this.hl[i] >= 0 || this.offscreen(i)) continue;
       if (!race && now - this.seenAt[i] < 0) continue;
       const lx = this.sx[i] + s0 * 0.08 - sp.w / 2;
       const ly = this.sy[i] - s0 * 1.1 - sp.h + 2;
@@ -738,7 +756,7 @@ export class MarathonEngine {
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < n; i++) {
         const sp = this.sprites[i];
-        if (!sp || this.hl[i] >= 0) continue;
+        if (!sp || this.hl[i] >= 0 || this.offscreen(i)) continue;
         if (!race && now - this.seenAt[i] < 0) continue;
         const a = this.labelAlpha[i];
         if (pass === 0 ? a >= 0.6 : a < 0.6) continue;
@@ -775,6 +793,12 @@ export class MarathonEngine {
   private accY = new Float32Array(160);
   private accW = new Float32Array(160);
   private accH = new Float32Array(160);
+
+  /** 카메라 뒤로 처져 화면 밖에 있는 선수(이름표를 그리지 않음) */
+  private offscreen(i: number): boolean {
+    const x = this.sx[i];
+    return x < COURSE.x0 - 8 || x > FIELD_X1 + 80;
+  }
 
   private bigLabelWidth(name: string, px: number): number {
     const key = `${px}|${name}`;

@@ -4,7 +4,7 @@ import { HIGHLIGHT_COLORS } from '../../../../shared/timing.ts';
 import { splitCaption } from '../../../../shared/marathon.ts';
 import { AgainBadge } from '../../components/AgainBadge.tsx';
 import { useJoinInfo, JoinQr } from '../../components/JoinQr.tsx';
-import { BOARD, COURSE } from './geometry.ts';
+import { BOARD, COURSE, FIELD_X1 } from './geometry.ts';
 import type { BoardRow, CaptionItem, MarathonEngine } from './engine.ts';
 import { useStore } from './store.ts';
 
@@ -195,7 +195,7 @@ export function Countdown({ engine }: { engine: MarathonEngine }) {
   if (!label) return null;
   const word = label.length > 1;
   return (
-    <div className="mara-count" style={{ left: (COURSE.x0 + COURSE.x1) / 2 + 60, top: (COURSE.y0 + COURSE.y1) / 2 }}>
+    <div className="mara-count" style={{ left: (COURSE.x0 + FIELD_X1) / 2 + 60, top: (COURSE.y0 + COURSE.y1) / 2 }}>
       <span key={label} className={`mara-count-text${word ? ' is-word' : ''}${label === '출발!' ? ' is-go' : ''}`}>
         {label}
       </span>
@@ -224,7 +224,7 @@ export function EntryPanel({ count }: { count: number }) {
 export function ReadyPanel({ count, prizeName, imageUrl, slots }: { count: number; prizeName: string | null; imageUrl: string | null; slots: number }) {
   return (
     <>
-      <div className="mara-ready" style={{ left: (COURSE.x0 + COURSE.x1) / 2 + 80, top: (COURSE.y0 + COURSE.y1) / 2 }}>
+      <div className="mara-ready" style={{ left: (COURSE.x0 + FIELD_X1) / 2 + 80, top: (COURSE.y0 + COURSE.y1) / 2 }}>
         <p className="mara-ready-count">
           <b>{count}</b>명 출전
         </p>

@@ -1,7 +1,8 @@
 // 서버가 저장한 경기 타임라인을 재생하기 좋게 한 번만 정리합니다.
 // 재생 중에는 시각이 앞으로만 가므로 선수마다 지금 구간 위치(cursor)를 기억해 두고 이어서 찾습니다.
 import type { MarathonCaption, MarathonEvent, MarathonRace } from '../../../../shared/types.ts';
-import { TRACK } from '../../../../shared/marathon.ts';
+import { TRACK, positionAt } from '../../../../shared/marathon.ts';
+import { cameraFor } from './geometry.ts';
 
 export const EV_BOOST = 0;
 export const EV_SLOW = 1;
@@ -121,4 +122,15 @@ export function formatRaceTime(ms: number): string {
 /** 거리 표시(코스 = 42.195km) */
 export function formatKm(pos: number): string {
   return `${((pos / TRACK) * 42.195).toFixed(1)}km`;
+}
+
+/** 경기 시각 t의 카메라 위치(선두 기준). 같은 t면 언제 계산해도 같아서 새로고침해도 같은 화면입니다 */
+export function cameraAt(d: RaceData, t: number): number {
+  if (t <= 0) return 0;
+  let lead = 0;
+  for (let i = 0; i < d.n; i++) {
+    const p = d.finishT[i] <= t ? TRACK : positionAt(d.segs[i], t);
+    if (p > lead) lead = p;
+  }
+  return cameraFor(lead);
 }

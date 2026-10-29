@@ -471,6 +471,7 @@ export interface ScreenLupiCell {
   to: string;
   count: number;
   name: string | null; // 1명 칸: 이름 공개 시각 이후에만
+  names: string[] | null; // 2명 이상 칸: 이 숫자를 쓴 사람들(제출 순서, 공개 시각 이후에만)
   again: boolean;
   win: boolean;
   at: number; // 이 칸의 공개가 시작된 시각

@@ -3,8 +3,8 @@
 // 그 시간 동안 선수 · 이름표가 지나가는 곳과 다른 자막 자리는 피하고, 사건이 일어난 곳에 가장 가까운 빈자리를 고릅니다.
 import type { MarathonCaption } from '../../../../shared/types.ts';
 import { positionAt, splitCaption } from '../../../../shared/marathon.ts';
-import { BAND_BOTTOM, BAND_TOP, COURSE, FINISH_X, HEADER_BOX, RUNOUT, SIDE, SIDE_BOTTOM, laneY, trackX, type LaneMetrics } from './geometry.ts';
-import type { RaceData } from './timeline.ts';
+import { BAND_BOTTOM, BAND_TOP, COURSE, FIELD_X1, HEADER_BOX, RUNOUT, SIDE, SIDE_BOTTOM, finishScreenX, laneY, screenX, type LaneMetrics } from './geometry.ts';
+import { cameraAt, type RaceData } from './timeline.ts';
 
 export const CAP_STYLE = {
   normal: { font: 28, lineH: 1.25, padX: 18, padY: 9 },
@@ -77,9 +77,10 @@ export function layoutCaptions({ data, metrics: m, laneNames, sideTop, measure }
   const placed: Placed[] = [];
   const out: CapPlace[] = [];
 
-  const screenXAt = (i: number, t: number) => {
-    if (data.finishT[i] <= t) return FINISH_X + RUNOUT;
-    return trackX(positionAt(data.segs[i], t));
+  // 카메라가 움직이므로 같은 선수도 시각에 따라 화면 위치가 다릅니다.
+  const screenXAt = (i: number, t: number, cam: number) => {
+    if (data.finishT[i] <= t) return finishScreenX(cam) + RUNOUT;
+    return screenX(positionAt(data.segs[i], t), cam);
   };
 
   for (let k = 0; k < data.captions.length; k++) {
@@ -94,7 +95,9 @@ export function layoutCaptions({ data, metrics: m, laneNames, sideTop, measure }
     const t0 = c.t - 150;
     const t1 = c.t + c.dur + 150;
     const active = placed.filter((p) => p.t0 < t1 && p.t1 > t0);
-    const px = trackX(c.x);
+    const cam0 = cameraAt(data, t0);
+    const cam1 = cameraAt(data, t1);
+    const px = screenX(c.x, cameraAt(data, c.t));
     const py = laneY(m, c.lane) - m.charH * 0.55;
 
     const found: { best: CapPlace | null; score: number } = { best: null, score: Infinity };
@@ -128,7 +131,9 @@ export function layoutCaptions({ data, metrics: m, laneNames, sideTop, measure }
           for (let i = lo; i <= hi; i++) {
             const ly = m.first + i * m.gap;
             if (ly - above >= y + h || ly + below <= y) continue;
-            blocked.push([screenXAt(i, t0) - halfLabel[i] - 12, screenXAt(i, t1) + halfLabel[i] + 12]);
+            const xa = screenXAt(i, t0, cam0);
+            const xb = screenXAt(i, t1, cam1);
+            blocked.push([Math.min(xa, xb) - halfLabel[i] - 12, Math.max(xa, xb) + halfLabel[i] + 12]);
           }
         }
         blocked.sort((a, b) => a[0] - b[0]);
@@ -147,7 +152,7 @@ export function layoutCaptions({ data, metrics: m, laneNames, sideTop, measure }
       }
     };
 
-    const field: Rect = { x0: COURSE.x0 + 6, y0: COURSE.y0 + 4, x1: COURSE.x1 - 6, y1: COURSE.y1 - 4 };
+    const field: Rect = { x0: COURSE.x0 + 6, y0: COURSE.y0 + 4, x1: FIELD_X1 - 6, y1: COURSE.y1 - 4 };
     scan('field', field, w1, h1, 1, [], true);
     scan('top', BAND_TOP, w1, h1, 1, [HEADER_BOX], false);
     scan('bottom', BAND_BOTTOM, w1, h1, 1, [], false);
