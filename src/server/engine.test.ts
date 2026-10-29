@@ -119,9 +119,11 @@ test('발표용 화면을 새로고침해도 같은 경기 · 같은 결과(서�
     s.cmd({ type: 'entry.close' });
     s.cmd({ type: 'marathon.start' });
     const before = JSON.stringify(screenView(s.engine).round);
+    const memory = JSON.stringify(s.engine.data);
     s.store.close();
-    // 서버 재시작
+    // 서버 재시작: 휴대폰 입력은 바뀐 문서만 저장하므로, 다시 읽은 상태가 메모리와 완전히 같은지 확인
     const again = new Engine(new Store(file), { now: s.now });
+    assert.deepEqual(again.data, JSON.parse(memory)); // 문서 순서와 상관없이 값이 모두 같아야 함
     assert.equal(JSON.stringify(screenView(again).round), before);
     assert.equal(again.participantByToken(tokens[3])?.name, '참가자4');
     again.store.close();
@@ -563,4 +565,74 @@ test('소수의 문: 참가자가 상품 수보다 적어도 진행자가 문항
   assert.equal(s.round<DoorRound>().stage, 'final');
   assert.equal(s.engine.data.wins.filter((w) => !w.voided).length, 3);
   assert.equal(s.engine.remaining('p2'), 3);
+});
+
+test('휴대폰 입력을 바뀐 문서만 저장해도, 다섯 게임 입력 뒤 다시 읽은 상태가 메모리와 같다', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'lucky-'));
+  try {
+    const file = path.join(dir, 'event.db');
+    const s = setup(file);
+    const tokens = seedPlayers(s, 12);
+    s.act(tokens[0], { type: 'rename', name: '이름바꿈' });
+    s.cmd({ type: 'round.create', prizeId: 'p2' });
+    s.cmd({ type: 'entry.open' });
+    for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<DoorRound>().no });
+    s.cmd({ type: 'entry.close' });
+    s.cmd({ type: 'door.ask' });
+    tokens.forEach((tk, i) => s.act(tk, { type: 'door', roundNo: s.round<DoorRound>().no, q: 0, choice: i % 3 ? 'A' : 'B' }));
+    s.cmd({ type: 'round.create', prizeId: 'p3', force: true });
+    s.cmd({ type: 'entry.open' });
+    const nsecNo = s.round<NsecRound>().no;
+    for (const tk of tokens) s.act(tk, { type: 'join', roundNo: nsecNo });
+    s.cmd({ type: 'entry.close' });
+    s.cmd({ type: 'nsec.start' });
+    s.advance(NSEC.countdownMs + 6000);
+    tokens.forEach((tk, i) => s.act(tk, { type: 'nsec', roundNo: nsecNo, ms: 4900 + i * 10, status: 'ok' })); // 모두 누르면 자동 마감
+    s.cmd({ type: 'round.create', prizeId: 'p4', force: true });
+    s.cmd({ type: 'entry.open' });
+    tokens.forEach((tk, i) => s.act(tk, { type: 'lupi', roundNo: s.round<LupiRound>().no, sub: 1, value: String(i + 1) }));
+    s.cmd({ type: 'round.create', prizeId: 'p5', force: true });
+    s.cmd({ type: 'entry.open' });
+    tokens.forEach((tk, i) => s.act(tk, { type: 'plane', roundNo: s.round<PlaneRound>().no, text: `메시지 ${i}` }));
+    const memory = JSON.stringify(s.engine.data);
+    s.store.close();
+    const again = new Engine(new Store(file), { now: s.now });
+    assert.deepEqual(again.data, JSON.parse(memory)); // 문서 순서와 상관없이 값이 모두 같아야 함
+    again.store.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('마라톤: 참가 마감 뒤 미리 계산한 경기를 출발에 쓰고, 그 사이 수량이 바뀌면 출발 때 다시 계산', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 10);
+  const preparedSeed = () => (s.engine as unknown as { preparedRace: { race: { seed: number } } | null }).preparedRace?.race.seed ?? null;
+  const enterRace = () => {
+    s.cmd({ type: 'entry.open' });
+    for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<MarathonRound>().no });
+    assert.equal(s.engine.prepare(), false); // 참가 마감 전에는 계산하지 않음
+    s.cmd({ type: 'entry.close' });
+  };
+  s.cmd({ type: 'round.create', prizeId: 'p1' });
+  enterRace();
+  assert.equal(s.engine.prepare(), true);
+  assert.equal(s.engine.prepare(), false); // 이미 계산해 둠
+  const seed = preparedSeed();
+  assert.ok(seed !== null);
+  assert.ok(!s.round<MarathonRound>().race); // 출발 전에는 회차에 없어 저장 · 화면으로 나가지 않음
+  s.cmd({ type: 'marathon.start' });
+  assert.equal(s.round<MarathonRound>().race!.seed, seed);
+  assert.equal(preparedSeed(), null);
+
+  // 다음 회차: 미리 계산한 뒤 남은 수량이 바뀌면 그 계산은 버리고 출발 때 새로 계산
+  s.cmd({ type: 'round.create', prizeId: 'p1', force: true });
+  enterRace();
+  assert.equal(s.engine.prepare(), true);
+  const stale = preparedSeed();
+  s.cmd({ type: 'prize.update', id: 'p1', quantity: 5 });
+  s.cmd({ type: 'marathon.start' });
+  const race = s.round<MarathonRound>().race!;
+  assert.notEqual(race.seed, stale);
+  assert.ok(race.runners.length === 10);
 });

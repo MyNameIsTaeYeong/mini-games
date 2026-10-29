@@ -57,6 +57,14 @@ npm run drive -- next                              # 다음 동작 누르기
 
 `drive`는 `SERVER_URL`(기본 `http://localhost:3000`)과 `ADMIN_KEY`(없으면 `data/admin-key.txt`)를 써요. 실행하면 관리자 조작 권한을 가져가니, 관리자 화면에서 “이 창에서 조작하기”로 되찾으세요.
 
+### 100명 부하 시험
+
+```bash
+ADMIN_KEY=관리자키 npm run loadtest -- 100 https://내-주소.onrender.com
+```
+
+가짜 참가자 100명이 다섯 게임을 처음부터 끝까지 하고(발표용 화면도 한 대 연결, 중간에 모든 휴대폰이 한꺼번에 끊겼다 다시 붙는 경우 포함), 휴대폰 입력 응답 시간 · 관리자 명령이 휴대폰과 발표용 화면에 닿기까지 걸린 시간 · 연결 유지 수를 보여 줘요. **끝나면 기록을 전체 초기화하니 행사 중에는 절대 실행하지 마세요**(기록을 남기려면 `--keep`).
+
 ## 테스트
 
 ```bash
@@ -96,5 +104,5 @@ npm run check     # 타입 검사 + 테스트 + 빌드
 | `src/client/player/` | 참가자 휴대폰 화면 |
 | `src/client/admin/` | 관리자 화면 |
 | `src/client/screen/` | 발표용 화면과 게임별 연출, 효과음(`sfx.ts`, Web Audio 합성) |
-| `scripts/bots.ts`, `scripts/drive.ts` | 리허설용 가짜 참가자, 터미널 관리자 명령 |
+| `scripts/bots.ts`, `scripts/drive.ts`, `scripts/loadtest.ts` | 리허설용 가짜 참가자, 터미널 관리자 명령, 100명 부하 시험 |
 | `render.yaml`, `.node-version` | Render 배포 설정 |

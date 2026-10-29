@@ -56,12 +56,28 @@ export class Store {
     return data;
   }
 
-  /** 바뀐 문서와 새 기록을 한 번에 저장. 실패하면 예외(아무것도 바뀌지 않음) */
-  commit(data: EventData, logs: readonly LogEntry[] = []): void {
-    const next = toDocs(data);
+  /**
+   * 바뀐 문서와 새 기록을 한 번에 저장. 실패하면 예외(아무것도 바뀌지 않음).
+   * only를 주면 그 문서들만 비교합니다(휴대폰 입력처럼 바뀌는 곳이 정해진 경우, 100명이 한꺼번에 눌러도 가볍게).
+   */
+  commit(data: EventData, logs: readonly LogEntry[] = [], only?: readonly string[]): void {
+    let next: Map<string, string>;
+    let deletes: string[];
+    if (only) {
+      next = new Map();
+      deletes = [];
+      for (const key of only) {
+        const value = docOf(data, key);
+        if (value === undefined) {
+          if (this.cache.has(key)) deletes.push(key);
+        } else next.set(key, value);
+      }
+    } else {
+      next = toDocs(data);
+      deletes = [...this.cache.keys()].filter((key) => !next.has(key));
+    }
     const upserts: [string, string][] = [];
     for (const [key, value] of next) if (this.cache.get(key) !== value) upserts.push([key, value]);
-    const deletes = [...this.cache.keys()].filter((key) => !next.has(key));
     if (upserts.length === 0 && deletes.length === 0 && logs.length === 0) return;
 
     this.db.exec('BEGIN IMMEDIATE');
@@ -137,6 +153,18 @@ export class Store {
   close(): void {
     this.db.close();
   }
+}
+
+/** 문서 하나(meta, p:참가자, r:회차, w:당첨, g:작은 선물)의 JSON. 없으면 undefined */
+function docOf(data: EventData, key: string): string | undefined {
+  if (key === 'meta') {
+    const { participants: _p, rounds: _r, wins: _w, gifts: _g, ...meta } = data;
+    return JSON.stringify(meta satisfies Meta);
+  }
+  const id = key.slice(2);
+  const list = key.startsWith('p:') ? data.participants : key.startsWith('r:') ? data.rounds : key.startsWith('w:') ? data.wins : key.startsWith('g:') ? data.gifts : [];
+  const item = (list as { id: string }[]).find((x) => x.id === id);
+  return item ? JSON.stringify(item) : undefined;
 }
 
 function toDocs(data: EventData): Map<string, string> {

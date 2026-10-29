@@ -9,7 +9,7 @@ export const MARATHON = {
 };
 
 export const DOOR = {
-  graceMs: 400, // 마감 직후 도착한 선택까지 받아 주는 시간
+  graceMs: 1500, // 마감 직후 도착한 선택까지 받아 주는 시간(휴대폰은 마감 시각에 막고, 서버가 바쁠 때 늦게 처리된 선택을 위해)
   countsMs: 2800, // A · B 막대가 차오르다 멈추는 시간
   oneByOneMax: 12, // 생존자가 이 수 이하면 한 명씩 등장
   oneByOneMs: 550,
@@ -33,7 +33,7 @@ export const CARDS = {
 export const NSEC = {
   countdownMs: 3000,
   extraMs: 10_000, // 목표 초 + 10초에 자동 마감
-  graceMs: 1500, // 통신 지연을 감안해 마감을 조금 늦춤
+  graceMs: 3000, // 통신 지연 · 서버가 바쁠 때를 감안해 마감을 조금 늦춤
   rowMs: 1100, // 순위표 한 줄씩 공개하는 간격
   firstDelayMs: 2200, // 1위 공개 전 뜸
   topN: 10,
@@ -45,7 +45,7 @@ export const NSEC = {
 // → 1명이면 당첨자 공개, 2명 이상이면 1부터 제출 인원까지 올라가며 쓴 사람 목록
 // 두근두근이 끝날 때까지는 1명 칸과 2명 이상 칸이 똑같이 보여 결과를 미리 알 수 없습니다.
 export const LUPI = {
-  graceMs: 1000,
+  graceMs: 2000, // 마감 직후 도착한 제출까지 받아 주는 시간(휴대폰은 마감 시각에 막음)
   introMs: 700, // 숫자를 띄우고 0명 표시
   zeroMs: 1100, // 0명 칸 전체(띄웠다가 바로 통과)
   riseMs: 1200, // 0 → 1 천천히

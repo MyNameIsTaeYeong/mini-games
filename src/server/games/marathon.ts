@@ -141,14 +141,27 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
     return true;
   }
 
-  function standings(t: number): Sim[] {
-    return [...runners].sort((a, b) => {
-      const af = a.finishT !== null && a.finishT <= t;
-      const bf = b.finishT !== null && b.finishT <= t;
-      if (af !== bf) return af ? -1 : 1;
-      if (af && bf) return a.finishT! - b.finishT! || a.tiebreak - b.tiebreak;
-      return xAt(b, t) - xAt(a, t) || a.tiebreak - b.tiebreak;
-    });
+  /** a가 b보다 앞 순위면 음수 */
+  function ahead(a: Sim, b: Sim, t: number): number {
+    const af = a.finishT !== null && a.finishT <= t;
+    const bf = b.finishT !== null && b.finishT <= t;
+    if (af !== bf) return af ? -1 : 1;
+    if (af && bf) return a.finishT! - b.finishT! || a.tiebreak - b.tiebreak;
+    return xAt(b, t) - xAt(a, t) || a.tiebreak - b.tiebreak;
+  }
+
+  /** 앞에서 count명(전체를 정렬하지 않아 100명이어도 가볍게, 순서는 정렬한 결과와 같음) */
+  function leaders(t: number, count: number): Sim[] {
+    const top: Sim[] = [];
+    for (const r of runners) {
+      let i = top.length;
+      while (i > 0 && ahead(r, top[i - 1], t) < 0) i--;
+      if (i < count) {
+        top.splice(i, 0, r);
+        if (top.length > count) top.pop();
+      }
+    }
+    return top;
   }
 
   function trySpawnEvent(t: number) {
@@ -173,9 +186,9 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
     const rule = EVENT_RULES[kind];
     const dur = Math.round(between(rule.dur[0], rule.dur[1]) / STEP) * STEP;
     const targets = b ? [a, b] : [a];
-    const order = standings(t);
-    const nobodyFinished = order[0].finishT === null || order[0].finishT > t;
-    const leader = nobodyFinished ? order[0] : null;
+    const [first] = leaders(t, 1);
+    const nobodyFinished = first.finishT === null || first.finishT > t;
+    const leader = nobodyFinished ? first : null;
     // 선두가 얽힌 사고는 선두 이름을 앞에 둡니다.
     if (b && leader === b) targets.reverse();
     const lead = leader !== null && targets[0] === leader && kind !== 'boost' && kind !== 'slow';
@@ -249,7 +262,7 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
 
     // 3) 순위 변동 자막(실제로 순위가 오른 경우만)
     if (t >= OVERTAKE_FROM_MS && t % 500 === 0) {
-      const top = standings(t).slice(0, watchTop);
+      const top = leaders(t, watchTop);
       const anyFinished = top.some((r) => r.finishT !== null && r.finishT <= t);
       if (!anyFinished && t - lastOvertakeAt >= 2_500) {
         for (let rank = 1; rank <= top.length; rank++) {
@@ -279,12 +292,13 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
       prevTop = top.map((r) => r.id);
     }
 
-    // 4) 결승 통과
-    const crossing = runners
-      .filter((r) => r.finishT === null && r.v > 0 && r.x0 + r.v * (t + STEP - r.t0) >= TRACK)
-      .map((r) => ({ r, at: r.t0 + (TRACK - r.x0) / r.v }))
-      .sort((a, b) => a.at - b.at);
-    for (const { r, at } of crossing) {
+    // 4) 결승 통과(대부분의 순간에는 아무도 없으니 배열을 만들지 않음)
+    let crossing: { r: Sim; at: number }[] | null = null;
+    for (const r of runners) {
+      if (r.finishT === null && r.v > 0 && r.x0 + r.v * (t + STEP - r.t0) >= TRACK) (crossing ??= []).push({ r, at: r.t0 + (TRACK - r.x0) / r.v });
+    }
+    if (crossing) crossing.sort((a, b) => a.at - b.at);
+    for (const { r, at } of crossing ?? []) {
       r.finishT = Math.round(at * 1000) / 1000;
       finishedCount++;
       if (r.candidate) candidatesFinished++;

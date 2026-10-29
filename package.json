@@ -13,7 +13,8 @@
     "check": "npm run typecheck && npm test && npm run build",
     "bots": "node --disable-warning=ExperimentalWarning scripts/bots.ts",
     "drive": "node --disable-warning=ExperimentalWarning scripts/drive.ts",
-    "postinstall": "node -e \"process.env.RENDER && require('node:child_process').execSync('npx vite build', { stdio: 'inherit' })\""
+    "postinstall": "node -e \"process.env.RENDER && require('node:child_process').execSync('npx vite build', { stdio: 'inherit' })\"",
+    "loadtest": "node --disable-warning=ExperimentalWarning scripts/loadtest.ts"
   },
   "engines": {
     "node": ">=22.18"

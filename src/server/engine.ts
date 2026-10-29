@@ -15,6 +15,8 @@ import type {
   LogKind,
   LupiRound,
   LupiSub,
+  MarathonRace,
+  MarathonRound,
   NsecRound,
   Participant,
   PlayerAction,
@@ -104,6 +106,7 @@ export class Engine {
   private listeners = new Set<() => void>();
   private recentCmds = new Map<string, Ack>();
   private tickBackoffUntil = 0;
+  private preparedRace: { key: string; race: Omit<MarathonRace, 'startAt'> } | null = null; // 참가 마감 뒤 미리 계산해 둔 경기
 
   constructor(store: Store, options: EngineOptions = {}) {
     this.store = store;
@@ -130,10 +133,11 @@ export class Engine {
     for (const listener of this.listeners) listener();
   }
 
-  private commit<T>(change: () => T): T {
+  /** only: 이 명령이 바꾸는 문서(휴대폰 입력). 없으면 전체를 비교해 바뀐 것만 저장 */
+  private commit<T>(change: () => T, only?: () => string[]): T {
     try {
       const out = change();
-      this.store.commit(this.data, this.pendingLogs);
+      this.store.commit(this.data, this.pendingLogs, only?.());
       this.recentLogs.push(...this.pendingLogs);
       if (this.recentLogs.length > LOG_KEEP) this.recentLogs.splice(0, this.recentLogs.length - LOG_KEEP);
       this.pendingLogs = [];
@@ -183,6 +187,28 @@ export class Engine {
     if (!prize) return 0;
     const given = this.data.wins.filter((w) => !w.voided && w.prizeId === prizeId).length;
     return Math.max(0, prize.quantity - given);
+  }
+
+  /**
+   * 마라톤 참가 마감 뒤 한가할 때 경기를 미리 계산해 둡니다(출발을 누르면 바로 카운트다운).
+   * 결과는 메모리에만 두고 출발 전에는 저장하거나 화면에 보내지 않습니다. 그 사이 남은 수량 · 기당첨자가 바뀌면 출발 때 다시 계산합니다.
+   * 새로 계산했으면 true
+   */
+  prepare(): boolean {
+    const r = this.current();
+    if (!r || r.game !== 'marathon' || r.stage !== 'ready' || r.entrants.length === 0) return false;
+    const input = this.raceInput(r);
+    if (this.preparedRace?.key === input.key) return false;
+    this.preparedRace = { key: input.key, race: simulateRace(r.entrants, { seed: newSeed(), ...input.options }) };
+    return true;
+  }
+
+  /** 경기 계산에 들어가는 것(회차 · 참가 순서 · 남은 수량 · 기당첨자)과 그 열쇠 */
+  private raceInput(r: MarathonRound) {
+    const slots = this.remaining(r.prizeId);
+    const prev = this.prevSet();
+    const key = `${r.id}|${slots}|${r.entrants.map((id) => (prev.has(id) ? `*${id}` : id)).join(',')}`;
+    return { key, options: { slots, isPrev: (id: Id) => prev.has(id) } };
   }
 
   /** 지금 진행 중인(화면이 가리키는) 회차 */
@@ -377,10 +403,11 @@ export class Engine {
       case 'marathon.start': {
         const r = this.need('marathon', 'ready');
         if (r.entrants.length === 0) reject('참가자가 없어요.');
-        const slots = this.remaining(r.prizeId);
-        const prev = this.prevSet();
-        const sim = simulateRace(r.entrants, { seed: newSeed(), slots, isPrev: (id) => prev.has(id) });
-        r.race = { ...sim, startAt: now + MARATHON.countdownMs };
+        const input = this.raceInput(r);
+        const sim = this.preparedRace?.key === input.key ? this.preparedRace.race : simulateRace(r.entrants, { seed: newSeed(), ...input.options });
+        this.preparedRace = null;
+        // 경기 계산이 끝난 시각부터 카운트다운(서버가 느려도 3 · 2 · 1이 온전히 보이게)
+        r.race = { ...sim, startAt: this.now() + MARATHON.countdownMs };
         this.setStage(r, 'racing');
         r.busyUntil = r.race.startAt + r.race.durationMs;
         this.log('stage', `마라톤 출발 (${r.entrants.length}명, 시드 ${sim.seed})`);
@@ -1059,19 +1086,27 @@ export class Engine {
       if (action.type === 'enter') {
         if (this.participantByToken(token)) reject('이미 입장했어요.');
         const name = normalizeName(action.name) ?? reject(`이름을 1~${NAME_MAX}자로 입력해 주세요.`);
-        return this.commit(() => {
-          this.data.seq.participant += 1;
-          const p: Participant = { id: `u${this.data.seq.participant}`, token: newToken(), name, joinedAt: this.now() };
-          this.data.participants.push(p);
-          this.log('join', `입장: ${name}`);
-          return { ok: true as const, data: { token: p.token, id: p.id } };
-        });
+        return this.commit(
+          () => {
+            this.data.seq.participant += 1;
+            const p: Participant = { id: `u${this.data.seq.participant}`, token: newToken(), name, joinedAt: this.now() };
+            this.data.participants.push(p);
+            this.log('join', `입장: ${name}`);
+            return { ok: true as const, data: { token: p.token, id: p.id } };
+          },
+          () => ['meta', `p:u${this.data.seq.participant}`],
+        );
       }
       const p = this.participantByToken(token) ?? reject('입장 정보가 없어요. 다시 입장해 주세요.');
-      return this.commit(() => {
-        this.runPlayer(p, action);
-        return { ok: true as const };
-      });
+      // 휴대폰 입력이 바꾸는 곳: 그 참가자, 지금 회차, 설정 문서(기록 번호 · 단계 번호)
+      const round = this.current();
+      return this.commit(
+        () => {
+          this.runPlayer(p, action);
+          return { ok: true as const };
+        },
+        () => ['meta', `p:${p.id}`, ...(round ? [`r:${round.id}`] : [])],
+      );
     } catch (err) {
       return { ok: false, error: errorText(err) };
     }

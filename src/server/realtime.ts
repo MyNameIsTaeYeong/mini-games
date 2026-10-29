@@ -16,7 +16,8 @@ interface SocketData {
 
 type AppSocket = Socket<Record<string, (...args: any[]) => void>, Record<string, (...args: any[]) => void>, Record<string, never>, SocketData>;
 
-const FLUSH_MS = 60; // 몰려드는 변경을 모아 보내는 간격
+const FLUSH_MS = 100; // 몰려드는 변경을 모아 보내는 간격(100명이 한꺼번에 눌러도 CPU를 아끼게)
+const PREPARE_MS = 300; // 관리자 명령 뒤 화면을 다 보내고 나서 미리 계산을 시작하기까지
 
 export function safeEqual(a: string, b: string): boolean {
   const x = Buffer.from(a);
@@ -27,6 +28,7 @@ export function safeEqual(a: string, b: string): boolean {
 export function attachRealtime(io: Server, engine: Engine, adminKey: string): { flush(): void; close(): void } {
   let flushTimer: NodeJS.Timeout | null = null;
   let wakeTimer: NodeJS.Timeout | null = null;
+  let prepareTimer: NodeJS.Timeout | null = null;
   let closed = false;
 
   io.use((socket, next) => {
@@ -72,6 +74,7 @@ export function attachRealtime(io: Server, engine: Engine, adminKey: string): { 
         // 바뀐 화면을 먼저 보내고 응답합니다(같은 연결은 순서가 지켜지므로 관리자 화면은 응답을 받을 때 이미 새 단계 번호를 알고 있음).
         flush();
         reply(ack, res);
+        prepareSoon();
       });
       socket.on('disconnect', () => engine.adminDisconnected(clientId));
     }
@@ -123,6 +126,15 @@ export function attachRealtime(io: Server, engine: Engine, adminKey: string): { 
     socket.emit('view', `{"now":${engine.now()},"view":${json}}`);
   }
 
+  /** 응답과 화면을 다 보낸 뒤 한가할 때 다음 계산을 미리 해 둡니다(마라톤 참가 마감 → 출발) */
+  function prepareSoon() {
+    if (closed || prepareTimer) return;
+    prepareTimer = setTimeout(() => {
+      prepareTimer = null;
+      if (!closed) engine.prepare();
+    }, PREPARE_MS);
+  }
+
   /** 마감 · 공개처럼 시간이 되면 일어나는 일에 맞춰 다시 깨어납니다 */
   function planWake() {
     if (wakeTimer) clearTimeout(wakeTimer);
@@ -144,6 +156,7 @@ export function attachRealtime(io: Server, engine: Engine, adminKey: string): { 
       unsubscribe();
       if (flushTimer) clearTimeout(flushTimer);
       if (wakeTimer) clearTimeout(wakeTimer);
+      if (prepareTimer) clearTimeout(prepareTimer);
     },
   };
 }
