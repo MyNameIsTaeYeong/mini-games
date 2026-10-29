@@ -86,4 +86,6 @@ npm run bots -- 90 https://mini-games-xxxx.onrender.com
 | `autoDeployTrigger` | `commit` | push하면 자동 배포 |
 | `ADMIN_KEY` | 자동 생성 | 관리자 · 발표용 화면 잠금 |
 
-Node 버전은 [.node-version](.node-version)에서 22.22.0으로 고정했어요. 22.18 이상이어야 서버의 TypeScript 파일을 빌드 없이 바로 실행할 수 있어서, 리허설에 쓴 버전 그대로 씁니다.
+Node 버전은 [.node-version](.node-version)에서 22로 고정했어요(22의 최신 버전을 씀). 22.18 이상이면 서버의 TypeScript 파일을 빌드 없이 바로 실행해요.
+
+Render 서비스를 예전 설정(빌드 `npm ci --omit=dev`, 시작 `node server/index.js`)으로 만들어 두었어도 그대로 배포돼요. Render에서는 설치가 끝나면 화면을 자동으로 빌드하고(`postinstall`), `server/index.js`가 새 서버를 켭니다.
