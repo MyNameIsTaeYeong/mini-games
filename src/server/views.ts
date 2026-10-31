@@ -14,6 +14,7 @@ import type {
   Prize,
   Round,
   ScreenAward,
+  ScreenLupiBoard,
   ScreenPerson,
   ScreenPrize,
   ScreenRound,
@@ -21,6 +22,7 @@ import type {
 } from '../shared/types.ts';
 import { GAME_NAMES, NSEC_PRESETS } from '../shared/games.ts';
 import { formatTarget } from '../shared/format.ts';
+import { compareDecimal } from '../shared/lupi.ts';
 import { nameKey } from '../shared/names.ts';
 import { DOOR, NSEC, PLANE, lupiCellTiming, nsecRowOffset } from '../shared/timing.ts';
 import { Engine, nsecRevealRows } from './engine.ts';
@@ -91,23 +93,28 @@ export function playerView(engine: Engine, token: string | null): PlayerView {
       }
       break;
     }
-    case 'nsec':
+    case 'nsec': {
+      // 누른 뒤에는 내 기록(내가 잰 시간)만 휴대폰에 보여 줍니다. 순위 · 다른 사람 기록은 앞 화면에서
+      const rec = r.records[p.id];
+      const mine = (): PlayerView => ({ kind: 'done', me, text: DONE, nsec: { ms: rec!.ms, status: rec!.status, targetMs: r.targetMs } });
       switch (r.stage) {
         case 'setup':
-        case 'reveal':
           return lobby;
+        case 'reveal':
+          return rec ? mine() : lobby;
         case 'entry':
           return joined ? done() : { kind: 'join', me, roundNo: r.no, game: r.game };
         case 'ready':
           return joined ? playing : closed;
         case 'running':
           if (!joined) return closed;
-          if (r.records[p.id]) return done();
+          if (rec) return mine();
           return { kind: 'nsec', me, roundNo: r.no, targetMs: r.targetMs, visibleMs: r.visibleMs, countdownMs: NSEC.countdownMs, startedAt: r.startedAt, closeAt: r.closeAt };
         case 'closed':
-          return joined ? done() : closed;
+          return rec ? mine() : joined ? done() : closed;
       }
       break;
+    }
     case 'lupi': {
       const sub = r.subs[r.subs.length - 1];
       const submittedAny = r.subs.some((s) => s.entries[p.id]);
@@ -236,10 +243,13 @@ function screenDoor(engine: Engine, r: DoorRound): ScreenRound {
   let cards = null;
   if (r.cards && (r.stage === 'cards' || r.stage === 'final')) {
     const c = r.cards;
+    const from = c.reason === 'short' && c.fromQ != null ? r.asked[c.fromQ] : undefined;
     cards = {
       reason: c.reason,
       count: c.pool.length,
       need: c.need,
+      candidates: c.pool.map((id) => engine.nameOf(id)),
+      source: from ? { no: (c.fromQ ?? 0) + 1, text: from.text } : null,
       direct: (r.final?.direct ?? []).map((id) => person(engine, id, prev)),
       shuffled: c.assignment !== null,
       shuffleCount: c.shuffleCount,
@@ -357,6 +367,27 @@ function screenLupi(engine: Engine, r: LupiRound): ScreenRound {
     : [];
   const winnerCell = sub && sub.winnerCell >= 0 && sub.shown > sub.winnerCell ? sub.cells![sub.winnerCell] : null;
   const winnerShown = winnerCell && cells[sub.winnerCell]?.name;
+  // 끝난 뒤 전체 공개: 이번 회차에 낸 숫자를 작은 순으로, 숫자마다 쓴 사람(제출 순)
+  let board: ScreenLupiBoard | null = null;
+  if (r.stage === 'done' && r.boardAt && sub) {
+    const groups = new Map<string, { id: Id; at: number }[]>();
+    for (const [id, e] of Object.entries(sub.entries)) {
+      const list = groups.get(e.value) ?? [];
+      list.push({ id, at: e.at });
+      groups.set(e.value, list);
+    }
+    const winValue = sub.winnerCell >= 0 ? sub.cells![sub.winnerCell].from : null;
+    const againValues = new Set((sub.cells ?? []).filter((c) => c.again).map((c) => c.from));
+    board = {
+      at: r.boardAt,
+      total: Object.keys(sub.entries).length,
+      winValue,
+      rows: [...groups.keys()].sort(compareDecimal).map((value) => {
+        const who = groups.get(value)!.sort((a, b) => a.at - b.at);
+        return { value, count: who.length, names: who.map((w) => engine.nameOf(w.id)), win: value === winValue, again: againValues.has(value) };
+      }),
+    };
+  }
   return {
     game: 'lupi',
     no: r.no,
@@ -370,6 +401,7 @@ function screenLupi(engine: Engine, r: LupiRound): ScreenRound {
     totalCells: revealing && sub?.cells ? sub.cells.length : 0,
     cells,
     winner: winnerCell && winnerShown ? { name: winnerShown, value: winnerCell.from } : null,
+    board,
   };
 }
 
@@ -656,9 +688,10 @@ function roundActions(
         case 'cards': {
           const cards = r.cards!;
           const remainingPicks = cards.need - cards.picks.length;
-          if (!cards.assignment) return add({ type: 'cards.shuffle' }, '카드 섞기', { primary: true, disabled: busy });
+          // 처음: 후보 이름이 보이게 펼친 카드를 뒤집어 엎고 섞음 → 누군가 번호를 고르면 아래 번호 버튼으로 뽑음
+          if (!cards.assignment) return add({ type: 'cards.shuffle' }, '카드 뒤집어 섞기', { primary: true, disabled: busy });
           if (remainingPicks > 0 && openPositions(cards).length > 0) {
-            add({ type: 'cards.done' }, `카드를 고르세요 (${remainingPicks}장 남음)`, { primary: true, disabled: busy ?? '아래 카드 중 하나를 누르세요' });
+            add({ type: 'cards.done' }, `카드를 고르세요 (${remainingPicks}장 남음)`, { primary: true, disabled: busy ?? '바로 아래 번호를 눌러 그 카드를 뒤집어요' });
             return add({ type: 'cards.shuffle' }, '다시 섞기', { disabled: busy });
           }
           return add({ type: 'cards.done' }, '최종 결과 보기', { primary: true, disabled: busy });
@@ -708,7 +741,13 @@ function roundActions(
         case 'nowinner':
           return add({ type: 'lupi.resubmit' }, '재제출 받기', { primary: true, disabled: busy });
         case 'done':
-          return nextStep();
+          // 당첨자 공개 뒤: 누가 어떤 숫자를 썼는지 전체 공개(아까운 숫자 · 엉뚱하게 큰 숫자 보는 재미)
+          if (!r.boardAt) {
+            add({ type: 'lupi.board', show: true }, '전체 숫자 공개', { primary: true, disabled: busy });
+            return nextStep(false);
+          }
+          nextStep();
+          return add({ type: 'lupi.board', show: false }, '전체 숫자 닫기');
       }
       return;
     case 'plane':

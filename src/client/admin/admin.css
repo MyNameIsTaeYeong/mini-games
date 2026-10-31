@@ -379,6 +379,65 @@
   font-weight: 700;
 }
 
+/* 카드 뒤집기: 번호 고르기(다음 동작 바로 아래) */
+.ad-picker {
+  padding: 12px;
+  border: 1px solid rgba(232, 198, 111, 0.45);
+  border-radius: 14px;
+  background: rgba(232, 198, 111, 0.07);
+}
+
+.ad-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 6px;
+}
+
+.ad-picker-no {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  border: 1px solid rgba(232, 198, 111, 0.6);
+  border-radius: 10px;
+  background: linear-gradient(160deg, #24305a, #151d38);
+  color: var(--gold);
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    transform 0.08s ease,
+    filter 0.15s ease;
+}
+
+.ad-picker-no:hover:not(:disabled) {
+  filter: brightness(1.25);
+}
+
+.ad-picker-no:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.ad-picker-no:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ad-picker-no.is-taken {
+  border-style: dashed;
+  border-color: rgba(232, 198, 111, 0.25);
+  background: transparent;
+  color: rgba(232, 198, 111, 0.35);
+  text-decoration: line-through;
+}
+
+.ad-picker-note {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
 .ad-acts {
   display: grid;
   grid-template-columns: 1fr 1fr;

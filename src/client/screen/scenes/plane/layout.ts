@@ -42,12 +42,16 @@ const MIN_ASPECT = 1.35;
 export function wallLayout(ids: readonly string[]): WallLayout {
   const n = ids.length;
   if (n === 0) return { n, w: 0, h: 0, fs: 0, pad: 0, lines: 0, radius: 0, slots: [], key: '0' };
-  const gap = n <= 6 ? 30 : n <= 16 ? 24 : n <= 36 ? 18 : 12;
+  const gap = n <= 6 ? 30 : n <= 16 ? 24 : n <= 36 ? 18 : n <= 120 ? 12 : 8;
   let best: { c: number; r: number; w: number; h: number; fs: number; pad: number; area: number } | null = null;
-  for (let c = 1; c <= Math.min(n, 16); c++) {
+  for (let c = 1; c <= Math.min(n, 24); c++) {
     const r = Math.ceil(n / c);
-    let w = Math.min(MAX_W, (WALL.w - (c - 1) * gap) / c);
-    let h = Math.min(MAX_H, (WALL.h - (r - 1) * gap) / r);
+    const wFit = (WALL.w - (c - 1) * gap) / c;
+    const hFit = (WALL.h - (r - 1) * gap) / r;
+    // 줄이 너무 많아 벽 높이에 안 들어가는 열 수는 건너뜀(예전에는 높이가 음수가 되어 한 줄짜리 거대한 카드로 넘쳤음)
+    if (wFit < 48 || hFit < 26) continue;
+    let w = Math.min(MAX_W, wFit);
+    let h = Math.min(MAX_H, hFit);
     if (w / h > MAX_ASPECT) w = h * MAX_ASPECT;
     if (w / h < MIN_ASPECT) h = w / MIN_ASPECT;
     const pad = Math.max(6, Math.min(w, h) * 0.085);
@@ -56,7 +60,16 @@ export function wallLayout(ids: readonly string[]): WallLayout {
     const area = w * h;
     if (!best || fs > best.fs + 0.01 || (Math.abs(fs - best.fs) <= 0.01 && area > best.area + 1)) best = { c, r, w, h, fs, pad, area };
   }
-  const { c, r, w, h, pad } = best!;
+  if (!best) {
+    // 아주 많을 때(수백 장): 화면 비율대로 격자를 나눠 작게라도 모두 보이게
+    const c = Math.max(1, Math.ceil(Math.sqrt((n * WALL.w) / WALL.h)));
+    const r = Math.ceil(n / c);
+    const w = Math.max(8, (WALL.w - (c - 1) * gap) / c);
+    const h = Math.max(6, (WALL.h - (r - 1) * gap) / r);
+    const pad = Math.max(2, Math.min(w, h) * 0.085);
+    best = { c, r, w, h, fs: Math.max(4, Math.min((w - 2 * pad) / 9.5, (h - 2 * pad) / (3 * CARD_LH))), pad, area: w * h };
+  }
+  const { c, r, w, h, pad } = best;
   const fs = Math.floor(best!.fs * 10) / 10;
   const lines = Math.max(1, Math.floor((h - 2 * pad) / (fs * CARD_LH) + 0.03));
   const gridW = c * w + (c - 1) * gap;
@@ -92,40 +105,12 @@ export function wallLayout(ids: readonly string[]): WallLayout {
 
 // ───────────── 도착 카드(잠깐 크게 펼쳐지는 카드) ─────────────
 
-export type HeroSize = 'calm' | 'medium' | 'busy';
+export type HeroSize = 'calm' | 'medium';
 
 export const HERO_SIZES: Record<HeroSize, { w: number; h: number; min: number; max: number }> = {
   calm: { w: 840, h: 512, min: 24, max: 68 },
-  medium: { w: 640, h: 392, min: 20, max: 52 },
-  busy: { w: 540, h: 330, min: 18, max: 44 },
+  medium: { w: 700, h: 430, min: 22, max: 58 },
 };
-
-/** 여러 장이 동시에 펼쳐질 때 겹치지 않게 돌아가며 쓰는 자리 */
-const HERO_ZONES: [number, number][] = [
-  [960, 650],
-  [540, 500],
-  [1380, 500],
-  [580, 830],
-  [1340, 830],
-  [960, 470],
-  [960, 860],
-];
-
-export function pickHeroZone(active: readonly { cx: number; cy: number }[], rand: () => number): [number, number] {
-  if (active.length === 0) return HERO_ZONES[0];
-  let best = HERO_ZONES[0];
-  let bestScore = -Infinity;
-  for (const z of HERO_ZONES) {
-    let d = Infinity;
-    for (const a of active) d = Math.min(d, Math.hypot(a.cx - z[0], (a.cy - z[1]) * 1.4));
-    const score = d + rand() * 60;
-    if (score > bestScore) {
-      bestScore = score;
-      best = z;
-    }
-  }
-  return best;
-}
 
 // ───────────── 작은 도구 ─────────────
 

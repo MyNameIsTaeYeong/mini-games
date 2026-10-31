@@ -25,7 +25,7 @@ export interface NsecRun {
   phase: NsecPhase;
   countdownEnd: number; // performance.now() 기준
   start: number; // 시작 신호가 처음 그려진 프레임의 requestAnimationFrame 시각
-  outcome: NsecOutcome | null; // 서버로 보낼 것(기록 값은 화면에 절대 보여 주지 않음)
+  outcome: NsecOutcome | null; // 서버로 보낼 것(누른 뒤 “내가 누른 시간”으로도 보여 줌)
   sending: boolean;
   delivered: boolean;
   tries: number;

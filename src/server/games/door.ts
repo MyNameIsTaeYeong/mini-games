@@ -56,7 +56,7 @@ export function planFinal(
   const candidates = round.survivors.filter((id) => !isPrev(id));
   const again = round.survivors.filter((id) => isPrev(id));
   if (candidates.length > slots) {
-    return { final: { direct: [], again, unfilled: 0 }, cards: { reason: 'over', pool: candidates, need: slots } };
+    return { final: { direct: [], again, unfilled: 0 }, cards: { reason: 'over', pool: candidates, fromQ: null, need: slots } };
   }
   const direct = [...candidates];
   let need = slots - direct.length;
@@ -64,7 +64,7 @@ export function planFinal(
   for (let i = round.asked.length - 1; i >= 0 && need > 0; i--) {
     const eliminated = (round.asked[i].result?.eliminated ?? []).filter((id) => !isPrev(id) && !taken.has(id));
     if (eliminated.length > need) {
-      return { final: { direct, again, unfilled: 0 }, cards: { reason: 'short', pool: eliminated, need } };
+      return { final: { direct, again, unfilled: 0 }, cards: { reason: 'short', pool: eliminated, fromQ: i, need } };
     }
     for (const id of eliminated) {
       direct.push(id);

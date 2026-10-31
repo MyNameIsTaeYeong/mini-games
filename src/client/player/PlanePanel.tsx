@@ -50,8 +50,8 @@ export function PlanePanel({ view, send }: { view: ViewOf<'plane'>; send: Send }
             if (error) setError(null);
             if (confirming) setConfirming(false);
           }}
-          placeholder="한 해 동안 고마웠던 마음, 내년의 다짐, 하고 싶었던 말을 자유롭게 적어 주세요"
-          rows={7}
+          placeholder="한 해 동안 고마웠던 마음, 내년의 다짐을 짧게 적어 주세요"
+          rows={4}
           readOnly={busy !== null}
           aria-invalid={error ? true : undefined}
         />

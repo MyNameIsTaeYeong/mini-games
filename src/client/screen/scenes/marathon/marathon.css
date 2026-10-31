@@ -105,7 +105,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 25px;
+  font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.01em;
   color: var(--gold);
@@ -127,7 +127,18 @@
 .mara-board-rows {
   position: relative;
   margin: 8px 10px 0;
+  overflow: hidden;
 }
+
+/* 수상 순위와 그 아래를 나누는 선 */
+.mara-board-cut {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 0;
+  border-top: 2px dashed rgba(232, 198, 111, 0.55);
+}
+
 
 .mara-board-wait {
   padding: 18px 12px;
@@ -141,11 +152,11 @@
   right: 0;
   top: 0;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 0 14px 0 8px;
-  border-radius: 13px;
+  gap: 10px;
+  padding: 0 12px 0 6px;
+  border-radius: 11px;
   background: rgba(6, 9, 18, 0.3);
   box-shadow: inset 5px 0 0 var(--hl);
   transition:
@@ -166,13 +177,18 @@
 .mara-row-rank {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
+  background: rgba(38, 48, 79, 0.75);
+  color: var(--ink-2);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.mara-row.is-prize .mara-row-rank {
   background: #26304f;
   color: var(--gold);
-  font-size: 22px;
-  font-weight: 800;
 }
 
 .mara-row.r1 .mara-row-rank {
@@ -194,7 +210,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  font-size: 29px;
+  font-size: 23px;
   font-weight: 800;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -209,7 +225,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 19px;
+  font-size: 17px;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -221,8 +237,8 @@
 }
 
 .mara-flag {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   color: var(--gold);
 }
 
@@ -822,13 +838,19 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mara-rest {
+/* 오른쪽 열: 4~6위(수상) 목록 + 그 아래 수상 밖 결승 기록 */
+.mara-side {
   position: absolute;
   left: 1380px;
-  top: 320px;
+  top: 250px;
   width: 480px;
   display: grid;
-  gap: 14px;
+  gap: 26px;
+}
+
+.mara-rest {
+  display: grid;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -839,7 +861,7 @@
   grid-template-columns: 82px minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
-  padding: 16px 22px;
+  padding: 13px 22px;
   border-radius: 18px;
   background: rgba(23, 31, 54, 0.9);
   border: 1px solid rgba(232, 198, 111, 0.22);
@@ -868,6 +890,59 @@
 
 .mara-rest-meta {
   font-size: 22px;
+  font-weight: 700;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.mara-finishers {
+  animation: mara-slide 560ms var(--d) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.mara-finishers-head {
+  margin: 0 0 8px 6px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.mara-finishers ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mara-finishers li {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 22px;
+  border-radius: 13px;
+  background: rgba(23, 31, 54, 0.62);
+  animation: mara-slide 480ms var(--d) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.mara-fin-rank {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink-2);
+}
+
+.mara-fin-name {
+  overflow: hidden;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mara-fin-time {
+  font-size: 20px;
   font-weight: 700;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;

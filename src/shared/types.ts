@@ -194,6 +194,7 @@ export interface CardPick {
 export interface CardGame {
   reason: 'short' | 'over'; // short = 부족한 자리 채우기, over = 생존 후보 중 고르기
   pool: Id[]; // 상품 후보만
+  fromQ?: number | null; // short: 후보가 탈락한 문항(asked 순번, 0부터)
   need: number;
   assignment: (Id | null)[] | null; // 카드 위치 → 후보. 섞을 때 정해짐
   shuffleCount: number;
@@ -277,6 +278,7 @@ export interface LupiRound extends RoundCommon {
   stage: LupiStage;
   timeLimitSec: number;
   subs: LupiSub[];
+  boardAt?: number | null; // 끝난 뒤 전체 숫자 공개를 연 시각(닫으면 null)
 }
 
 // ── 5. 종이비행기
@@ -344,7 +346,8 @@ export type PlayerView =
   | { kind: 'enter'; fresh?: boolean }
   | { kind: 'lobby'; me: PlayerMe }
   | { kind: 'join'; me: PlayerMe; roundNo: number; game: GameKind }
-  | { kind: 'done'; me: PlayerMe; text: string }
+  /** nsec: 정확히 N초에서 내가 누른 기록(내 것만, 순위는 없음) */
+  | { kind: 'done'; me: PlayerMe; text: string; nsec?: { ms: number | null; status: NsecRecord['status']; targetMs: number } }
   | { kind: 'playing'; me: PlayerMe }
   | { kind: 'closed'; me: PlayerMe }
   | {
@@ -403,7 +406,7 @@ export interface ScreenMarathon {
   no: number;
   stageAt: number; // 지금 단계가 시작된 서버 시각(새로고침해도 연출 위치를 맞추는 데 씀)
   stage: MarathonStage;
-  slots: number; // 수상 인원(리더보드 줄 수)
+  slots: number; // 수상 인원(리더보드 금색 순위)
   runners: ScreenPerson[]; // 참가 순서 = 줄 순서
   race: MarathonRace | null; // racing 이후
   awards: ScreenAward[] | null; // result
@@ -413,6 +416,8 @@ export interface ScreenCards {
   reason: 'short' | 'over';
   count: number;
   need: number;
+  candidates: string[]; // 카드 후보 이름(섞기 전 앞면에 보여 주는 순서)
+  source: { no: number; text: string } | null; // short: 후보가 탈락한 문항(번호는 1부터)
   direct: ScreenPerson[]; // 카드 없이 이미 확정된 사람
   shuffled: boolean;
   shuffleCount: number;
@@ -491,6 +496,15 @@ export interface ScreenLupi {
   totalCells: number; // 공개 목록 전체 칸 수(공개 단계부터)
   cells: ScreenLupiCell[]; // 공개된 칸
   winner: { name: string; value: string } | null; // done이고 이름 공개 이후
+  board: ScreenLupiBoard | null; // 끝난 뒤 전체 숫자 공개
+}
+
+/** 숫자 심리전 전체 공개: 숫자마다 쓴 사람(작은 숫자부터) */
+export interface ScreenLupiBoard {
+  at: number; // 연 시각(새로고침이면 연출 없이)
+  total: number; // 제출 인원
+  winValue: string | null;
+  rows: { value: string; count: number; names: string[]; win: boolean; again: boolean }[];
 }
 
 export interface ScreenPlane {
@@ -670,6 +684,7 @@ export type FlowCommand =
   | { type: 'lupi.reveal' }
   | { type: 'lupi.step' }
   | { type: 'lupi.resubmit' }
+  | { type: 'lupi.board'; show: boolean }
   | { type: 'plane.close' }
   | { type: 'plane.draw' };
 

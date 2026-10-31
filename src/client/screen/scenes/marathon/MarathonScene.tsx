@@ -6,6 +6,7 @@ import type { SceneProps } from '../types.ts';
 import type { ScreenMarathon } from '../../../../shared/types.ts';
 import { GAME_RULES } from '../../../../shared/games.ts';
 import { MarathonEngine } from './engine.ts';
+import { BOARD_ROWS } from './geometry.ts';
 import { CaptionLayer, Countdown, EntryPanel, FinishBanner, Header, Leaderboard, RaceHeader, ReadyPanel } from './Overlays.tsx';
 import { Podium } from './Podium.tsx';
 import './marathon.css';
@@ -53,7 +54,7 @@ export default function MarathonScene({ view, round }: SceneProps<ScreenMarathon
       {racing && engine && (
         <>
           <RaceHeader engine={engine} prizeName={prizeName} count={count} slots={slots} />
-          <Leaderboard engine={engine} slots={slots} />
+          <Leaderboard engine={engine} slots={slots} rows={Math.min(BOARD_ROWS, count)} />
           <CaptionLayer engine={engine} />
           <Countdown engine={engine} />
         </>

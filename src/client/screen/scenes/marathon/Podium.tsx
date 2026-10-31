@@ -1,4 +1,5 @@
-// 시상대: 1~3위는 단상 위에, 4위부터(그리고 “또?” 자리)는 오른쪽 목록에. 마운트될 때 한 번 축하 효과와 팡파르.
+// 시상대: 1~3위는 단상 위에, 4위부터(그리고 “또?” 자리)는 오른쪽 목록에, 그 아래에 수상 밖 완주자 기록까지.
+// 마운트될 때 한 번 축하 효과와 팡파르.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { ScreenAward, ScreenMarathon } from '../../../../shared/types.ts';
 import { MARATHON } from '../../../../shared/timing.ts';
@@ -39,6 +40,17 @@ export function Podium({ round, prizeName, imageUrl }: { round: ScreenMarathon; 
 
   const byRank = new Map(awards.map((a) => [a.rank ?? 0, a]));
   const rest = awards.filter((a) => (a.rank ?? 99) > 3).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+  // 결승선을 통과했지만 수상 자리 밖인 선수들(결승 기록은 모두 보여 줌)
+  const finishers = useMemo(() => {
+    const race = round.race;
+    if (!race) return [];
+    const awarded = new Set(awards.map((a) => a.id));
+    const names = new Map(round.runners.map((p) => [p.id, p.name]));
+    return race.runners
+      .filter((r) => r.finishT !== null && !awarded.has(r.id))
+      .sort((a, b) => a.place - b.place)
+      .map((r) => ({ id: r.id, place: r.place, name: names.get(r.id) ?? '', time: formatRaceTime(r.finishT!) }));
+  }, [round.race, round.runners, awards]);
 
   return (
     <div className={`mara-podium${fresh ? '' : ' is-instant'}`}>
@@ -65,19 +77,37 @@ export function Podium({ round, prizeName, imageUrl }: { round: ScreenMarathon; 
         })}
       </div>
 
-      {rest.length > 0 && (
-        <ol className="mara-rest">
-          {rest.map((a, i) => (
-            <li key={a.id} className={a.kind === 'again' ? 'is-again' : ''} style={{ '--d': `${1900 + i * 160}ms` } as Vars}>
-              <span className="mara-rest-rank">{a.rank}위</span>
-              <span className="mara-rest-name">
-                {a.name}
-                {a.kind === 'again' && <AgainBadge size="md" sound={fresh} delay={fresh ? 2100 + i * 160 : 0} />}
-              </span>
-              <span className="mara-rest-meta">{a.kind === 'again' ? <GiftNote /> : records.get(a.id)}</span>
-            </li>
-          ))}
-        </ol>
+      {(rest.length > 0 || finishers.length > 0) && (
+        <div className="mara-side">
+          {rest.length > 0 && (
+            <ol className="mara-rest">
+              {rest.map((a, i) => (
+                <li key={a.id} className={a.kind === 'again' ? 'is-again' : ''} style={{ '--d': `${1900 + i * 160}ms` } as Vars}>
+                  <span className="mara-rest-rank">{a.rank}위</span>
+                  <span className="mara-rest-name">
+                    {a.name}
+                    {a.kind === 'again' && <AgainBadge size="md" sound={fresh} delay={fresh ? 2100 + i * 160 : 0} />}
+                  </span>
+                  <span className="mara-rest-meta">{a.kind === 'again' ? <GiftNote /> : records.get(a.id)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {finishers.length > 0 && (
+            <section className="mara-finishers" style={{ '--d': `${2000 + rest.length * 160}ms` } as Vars}>
+              <p className="mara-finishers-head">결승 기록</p>
+              <ol>
+                {finishers.map((f, i) => (
+                  <li key={f.id} style={{ '--d': `${2150 + rest.length * 160 + i * 90}ms` } as Vars}>
+                    <span className="mara-fin-rank">{f.place}위</span>
+                    <span className="mara-fin-name">{f.name}</span>
+                    <span className="mara-fin-time">{f.time}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </div>
       )}
       {awards.length === 0 && <p className="mara-podium-empty">수상 후보가 없어요</p>}
       {burst && <Celebrate sound={fresh} originX={38.5} originY={36} count={56} />}

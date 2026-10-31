@@ -32,7 +32,14 @@ test('마라톤: 약 1분 경기, 타임라인으로 계산한 순위와 저장�
     const full: MarathonRace = { ...race, startAt: 0 };
     assert.ok(race.durationMs >= 50_000 && race.durationMs <= 68_000, `경기 길이 ${race.durationMs}`);
     const finished = race.runners.filter((r) => r.finishT !== null);
-    assert.ok(finished.length >= 6);
+    // 10명이 들어오는 순간 경기가 멈추므로 결승 기록은 딱 10명(같은 1/1000초 동시 도착만 예외)
+    assert.ok(finished.length >= MARATHON.finishers && finished.length <= MARATHON.finishers + 1, `결승 ${finished.length}명`);
+    // 결승선을 넘지 못한 선수는 경기가 멈춘 뒤 움직이지 않고, 결승선 앞에 있다
+    const stop = Math.max(...finished.map((r) => r.finishT!));
+    for (const r of race.runners.filter((x) => x.finishT === null)) {
+      assert.equal(positionAt(r.seg, stop + 1), positionAt(r.seg, race.durationMs));
+      assert.ok(positionAt(r.seg, race.durationMs) < TRACK);
+    }
     // 재생 끝 시점의 순위 = 저장한 최종 순위
     assert.deepEqual(standingsAt(full, race.durationMs), finishOrder(race));
     // 결승 시각에는 정확히 결승선, 그 전에는 결승선 앞
@@ -177,13 +184,13 @@ test('소수의 문: 생존 후보가 정확히 6명이면 그대로 확정, 생
 test('소수의 문: 생존 후보가 부족하면 직전 문항 탈락 후보끼리 카드(기당첨자 제외)', () => {
   const plan = planFinal(doorRound(['a', 'b'], [{ eliminated: ['x1', 'x2'] }, { eliminated: ['c', 'd', 'p1', 'e', 'f', 'g'] }]), 6, (id) => id === 'p1');
   assert.deepEqual(plan.final.direct, ['a', 'b']);
-  assert.deepEqual(plan.cards, { reason: 'short', pool: ['c', 'd', 'e', 'f', 'g'], need: 4 });
+  assert.deepEqual(plan.cards, { reason: 'short', pool: ['c', 'd', 'e', 'f', 'g'], fromQ: 1, need: 4 }); // 직전 문항(2번째) 탈락자
 });
 
 test('소수의 문: 직전 문항 탈락 후보가 모자라면 모두 당첨하고 그 앞 문항으로 거슬러 올라간다', () => {
   const plan = planFinal(doorRound(['a'], [{ eliminated: ['x1', 'x2', 'x3', 'x4'] }, { eliminated: ['b', 'c'] }]), 6, none);
   assert.deepEqual(plan.final.direct, ['a', 'b', 'c']);
-  assert.deepEqual(plan.cards, { reason: 'short', pool: ['x1', 'x2', 'x3', 'x4'], need: 3 });
+  assert.deepEqual(plan.cards, { reason: 'short', pool: ['x1', 'x2', 'x3', 'x4'], fromQ: 0, need: 3 }); // 그 앞 문항(1번째) 탈락자
   const exact = planFinal(doorRound(['a'], [{ eliminated: ['x1', 'x2', 'x3'] }, { eliminated: ['b', 'c'] }]), 6, none);
   assert.deepEqual(exact.final.direct, ['a', 'b', 'c', 'x1', 'x2', 'x3']);
   assert.equal(exact.cards, null);
@@ -191,7 +198,7 @@ test('소수의 문: 직전 문항 탈락 후보가 모자라면 모두 당첨�
 
 test('소수의 문: 문항을 다 써도 후보가 6명 넘으면 생존 후보끼리 카드', () => {
   const plan = planFinal(doorRound(['p1', ...ids(9)], []), 6, (id) => id === 'p1');
-  assert.deepEqual(plan.cards, { reason: 'over', pool: ids(9), need: 6 });
+  assert.deepEqual(plan.cards, { reason: 'over', pool: ids(9), fromQ: null, need: 6 });
   assert.deepEqual(plan.final.again, ['p1']);
 });
 

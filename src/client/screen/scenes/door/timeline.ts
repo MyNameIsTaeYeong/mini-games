@@ -102,6 +102,13 @@ export const SHUFFLE = {
   dealFlight: 430,
 };
 
+/** 처음 섞을 때 앞면(이름)이던 카드를 한 장씩 뒤집는 진행(0 → 1). 0.5에서 앞면이 뒷면으로 바뀝니다 */
+export const FLIP_ONE_MS = 420;
+export function flipAt(elapsed: number, pos: number, n: number): number {
+  const stagger = n > 1 ? Math.max(0, Math.min(110, (CARDS.flipMs - FLIP_ONE_MS - 220) / (n - 1))) : 0;
+  return clamp01((elapsed - pos * stagger) / FLIP_ONE_MS);
+}
+
 export interface CardPose {
   x: number; // 자리에서 벗어난 거리(px)
   y: number;

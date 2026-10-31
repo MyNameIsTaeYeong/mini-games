@@ -176,7 +176,9 @@ export default function PlaneScene({ view, round }: SceneProps<ScreenPlane>) {
 
   const register = useCallback((id: string, el: HTMLElement | null) => wall.register(id, el), [wall]);
 
-  const arrived = drawing ? allIds.length : new Set([...wallIds, ...state.heroes.map((h) => h.id)]).size;
+  // 화면에 나온(벽 · 크게 펼쳐진) 메시지. 나머지는 한 장씩 날아오기를 기다리는 중
+  const shown = drawing ? allIds.length : new Set([...wallIds, ...state.heroes.map((h) => h.id)]).size;
+  const flying = Math.max(0, allIds.length - shown);
   const spot = stage !== 'draw' ? round.spotlight : null;
   const spotIndex = spot ? (order.get(spot.id) ?? 0) + 1 : 0;
   const showReveal = drawing && draw != null && (stage === 'done' || now >= draw.revealAt - 50);
@@ -187,7 +189,7 @@ export default function PlaneScene({ view, round }: SceneProps<ScreenPlane>) {
     <div className={`plane-scene is-${stage}`}>
       <div className="plane-bg" aria-hidden />
       {stage === 'setup' ? <SetupPanel prize={view.prize} /> : null}
-      {stage === 'open' ? <OpenHeader count={arrived} prizeName={prizeName} /> : null}
+      {stage === 'open' ? <OpenHeader count={allIds.length} flying={flying} prizeName={prizeName} /> : null}
       {stage === 'closed' ? <ClosedHeader count={round.messages.length} eligible={round.eligible} /> : null}
       {empty ? <EmptyHint /> : null}
 

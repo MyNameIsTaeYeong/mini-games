@@ -2,7 +2,8 @@
 
 export const MARATHON = {
   countdownMs: 3600, // 출발 명령 → 3, 2, 1, 출발!
-  tailMs: 3500, // 마지막 수상자가 들어온 뒤 재생을 더 이어 가는 시간
+  finishers: 10, // 이만큼 결승선을 통과하면 경기 종료(수상 후보가 모자라면 더 이어 감)
+  tailMs: 1500, // 경기가 멈춘 뒤(나머지 선수는 제자리) 결승 통과한 선수들이 달려 나가는 장면을 이어 가는 시간
   resultMs: 2600, // 시상대 등장
   captionMs: 2600, // 자막 하나가 떠 있는 시간
   maxCaptions: 5, // 동시에 떠 있는 자막 수(결승 자막은 하나 더 허용)
@@ -19,6 +20,7 @@ export const DOOR = {
 };
 
 export const CARDS = {
+  flipMs: 1300, // 처음 섞을 때: 이름이 보이던 카드를 한 장씩 뒤집어 엎음(그다음 섞기)
   shuffleMs: 3000,
   forwardMs: 700, // 고른 카드가 앞으로 나오는 시간
   peelSteps: [0.22, 0.45, 0.7, 1], // 위에서부터 벗겨지는 비율(마지막에 이름)
@@ -59,7 +61,7 @@ export const LUPI = {
 };
 
 export const PLANE = {
-  maxLength: 1000,
+  maxLength: 50, // 발표용 화면(도착 카드 · 벽 · 추첨 · 엔딩)에 한눈에 보이는 길이
   foldMs: 1400, // 벽의 카드가 비행기로 접힘
   circleMs: 3600, // 화면 위를 선회
   leaveMs: 3200, // 하나씩 화면 밖으로

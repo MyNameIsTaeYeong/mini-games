@@ -49,7 +49,7 @@ npm run dev
 서버를 켠 상태에서 다른 터미널에서 실행해요.
 
 ```bash
-npm run bots -- 90                                # 가짜 참가자 90명(참가 · 선택 · 기록 · 숫자 · 메시지를 알아서 냄)
+npm run bots -- 90                                # 가짜 참가자 90명(실제 같은 세 글자 이름으로 참가 · 선택 · 기록 · 숫자 · 메시지를 알아서 냄)
 npm run bots -- 90 https://내-주소.onrender.com     # 배포한 서버에
 npm run drive -- state                             # 지금 단계와 누를 수 있는 동작
 npm run drive -- next                              # 다음 동작 누르기

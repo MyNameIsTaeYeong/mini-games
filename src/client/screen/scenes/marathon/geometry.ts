@@ -22,13 +22,15 @@ export const SIDE = { x0: 1512, x1: 1896 };
 /** 왼쪽 위 제목 블록(자막이 가리지 않게) */
 export const HEADER_BOX = { x0: 40, y0: 18, x1: 436, y1: 94 };
 
-export const BOARD = { x: 1512, y: 24, w: 384, head: 66, row: 62 };
+/** 리더보드: 상위 BOARD_ROWS명(수상 순위는 금색 번호와 구분선으로) */
+export const BOARD = { x: 1512, y: 24, w: 384, head: 60, row: 46 };
+export const BOARD_ROWS = 15;
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
-export function boardBottom(slots: number): number {
-  return BOARD.y + BOARD.head + slots * BOARD.row + 14;
+export function boardBottom(rows: number): number {
+  return BOARD.y + BOARD.head + rows * BOARD.row + 14;
 }
 
 /** 자막이 뜰 수 있는 빈 공간 */

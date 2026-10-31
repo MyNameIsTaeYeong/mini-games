@@ -108,6 +108,7 @@ const FLOW_TYPES = new Set<string>([
   'lupi.reveal',
   'lupi.step',
   'lupi.resubmit',
+  'lupi.board',
   'plane.close',
   'plane.draw',
 ] satisfies FlowCommand['type'][]);

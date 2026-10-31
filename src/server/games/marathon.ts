@@ -233,7 +233,8 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
   const watchTop = Math.max(1, Math.min(3, slots || 3));
   const candidatesTotal = runners.filter((r) => r.candidate).length;
   const needCandidates = Math.min(slots, candidatesTotal);
-  const needFinishers = Math.min(Math.max(slots, 3), runners.length);
+  // 결승선을 MARATHON.finishers명이 통과하면 끝(수상 인원이 더 많으면 그만큼, 상품 후보가 모자라면 더 이어 감)
+  const needFinishers = Math.min(Math.max(slots, MARATHON.finishers), runners.length);
 
   let prevTop: Id[] = [];
   let lastOvertakeAt = -Infinity;
@@ -241,8 +242,9 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
   let finishedCount = 0;
   let candidatesFinished = 0;
   let endT = MAX_MS;
+  let stopAt: number | null = null; // 결승 인원이 다 차서 경기가 멈춘 시각
 
-  for (let t = 0; t < endT; t += STEP) {
+  for (let t = 0; t < endT && stopAt === null; t += STEP) {
     // 1) 이벤트가 끝난 선수 · 페이스 바뀌는 선수 · 출발하는 선수
     for (const r of runners) {
       if (r.finishT !== null) continue;
@@ -299,6 +301,7 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
     }
     if (crossing) crossing.sort((a, b) => a.at - b.at);
     for (const { r, at } of crossing ?? []) {
+      if (stopAt !== null && at > stopAt) break; // 경기가 끝난 뒤에 들어오는 선수는 결승 기록 없음
       r.finishT = Math.round(at * 1000) / 1000;
       finishedCount++;
       if (r.candidate) candidatesFinished++;
@@ -320,15 +323,22 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
         );
         if (ok) mark([r], c, at + MARATHON.captionMs);
       }
-      if (endT === MAX_MS && candidatesFinished >= needCandidates && finishedCount >= needFinishers) {
-        endT = Math.min(MAX_MS, Math.ceil(r.finishT) + MARATHON.tailMs);
+      if (stopAt === null && candidatesFinished >= needCandidates && finishedCount >= needFinishers) {
+        stopAt = Math.ceil(r.finishT);
+        endT = Math.min(MAX_MS, stopAt + MARATHON.tailMs);
       }
     }
-    if (endT === MAX_MS && finishedCount === runners.length) endT = t + STEP + 1_500;
+    if (stopAt === null && finishedCount === runners.length) endT = t + STEP + 1_500;
   }
 
-  // 재생이 끝나기 전에 들어오지 못한 선수는 결승 기록이 없고, 그때 위치로 순위를 매깁니다.
-  for (const r of runners) if (r.finishT !== null && r.finishT > endT) r.finishT = null;
+  // 경기 종료: 결승선을 넘지 못한 선수는 그 자리에 멈추고(뒤따르던 무리가 결승선을 넘어 기록이 생기지 않게),
+  // 결승 기록이 있는 선수만 남은 시간 동안 결승선을 지나 달려 나갑니다. 순위는 멈춘 위치로 매깁니다.
+  const stop = stopAt ?? endT;
+  for (const r of runners) {
+    if (r.finishT !== null && r.finishT > stop) r.finishT = null;
+    if (r.finishT === null) setVelocity(r, stop, 0);
+  }
+  for (const e of events) if (e.t + e.dur > stop) e.dur = Math.max(0, stop - e.t);
   const final = [...runners].sort((a, b) => {
     if ((a.finishT === null) !== (b.finishT === null)) return a.finishT === null ? 1 : -1;
     if (a.finishT !== null && b.finishT !== null) return a.finishT - b.finishT || a.tiebreak - b.tiebreak;
@@ -341,8 +351,8 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
     seed,
     durationMs: endT,
     runners: out,
-    events,
-    captions: captions.filter((c) => c.t < endT).sort((a, b) => a.t - b.t),
+    events: events.filter((e) => e.dur > 0),
+    captions: captions.filter((c) => c.t <= stop).sort((a, b) => a.t - b.t),
   };
 }
 

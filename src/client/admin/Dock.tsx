@@ -10,6 +10,7 @@ export function Dock() {
   return (
     <aside className="ad-dock" aria-label="진행 조작">
       <NextAction />
+      <CardPicker />
       <OtherActions />
       <PrizeProgress />
       <BackupNote />
@@ -52,6 +53,41 @@ function NextAction() {
         )}
       </button>
       {reason && primary && <p className={`ad-next-reason${!settled ? ' is-busy' : ''}`}>{reason}</p>}
+    </section>
+  );
+}
+
+/** 카드 뒤집기: 섞은 뒤 남은 카드 번호(누군가 고른 번호를 눌러 뒤집음). 다음 동작 바로 아래에 둡니다 */
+function CardPicker() {
+  const { view, readOnly, online, send, pending } = useAdmin();
+  const settled = useAfter(view.busyUntil);
+  const r = view.round;
+  if (!r || r.game !== 'door' || r.stage !== 'cards' || !r.cards?.assignment) return null;
+  const c = r.cards;
+  const left = c.need - c.picks.length;
+  if (left <= 0) return null;
+  const picked = new Set(c.picks.map((p) => p.position));
+  const blocked = readOnly || !online || !settled || pending('flow');
+  return (
+    <section className="ad-dock-sec ad-picker">
+      <div className="ad-kicker">
+        카드 고르기
+        <span className="ad-kicker-meta">{left}장 남음</span>
+      </div>
+      <div className="ad-picker-grid">
+        {c.pool.map((_, position) =>
+          picked.has(position) ? (
+            <span key={position} className="ad-picker-no is-taken">
+              {position + 1}
+            </span>
+          ) : (
+            <button key={position} type="button" className="ad-picker-no" disabled={blocked} onClick={() => void send({ type: 'cards.pick', position })}>
+              {position + 1}
+            </button>
+          ),
+        )}
+      </div>
+      <p className="ad-picker-note">{!settled ? '연출이 끝나면 고를 수 있어요' : '고른 번호를 누르면 발표용 화면에서 그 카드를 뒤집어요'}</p>
     </section>
   );
 }

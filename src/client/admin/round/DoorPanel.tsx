@@ -247,15 +247,16 @@ function CardsCard({ r, marks }: { r: DoorRound; marks: Marks }) {
   const full = c.picks.length >= c.need;
   const canPick = r.stage === 'cards' && shuffled && settled && !full && !pending('flow') && !readOnly;
   const picked = new Map(c.picks.map((p, i) => [p.position, { ...p, order: i + 1 }]));
+  const fromQ = c.fromQ != null ? c.fromQ + 1 : null;
   const reason =
     c.reason === 'over'
-      ? `생존 후보가 상품보다 많아요 — 생존 후보 ${c.pool.length}명 중 ${c.need}명`
-      : `상품이 남아요 — 직전 문항에서 탈락한 후보 ${c.pool.length}명 중 ${c.need}명`;
+      ? `생존 후보가 상품보다 많아요 — 끝까지 살아남은 후보 ${c.pool.length}명 중 ${c.need}명`
+      : `상품이 남아요 — ${fromQ ? `Q${fromQ}에서` : '직전 문항에서'} 탈락한 후보 ${c.pool.length}명 중 ${c.need}명`;
   let hint = '';
   if (r.stage === 'cards') {
-    if (!shuffled) hint = '먼저 왼쪽 ‘카드 섞기’를 눌러 주세요. 섞는 순간 카드와 후보가 무작위로 연결돼요.';
+    if (!shuffled) hint = '발표용 화면에 후보 이름이 보이게 카드를 펼쳐 두었어요. 왼쪽 ‘카드 뒤집어 섞기’를 누르면 엎어서 섞고, 그 순간 카드와 후보가 무작위로 연결돼요.';
     else if (!settled) hint = '연출 중… 끝나면 다음 카드를 고를 수 있어요.';
-    else if (!full) hint = `카드를 눌러 한 장씩 뒤집어요. ${c.need - c.picks.length}장 남았어요.`;
+    else if (!full) hint = `고른 번호를 눌러 한 장씩 뒤집어요(왼쪽 ‘카드 고르기’ 또는 아래 카드). ${c.need - c.picks.length}장 남았어요. 더 섞고 싶으면 ‘다시 섞기’.`;
     else hint = '필요한 카드를 모두 뒤집었어요. 왼쪽 ‘최종 결과 보기’를 눌러 주세요.';
   }
   return (

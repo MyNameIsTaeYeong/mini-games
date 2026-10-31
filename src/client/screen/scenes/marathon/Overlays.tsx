@@ -43,7 +43,8 @@ interface ShownRow extends BoardRow {
   leaving: boolean;
 }
 
-export function Leaderboard({ engine, slots }: { engine: MarathonEngine; slots: number }) {
+/** 상위 rows명. 수상 순위(1~slots위)는 금색 번호, 그 아래는 구분선 뒤에 이어서 보여 줍니다 */
+export function Leaderboard({ engine, slots, rows: size }: { engine: MarathonEngine; slots: number; rows: number }) {
   const state = useStore(engine.board);
   const [rows, setRows] = useState<ShownRow[]>([]);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -64,7 +65,7 @@ export function Leaderboard({ engine, slots }: { engine: MarathonEngine; slots: 
           continue;
         }
         if (!state) continue;
-        out.push({ ...r, leaving: true, rank: slots + 1 });
+        out.push({ ...r, leaving: true, rank: size + 1 });
         if (!timers.current.has(r.key)) {
           timers.current.set(
             r.key,
@@ -77,7 +78,7 @@ export function Leaderboard({ engine, slots }: { engine: MarathonEngine; slots: 
       }
       return out;
     });
-  }, [state, slots]);
+  }, [state, size]);
 
   useEffect(() => {
     const map = timers.current;
@@ -89,7 +90,7 @@ export function Leaderboard({ engine, slots }: { engine: MarathonEngine; slots: 
 
   const final = state?.final ?? false;
   return (
-    <section className={`mara-board${final ? ' is-final' : ''}`} style={{ left: BOARD.x, top: BOARD.y, width: BOARD.w, height: BOARD.head + slots * BOARD.row + 14 }}>
+    <section className={`mara-board${final ? ' is-final' : ''}`} style={{ left: BOARD.x, top: BOARD.y, width: BOARD.w, height: BOARD.head + size * BOARD.row + 14 }}>
       <header className="mara-board-head" style={{ height: BOARD.head }}>
         {final ? (
           <span className="mara-board-title">최종 순위</span>
@@ -101,15 +102,17 @@ export function Leaderboard({ engine, slots }: { engine: MarathonEngine; slots: 
         )}
         <span className="mara-board-note">{final ? '결승 기록' : '거리'}</span>
       </header>
-      <div className="mara-board-rows">
+      {/* 순위에서 빠지는 줄은 아래로 미끄러지며 판 밖으로 사라집니다(아래 자막 자리를 침범하지 않게 잘라 냄) */}
+      <div className="mara-board-rows" style={{ height: size * BOARD.row }}>
         {rows.length === 0 && <div className="mara-board-wait">출발하면 순위가 나타납니다</div>}
+        {rows.length > slots && size > slots && <i className="mara-board-cut" style={{ top: slots * BOARD.row - 4 }} aria-hidden />}
         {rows.map((row) => (
           <div
             key={row.key}
-            className={`mara-row r${Math.min(row.rank, 4)}${row.done ? ' is-done' : ''}${row.leaving ? ' is-leaving' : ''}${row.color >= 0 ? ' is-hl' : ''}`}
-            style={{ transform: `translateY(${(row.rank - 1) * BOARD.row}px)`, height: BOARD.row - 8, '--hl': row.color >= 0 ? HIGHLIGHT_COLORS[row.color % HIGHLIGHT_COLORS.length] : 'transparent' } as Vars}
+            className={`mara-row r${Math.min(row.rank, 4)}${row.rank <= slots ? ' is-prize' : ''}${row.done ? ' is-done' : ''}${row.leaving ? ' is-leaving' : ''}${row.color >= 0 ? ' is-hl' : ''}`}
+            style={{ transform: `translateY(${(row.rank - 1) * BOARD.row}px)`, height: BOARD.row - 6, '--hl': row.color >= 0 ? HIGHLIGHT_COLORS[row.color % HIGHLIGHT_COLORS.length] : 'transparent' } as Vars}
           >
-            <span className="mara-row-rank">{row.rank <= slots ? row.rank : ''}</span>
+            <span className="mara-row-rank">{row.rank <= size ? row.rank : ''}</span>
             <span className="mara-row-name">
               <span className="mara-row-text">{row.name}</span>
               {row.again && <AgainBadge size="sm" />}

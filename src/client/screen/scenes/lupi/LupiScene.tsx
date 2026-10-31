@@ -17,6 +17,7 @@ import { JoinQr } from '../../components/JoinQr.tsx';
 import { sfx } from '../../sfx.ts';
 import type { SceneProps } from '../types.ts';
 import { Fit, Since, useClock, useCues, useSince, type Cue } from './helpers.tsx';
+import { LupiBoard } from './LupiBoard.tsx';
 import './lupi.css';
 
 /** sfx 'heartbeat' 박동 간격과 같게 */
@@ -52,8 +53,9 @@ export default function LupiScene({ view, round }: SceneProps<ScreenLupi>) {
       body = <Closed round={round} />;
       break;
     default:
-      // reveal · done · nowinner는 같은 화면(단계가 칸 공개와 동시에 바뀌어서 화면이 따로 반응하면 결과가 먼저 드러남)
-      body = <Reveal round={round} prizeName={view.prize?.name ?? '상품'} />;
+      // reveal · done · nowinner는 같은 화면(단계가 칸 공개와 동시에 바뀌어서 화면이 따로 반응하면 결과가 먼저 드러남).
+      // 끝난 뒤 진행자가 전체 숫자를 열면 누가 어떤 숫자를 썼는지 전체 목록
+      body = round.board ? <LupiBoard board={round.board} prizeName={view.prize?.name ?? '상품'} /> : <Reveal round={round} prizeName={view.prize?.name ?? '상품'} />;
   }
   return (
     <div className="lupi" style={TIMING_VARS}>

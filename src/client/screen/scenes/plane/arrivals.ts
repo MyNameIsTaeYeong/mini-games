@@ -1,6 +1,7 @@
-// 메시지 도착 연출의 순서 관리. 한꺼번에 여러 개가 와도 도착 순서대로 짧은 간격(0.4~0.7초)을 두고 한 대씩 날립니다.
+// 메시지 도착 연출의 순서 관리. 한꺼번에 여러 개가 와도 한 번에 한 장씩만 크게 펼쳐 읽을 수 있게 하고,
+// 다음 비행기는 지금 카드가 벽으로 들어가기 시작할 때 맞춰 내려앉습니다(밀려 있으면 머무는 시간을 줄여 따라잡음).
 // 비행기 하나: 화면 밖에서 날아옴(캔버스) → 펼쳐져 크게 보임(DOM 카드) → 벽의 자기 자리로 줄어듦
-import { HERO_SIZES, clamp, hash, pickHeroZone, seeded, type HeroSize } from './layout.ts';
+import { HERO_SIZES, clamp, hash, seeded, type HeroSize } from './layout.ts';
 import type { Sky } from './sky.ts';
 
 export interface Hero {
@@ -36,16 +37,22 @@ const UNFOLD_MS = 560;
 const PAPER_HOLD_MS = 150; // 캔버스 종이를 조금 더 그려서 DOM 카드와 겹치게(깜빡임 방지)
 export const SHRINK_MS = 820; // 크게 보인 카드가 벽 자리로 가는 시간(CSS .plane-hero와 같게)
 export const HERO_LH = 1.42;
-const HOLD_MS: Record<HeroSize, number> = { calm: 2700, medium: 1650, busy: 1000 };
+const HERO_AT: [number, number] = [960, 640]; // 크게 펼쳐지는 자리(벽 가운데)
+const HANDOFF_MS = 80; // 앞 카드가 벽으로 출발한 뒤 다음 카드가 펼쳐지기까지
+
+/** 밀려 있는 메시지 수 → 크게 보여 주는 시간(ms). 많이 밀리면 짧게 보여 주며 따라잡습니다 */
+export function holdFor(backlog: number, fast: boolean): number {
+  const base = backlog === 0 ? 2600 : backlog <= 2 ? 1900 : backlog <= 6 ? 1400 : backlog <= 15 ? 1100 : 850;
+  return Math.round(base * (fast ? 0.8 : 1));
+}
 
 export class Director {
   private queue: Arrival[] = [];
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private pumpTimer: ReturnType<typeof setTimeout> | null = null;
-  private lastLaunch = -Infinity;
+  private freeAt = -Infinity; // 다음 카드가 펼쳐져도 되는 시각(지금 카드가 벽으로 가기 시작하는 때)
   private flying = 0; // 아직 착지하지 않은 비행기 수
-  private shown = new Map<string, { cx: number; cy: number }>(); // 화면에 크게 떠 있는 카드
-  private lastSound = -Infinity;
+  private shown = 0; // 크게 떠 있거나 벽으로 가는 중인 카드 수
   private rand = seeded(hash(String(Date.now())));
   /** 마감 뒤에는 남은 비행기를 조금 더 빨리 내보냄 */
   fast = false;
@@ -57,7 +64,7 @@ export class Director {
   }
 
   get busy(): boolean {
-    return this.queue.length > 0 || this.flying > 0 || this.shown.size > 0;
+    return this.queue.length > 0 || this.flying > 0 || this.shown > 0;
   }
 
   enqueue(list: Arrival[]): void {
@@ -73,7 +80,8 @@ export class Director {
     this.pumpTimer = null;
     this.queue = [];
     this.flying = 0;
-    this.shown.clear();
+    this.shown = 0;
+    this.freeAt = -Infinity;
     this.hooks.sky.clearFlights();
   }
 
@@ -89,48 +97,34 @@ export class Director {
     this.timers.add(t);
   }
 
-  private interval(): number {
-    const q = this.queue.length;
-    const base = q >= 6 ? 400 : q >= 3 ? 520 : 700;
-    return this.fast ? base * 0.8 : base;
-  }
-
+  /** 맨 앞 메시지의 비행을 계획하고, 앞 카드가 벽으로 갈 때 맞춰 착지하도록 출발 시각을 기다림 */
   private pump(): void {
-    if (this.pumpTimer) return;
-    const next = () => {
+    if (this.pumpTimer || !this.queue.length) return;
+    const size: HeroSize = this.queue.length > 3 ? 'medium' : 'calm';
+    const cx = HERO_AT[0] + (this.rand() - 0.5) * (size === 'calm' ? 40 : 90);
+    const cy = HERO_AT[1] + (this.rand() - 0.5) * 40;
+    const path = flightPath(cx, cy, this.rand);
+    const wait = Math.max(0, this.freeAt + HANDOFF_MS - (path.dur + UNFOLD_MS) - performance.now());
+    this.pumpTimer = setTimeout(() => {
       this.pumpTimer = null;
-      if (!this.queue.length) return;
-      const now = performance.now();
-      const wait = this.lastLaunch + this.interval() - now;
-      if (wait > 0) {
-        this.pumpTimer = setTimeout(next, wait);
-        return;
-      }
-      this.lastLaunch = now;
-      this.launch(this.queue.shift()!, now);
-      if (this.queue.length) this.pumpTimer = setTimeout(next, this.interval());
-    };
-    next();
+      const m = this.queue.shift();
+      if (!m) return;
+      this.launch(m, performance.now(), size, cx, cy, path);
+      this.pump();
+    }, wait);
   }
 
-  private launch(m: Arrival, now: number): void {
+  private launch(m: Arrival, now: number, size: HeroSize, cx: number, cy: number, path: ReturnType<typeof flightPath>): void {
     const rand = this.rand;
-    const pressure = this.queue.length + this.flying;
-    const size: HeroSize = pressure === 0 && this.shown.size === 0 ? 'calm' : pressure <= 3 && this.shown.size <= 1 ? 'medium' : 'busy';
     const dim = HERO_SIZES[size];
-    const busyNow = [...this.shown.values()];
-    const [zx, zy] = pickHeroZone(busyNow, rand);
-    const cx = zx + (size === 'calm' ? 0 : (rand() - 0.5) * 70);
-    const cy = zy + (size === 'calm' ? 0 : (rand() - 0.5) * 50);
-    const rot = (rand() - 0.5) * (size === 'calm' ? 3 : 6);
+    const rot = (rand() - 0.5) * (size === 'calm' ? 3 : 4);
     const pad = Math.round(dim.h * 0.085);
     const fs = this.hooks.measure(m.text, dim.w - pad * 2, dim.h - pad * 2, dim.min, dim.max);
     const lines = Math.max(1, Math.floor((dim.h - pad * 2) / (fs * HERO_LH) + 0.02));
     const radius = Math.round(dim.h * 0.04);
     const hero: Hero = { id: m.id, text: m.text, cx, cy, w: dim.w, h: dim.h, rot, fs, pad, lines, radius, leaving: false };
 
-    const path = flightPath(cx, cy, rand);
-    const scaleEnd = size === 'calm' ? 1.9 : size === 'medium' ? 1.6 : 1.4;
+    const scaleEnd = size === 'calm' ? 1.9 : 1.6;
     this.hooks.sky.addFlight({
       id: m.id,
       t0: now,
@@ -144,20 +138,19 @@ export class Director {
       radius,
     });
     this.flying += 1;
-    this.shown.set(m.id, { cx, cy });
-    if (now - this.lastSound > 280) {
-      this.lastSound = now;
-      this.hooks.sound(pressure > 3 ? 0.65 : 0.9);
-    }
+    this.shown += 1;
+    this.hooks.sound(this.queue.length > 3 ? 0.7 : 0.9);
     const landAt = path.dur + UNFOLD_MS;
-    const hold = HOLD_MS[size] * (this.fast ? 0.8 : 1);
+    // 착지한 뒤 기다리는 메시지 수로 머무는 시간을 정합니다.
+    const hold = holdFor(this.queue.length, this.fast);
+    this.freeAt = now + landAt + hold;
     this.later(landAt - 40, () => {
       this.flying = Math.max(0, this.flying - 1);
       this.hooks.land(hero);
     });
     this.later(landAt + hold, () => this.hooks.place(m.id));
     this.later(landAt + hold + SHRINK_MS + 80, () => {
-      this.shown.delete(m.id);
+      this.shown = Math.max(0, this.shown - 1);
       this.hooks.drop(m.id);
     });
   }

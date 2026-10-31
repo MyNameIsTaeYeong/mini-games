@@ -74,6 +74,7 @@ const FLOW_TYPES = new Set<string>([
   'lupi.reveal',
   'lupi.step',
   'lupi.resubmit',
+  'lupi.board',
   'plane.close',
   'plane.draw',
 ] satisfies FlowCommand['type'][]);
@@ -487,8 +488,10 @@ export class Engine {
         this.notBusy(r);
         const cards = r.cards!;
         if (cards.picks.length >= cards.need) reject('필요한 카드를 모두 뒤집었어요.');
+        // 처음에는 후보 이름이 보이게 펼쳐 둔 카드를 먼저 뒤집어 엎고 섞습니다.
+        const first = cards.shuffleCount === 0;
         shuffleCards(cards, now);
-        r.busyUntil = now + CARDS.shuffleMs;
+        r.busyUntil = now + (first ? CARDS.flipMs : 0) + CARDS.shuffleMs;
         return null;
       }
       case 'cards.pick': {
@@ -568,6 +571,17 @@ export class Engine {
         r.subs.push(newSub(r.subs.length + 1, submitted.length ? submitted : null, now, r.timeLimitSec));
         this.setStage(r, 'entry');
         this.log('stage', `숫자 심리전 재제출 ${r.subs.length}회차 (${submitted.length}명)`);
+        return null;
+      }
+
+      case 'lupi.board': {
+        const r = this.need('lupi', 'done');
+        this.notBusy(r);
+        const show = cmd.show === true;
+        if (show === Boolean(r.boardAt)) return null;
+        r.boardAt = show ? now : null;
+        this.data.flowRev += 1;
+        this.log('stage', show ? '숫자 심리전 전체 숫자 공개' : '숫자 심리전 전체 숫자 닫기');
         return null;
       }
 
@@ -888,7 +902,7 @@ export class Engine {
         };
       }
       case 'lupi':
-        return { ...base, game: 'lupi', stage: 'setup', timeLimitSec: this.data.settings.lupiTimeLimitSec, subs: [] };
+        return { ...base, game: 'lupi', stage: 'setup', timeLimitSec: this.data.settings.lupiTimeLimitSec, subs: [], boardAt: null };
       case 'plane':
         return { ...base, game: 'plane', stage: 'setup', messages: [], spotlight: null, draws: [] };
     }

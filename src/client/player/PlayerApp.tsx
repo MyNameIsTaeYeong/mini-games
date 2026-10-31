@@ -9,7 +9,7 @@ import { EnterScreen } from './EnterScreen.tsx';
 import { JoinScreen } from './JoinScreen.tsx';
 import { LobbyScreen } from './LobbyScreen.tsx';
 import { LupiPanel } from './LupiPanel.tsx';
-import { NsecPanel } from './NsecPanel.tsx';
+import { NsecDone, NsecPanel } from './NsecPanel.tsx';
 import { PlanePanel } from './PlanePanel.tsx';
 import { splitDone, StatusScreen } from './ui.tsx';
 import { useWakeLock } from './wakeLock.ts';
@@ -108,6 +108,7 @@ function Screen({ view, send, online, note, onNote }: ScreenProps) {
       return <JoinScreen key={`join-${view.roundNo}`} view={view} send={send} />;
     case 'done': {
       if (note) return <StatusScreen key="note" icon={note.icon} tone={note.icon === 'alert' ? 'warn' : 'muted'} title={note.title} sub="앞 화면을 봐 주세요" />;
+      if (view.nsec) return <NsecDone key="nsec-done" record={view.nsec} />;
       const { title, sub } = splitDone(view.text);
       return <StatusScreen key="done" icon="check" title={title} sub={sub} />;
     }

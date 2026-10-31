@@ -16,6 +16,7 @@ import {
   STAGE_H,
   STAGE_W,
   START_X,
+  BOARD_ROWS,
   boardBottom,
   corralX,
   finishScreenX,
@@ -164,7 +165,7 @@ export class MarathonEngine {
   private capLo = 0;
   private visibleCaps = new Int16Array(16);
   private visibleCount = -1;
-  private top = new Int16Array(6);
+  private top = new Int16Array(BOARD_ROWS);
   private boardKey = '';
   private boardOrderKey = '';
   private boardAt = 0;
@@ -826,7 +827,7 @@ export class MarathonEngine {
   private ensureLayout(): void {
     const d = this.data;
     if (!d) return;
-    const want = `${d.key}|${this.fontVersion}|${this.slots}|${this.ids.length}`;
+    const want = `${d.key}|${this.fontVersion}|${this.ids.length}`;
     if (this.layoutFor === want) return;
     this.layoutFor = want;
     // 자막 글자를 불러온 뒤(최대 1.5초 기다림) 자리를 정합니다.
@@ -837,7 +838,7 @@ export class MarathonEngine {
       this.measureCache.clear();
       // 경기 중에는 참가 인원이 바뀌지 않으므로 줄 간격은 최종 값으로 계산합니다.
       const metrics = laneMetrics(Math.max(1, d.n));
-      this.layout = layoutCaptions({ data: d, metrics, laneNames: names, sideTop: boardBottom(this.slots) + 6, measure: this.measure });
+      this.layout = layoutCaptions({ data: d, metrics, laneNames: names, sideTop: boardBottom(Math.min(BOARD_ROWS, this.ids.length)) + 6, measure: this.measure });
       this.visibleCount = -1;
     });
   }
@@ -935,7 +936,7 @@ export class MarathonEngine {
       return;
     }
     // standingsAt과 같은 순서: 결승 통과자(통과 순) → 나머지(앞선 순), 같으면 최종 순위
-    const K = Math.min(this.slots, d.n);
+    const K = Math.min(BOARD_ROWS, d.n);
     const top = this.top;
     let count = 0;
     const n = Math.min(d.n, this.ids.length);

@@ -1,5 +1,5 @@
 // 정확히 N초: 시작 신호가 휴대폰 화면에 그려진 순간부터 버튼을 누른 순간까지 휴대폰 안에서만 잽니다.
-// 통신 지연은 기록에 들어가지 않고, 잰 값은 서버로만 보냅니다(휴대폰에는 기록을 보여 주지 않음).
+// 통신 지연은 기록에 들어가지 않습니다. 누르고 나면 내가 몇 초에 눌렀는지만 보여 주고, 순위는 앞 화면에서 공개합니다.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { formatTarget } from '../../shared/format.ts';
@@ -172,6 +172,7 @@ export function NsecPanel({ view, send, online, onNote }: Props) {
   if (phase === 'pressed') {
     return (
       <StatusScreen icon="check" title="참여 완료!" sub="앞 화면을 봐 주세요">
+        {run.outcome?.ms != null && <NsecMine ms={run.outcome.ms} targetMs={view.targetMs} />}
         {!run.delivered && <p className="pl-note">{!online ? '연결되면 바로 보낼게요' : run.tries >= 10 && run.error ? run.error : '기록을 보내는 중…'}</p>}
       </StatusScreen>
     );
@@ -236,4 +237,31 @@ export function NsecPanel({ view, send, online, onNote }: Props) {
       <p className="pl-note">{go ? '목표 시간이 됐다고 느낄 때 딱 한 번 누르세요' : '시작 신호가 뜨면 바로 재기 시작해요'}</p>
     </section>
   );
+}
+
+/** 내가 누른 시간(1/1000초). 순위 · 다른 사람 기록은 보여 주지 않습니다 */
+export function NsecMine({ ms, targetMs }: { ms: number; targetMs: number }) {
+  return (
+    <div className="pl-nsec-mine">
+      <span className="pl-nsec-mine-k">내가 누른 시간</span>
+      <strong className="pl-nsec-mine-v">
+        {(ms / 1000).toFixed(3)}
+        <small>초</small>
+      </strong>
+      <span className="pl-nsec-mine-t">목표 {formatTarget(targetMs)}초</span>
+    </div>
+  );
+}
+
+/** 서버가 받은 내 기록으로 그리는 완료 화면(새로고침 · 다른 화면에서 돌아와도 같은 기록) */
+export function NsecDone({ record }: { record: { ms: number | null; status: 'ok' | 'hidden' | 'reload' | 'invalid'; targetMs: number } }) {
+  if (record.status === 'ok' && record.ms !== null) {
+    return (
+      <StatusScreen icon="check" title="참여 완료!" sub="앞 화면을 봐 주세요">
+        <NsecMine ms={record.ms} targetMs={record.targetMs} />
+      </StatusScreen>
+    );
+  }
+  const title = record.status === 'hidden' || record.status === 'reload' ? NSEC_NOTES[record.status].title : '기록을 확인하지 못해 이번 기록은 무효예요';
+  return <StatusScreen icon="alert" tone="warn" title={title} sub="앞 화면을 봐 주세요" />;
 }

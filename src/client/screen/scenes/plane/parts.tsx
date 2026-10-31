@@ -4,7 +4,7 @@ import { GAME_RULES } from '../../../../shared/games.ts';
 import type { ScreenPlane, ScreenPrize } from '../../../../shared/types.ts';
 import { serverNow } from '../../../lib/realtime.ts';
 import { Celebrate } from '../../components/Celebrate.tsx';
-import { JoinQr } from '../../components/JoinQr.tsx';
+import { displayJoinUrl, JoinQr, useJoinInfo } from '../../components/JoinQr.tsx';
 import { sfx } from '../../sfx.ts';
 import type { Hero } from './arrivals.ts';
 import { useFit } from './fit.ts';
@@ -26,7 +26,7 @@ export function useGate(times: readonly (number | null | undefined)[]): number {
 
 // ───────────── 머리글 ─────────────
 
-export function OpenHeader({ count, prizeName }: { count: number; prizeName: string | null }) {
+export function OpenHeader({ count, flying, prizeName }: { count: number; flying: number; prizeName: string | null }) {
   return (
     <>
       <header className="plane-head">
@@ -35,17 +35,33 @@ export function OpenHeader({ count, prizeName }: { count: number; prizeName: str
         <p className="plane-sub">
           보낸 메시지는 바로 이 화면으로 날아옵니다{prizeName ? <> · 추첨으로 한 분께 <b>{prizeName}</b></> : null}
         </p>
+        {flying > 0 ? (
+          <p className="plane-flying">
+            ✈ {flying}개의 메시지가 차례로 날아오는 중
+          </p>
+        ) : null}
       </header>
-      <div className="plane-count">
-        <p className="plane-count-label">도착한 메시지</p>
-        <p className="plane-count-num" key={count}>
-          {count}
-        </p>
-      </div>
-      <div className="plane-qr">
-        <JoinQr size={156} />
+      <div className="plane-side">
+        <div className="plane-count">
+          <p className="plane-count-label">도착한 메시지</p>
+          <p className="plane-count-num" key={count}>
+            {count}
+          </p>
+        </div>
+        <JoinCard />
       </div>
     </>
+  );
+}
+
+/** 오른쪽 위 접속 QR. 주소 글자는 QR 아래 오른쪽 끝에 맞춰 두어, 주소가 길어도 옆 숫자와 겹치지 않습니다 */
+function JoinCard() {
+  const info = useJoinInfo();
+  return (
+    <div className="plane-join">
+      <JoinQr size={150} showUrl={false} />
+      {info ? <p className="plane-join-url">{displayJoinUrl(info.url)}</p> : null}
+    </div>
   );
 }
 
@@ -62,9 +78,11 @@ export function ClosedHeader({ count, eligible }: { count: number; eligible: num
           {count > eligible && eligible > 0 ? <span className="plane-sub-note"> (이미 상품을 받은 분의 메시지는 추첨에서 빠져요)</span> : null}
         </p>
       </header>
-      <div className="plane-count">
-        <p className="plane-count-label">모인 메시지</p>
-        <p className="plane-count-num">{count}</p>
+      <div className="plane-side">
+        <div className="plane-count">
+          <p className="plane-count-label">모인 메시지</p>
+          <p className="plane-count-num">{count}</p>
+        </div>
       </div>
     </>
   );

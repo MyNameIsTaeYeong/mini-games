@@ -15,17 +15,20 @@
 
 .cred-roll {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 160px;
+  width: 1600px; /* 움직이는 층을 글자 폭만큼만(화면 전체 폭보다 덜 그림) */
   top: 0;
   display: grid;
   justify-items: center;
   will-change: transform;
+  backface-visibility: hidden;
+  contain: layout paint;
 }
 
 /* 메시지가 하나도 없을 때: 마지막 인사만 가운데 */
 .cred-roll--still {
   bottom: 0;
+  contain: none;
   align-content: center;
 }
 
@@ -73,16 +76,16 @@
   width: 100%;
 }
 
-/* 메시지 사이 작은 금색 마름모 */
+/* 메시지 사이 작은 금색 마름모(간격을 줄여 많아도 끝까지 볼 수 있게) */
 .cred-msg + .cred-msg {
-  margin-top: 150px;
+  margin-top: 84px;
 }
 
 .cred-msg + .cred-msg::before {
   content: '';
   position: absolute;
   left: 50%;
-  top: -80px;
+  top: -47px;
   width: 9px;
   height: 9px;
   margin-left: -4.5px;
@@ -95,9 +98,9 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 6;
   overflow: hidden;
-  font-size: 46px;
+  font-size: 44px;
   font-weight: 500;
-  line-height: 1.58;
+  line-height: 1.54;
   letter-spacing: -0.015em;
   color: var(--ink);
   text-align: center;

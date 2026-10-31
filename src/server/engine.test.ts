@@ -205,12 +205,19 @@ test('소수의 문: 동률은 탈락 없음, 생존 후보가 6명 이하가 �
   assert.equal(r.cards!.pool.length, 11);
   assert.ok(r.cards!.pool.every((id) => !prevIds.has(id))); // 카드 후보는 상품 후보만
   assert.equal(s.engine.data.gifts.filter((g) => !g.voided).length, 2); // 살아남은 기당첨자 2명
+  // 섞기 전: 발표용 화면에 후보 이름(앞면)과 어느 문항에서 탈락한 사람들인지 보여 줌
+  const preview = (screenView(s.engine).round as { cards: { candidates: string[]; source: { no: number; text: string } | null } }).cards;
+  assert.equal(preview.candidates.length, 11);
+  assert.equal(preview.source?.no, r.asked.length);
+  assert.equal(preview.source?.text, r.asked.at(-1)!.text);
   // 섞기 전에는 고를 수 없음
   assert.equal(s.run({ type: 'cards.pick', position: 0 }).ok, false);
   s.cmd({ type: 'cards.shuffle' });
-  // 섞는 연출 중에는 고를 수 없음(연타 방지)
+  // 뒤집어 엎고 섞는 연출 중에는 고를 수 없음(연타 방지)
   assert.equal(s.run({ type: 'cards.pick', position: 0 }).ok, false);
   s.advance(CARDS.shuffleMs);
+  assert.equal(s.run({ type: 'cards.pick', position: 0 }).ok, false); // 처음 섞을 때는 뒤집는 시간만큼 더 걸림
+  s.advance(CARDS.flipMs);
   for (const position of [4, 7, 1]) {
     s.cmd({ type: 'cards.pick', position });
     // 이름은 공개 시각 전에는 발표용 화면에 없다
@@ -295,6 +302,28 @@ test('정확히 N초: 서버가 지켜본 시간보다 긴 기록 · 화면 전�
   assert.equal(s.round<NsecRound>().ranking!.length, 0);
 });
 
+test('정확히 N초: 누른 뒤 휴대폰에는 내 기록만(순위 · 다른 사람 기록 없음), 공개 중에도 그대로', () => {
+  const s = setup();
+  const [a, b, c] = seedPlayers(s, 3);
+  s.cmd({ type: 'round.create', prizeId: 'p3' });
+  s.cmd({ type: 'entry.open' });
+  const no = s.round<NsecRound>().no;
+  for (const tk of [a, b, c]) s.act(tk, { type: 'join', roundNo: no });
+  s.cmd({ type: 'entry.close' });
+  s.cmd({ type: 'nsec.start' });
+  s.advance(NSEC.countdownMs + 7200);
+  assert.ok(s.act(a, { type: 'nsec', roundNo: no, ms: 7123, status: 'ok' }).ok);
+  const target = s.round<NsecRound>().targetMs;
+  assert.deepEqual(playerView(s.engine, a), { kind: 'done', me: { id: s.idOf(a), name: '참가자1' }, text: '참여 완료! 앞 화면을 봐 주세요', nsec: { ms: 7123, status: 'ok', targetMs: target } });
+  assert.equal(playerView(s.engine, b).kind, 'nsec'); // 아직 안 누른 사람은 측정 화면
+  assert.ok(s.act(b, { type: 'nsec', roundNo: no, ms: null, status: 'hidden' }).ok);
+  assert.deepEqual((playerView(s.engine, b) as { nsec?: unknown }).nsec, { ms: null, status: 'hidden', targetMs: target });
+  s.advance(target + NSEC.extraMs + NSEC.graceMs);
+  s.cmd({ type: 'nsec.reveal' });
+  assert.equal((playerView(s.engine, a) as { nsec?: { ms: number } }).nsec?.ms, 7123); // 공개 중에도 내 기록
+  assert.equal(playerView(s.engine, c).kind, 'lobby'); // 누르지 않은 사람
+});
+
 // ───────── 숫자 심리전
 
 test('숫자 심리전: 큰 숫자 · 앞의 0, 제출 후 변경 불가, 기당첨자 유일값은 또?·작은 선물 후 다음 유일값, 공개 전 집계 비공개', () => {
@@ -321,6 +350,7 @@ test('숫자 심리전: 큰 숫자 · 앞의 0, 제출 후 변경 불가, 기당
   assert.deepEqual((screenView(s.engine).round as { cells: unknown[] }).cells, []);
   s.cmd({ type: 'lupi.close' });
   assert.deepEqual((screenView(s.engine).round as { cells: unknown[] }).cells, []);
+  assert.equal(s.run({ type: 'lupi.board', show: true }).ok, false); // 전체 숫자 공개는 끝난 뒤에만
   s.cmd({ type: 'lupi.reveal' }); // 자동 공개
   // 칸: 1(1명, 기당첨자) → 2(2명) → 3~…889(묶음) → …890(1명, 우승)
   const current = () => {
@@ -347,6 +377,32 @@ test('숫자 심리전: 큰 숫자 · 앞의 0, 제출 후 변경 불가, 기당
   assert.equal((screenView(s.engine).round as { winner: unknown }).winner, null);
   s.advance(LUPI.introMs + LUPI.riseMs + LUPI.heartMs);
   assert.equal((screenView(s.engine).round as { winner: { value: string } }).winner.value, '123456789012345678901234567890');
+  // 끝난 뒤 전체 숫자 공개: 진행자가 열기 전에는 없고, 열면 숫자마다 쓴 사람(작은 숫자부터, 제출 순)
+  type Board = { total: number; winValue: string | null; rows: { value: string; count: number; names: string[]; win: boolean; again: boolean }[] };
+  const boardOf = () => (screenView(s.engine).round as { board: Board | null }).board;
+  assert.equal(boardOf(), null);
+  s.advance(10_000); // 당첨 연출이 끝난 뒤
+  assert.equal(adminView(s.engine, 'admin').actions.find((a) => a.primary)?.cmd.type, 'lupi.board');
+  s.cmd({ type: 'lupi.board', show: true });
+  const board = boardOf()!;
+  assert.equal(board.total, 5);
+  assert.equal(board.winValue, '123456789012345678901234567890');
+  assert.deepEqual(
+    board.rows.map((x) => [x.value, x.count, x.win, x.again]),
+    [
+      ['1', 1, false, true], // 기당첨자가 혼자 쓴 1(또?)
+      ['2', 2, false, false],
+      ['123456789012345678901234567890', 1, true, false],
+      ['123456789012345678901234567891', 1, false, false], // 혼자 썼지만 더 작은 유일값에 진 “아까운 숫자”
+    ],
+  );
+  assert.deepEqual(board.rows[1].names, [0, 1].map((i) => s.engine.nameOf(s.idOf(fresh[i]))));
+  // 연 뒤에는 다음 상품이 다음 동작, 닫기도 가능
+  const after = adminView(s.engine, 'admin').actions;
+  assert.notEqual(after.find((a) => a.primary)?.cmd.type, 'lupi.board');
+  assert.ok(after.some((a) => a.cmd.type === 'lupi.board' && !a.primary));
+  s.cmd({ type: 'lupi.board', show: false });
+  assert.equal(boardOf(), null);
 });
 
 test('숫자 심리전: 유일한 숫자가 없으면 같은 참가자에게 재제출, 이전 회차 기록은 보관', () => {
