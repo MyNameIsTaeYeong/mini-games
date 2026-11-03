@@ -178,7 +178,8 @@ function changeSig(v: AdminView): string {
     if (r.game === 'lupi') round += `:${r.subs.length}:${Object.keys(r.subs[r.subs.length - 1]?.entries ?? {}).length}`;
     if (r.game === 'plane') round += `:${r.messages.length}:${r.draws.length}`;
   }
-  return `${v.epoch}|${v.flowRev}|${v.stats.participants}|${v.log[0]?.seq ?? 0}|${round}`;
+  // 상품 · 문항 · 설정이 바뀌어도(순서만 바꿔도) 다시 백업합니다.
+  return `${v.epoch}|${v.flowRev}|${v.stats.participants}|${v.log[0]?.seq ?? 0}|${round}|${setupOfView(v)}`;
 }
 
 // ───────────── 자동 백업 훅 ─────────────
