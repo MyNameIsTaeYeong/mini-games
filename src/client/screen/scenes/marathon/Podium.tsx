@@ -19,7 +19,7 @@ const BLOCKS = [
 ];
 const NAME_DELAY: Record<number, number> = { 3: 900, 2: 1200, 1: 1650 };
 
-export function Podium({ round, prizeName, imageUrl }: { round: ScreenMarathon; prizeName: string | null; imageUrl: string | null }) {
+export function Podium({ round, prizeName, imageUrl, series = '' }: { round: ScreenMarathon; prizeName: string | null; imageUrl: string | null; series?: string }) {
   const awards = round.awards ?? [];
   // 새로고침으로 다시 열었을 때는 연출 없이 바로 보여 줍니다.
   const [fresh] = useState(() => serverNow() - round.stageAt < MARATHON.resultMs + 1500);
@@ -55,7 +55,7 @@ export function Podium({ round, prizeName, imageUrl }: { round: ScreenMarathon; 
   return (
     <div className={`mara-podium${fresh ? '' : ' is-instant'}`}>
       <header className="mara-podium-head">
-        <p className="mara-podium-kicker">매스 마라톤 · 결승 순위</p>
+        <p className="mara-podium-kicker">매스 마라톤{series ? ` ${series}` : ''} · 결승 순위</p>
         <div className="mara-podium-prize">
           {imageUrl && <img src={imageUrl} alt="" />}
           <h2>{prizeName ?? '수상자'}</h2>

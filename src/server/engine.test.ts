@@ -70,7 +70,7 @@ test('입장: 같은 이름도 들어오고 관리자 화면에 중복 표시, �
 
 // ───────── 마라톤 + 당첨 기록 + 수량
 
-test('마라톤: 참가 마감 후 참가 불가, 1~6위 당첨, 수량 차감, 휴대폰에는 결과 없음', () => {
+test('마라톤: 참가 마감 후 참가 불가, 1~3위 당첨(1차 3개), 수량 차감, 휴대폰에는 결과 없음', () => {
   const s = setup();
   const tokens = seedPlayers(s, 20);
   s.cmd({ type: 'show.prize', prizeId: 'p1' });
@@ -98,13 +98,60 @@ test('마라톤: 참가 마감 후 참가 불가, 1~6위 당첨, 수량 차감, 
   assert.equal(s.round<MarathonRound>().stage, 'finished');
   s.cmd({ type: 'marathon.result' });
   const wins = s.engine.data.wins.filter((w) => !w.voided);
-  assert.equal(wins.length, 6);
+  assert.equal(wins.length, 3);
   assert.equal(s.engine.remaining('p1'), 0);
-  // 당첨자는 1~6위
+  // 당첨자는 1~3위
   const order = [...race.runners].sort((a, b) => a.place - b.place).map((x) => x.id);
-  assert.deepEqual(wins.map((w) => w.participantId), order.slice(0, 6));
+  assert.deepEqual(wins.map((w) => w.participantId), order.slice(0, 3));
   // 휴대폰 뷰에는 순위 · 당첨 정보가 없음
   for (const tk of tokens) assert.ok(!JSON.stringify(playerView(s.engine, tk)).match(/place|award|win|rank/));
+});
+
+test('마라톤 두 번(3개씩): 2차에는 1차 당첨자도 달리지만 상위권이면 또?·작은 선물, 상품은 다음 후보에게 · 최종 수상자는 한 줄', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 12);
+  const prizes = s.engine.data.prizes;
+  assert.deepEqual(prizes.filter((p) => p.game === 'marathon').map((p) => [p.id, p.quantity]), [['p1', 3], ['p6', 3]]);
+  assert.deepEqual(prizes.map((p) => p.game), ['marathon', 'marathon', 'door', 'nsec', 'lupi', 'plane']);
+  assert.equal(prizes.reduce((n, p) => n + p.quantity, 0), 17);
+  const race = (prizeId: string) => {
+    s.cmd({ type: 'show.prize', prizeId });
+    s.cmd({ type: 'round.create', prizeId });
+    s.cmd({ type: 'entry.open' });
+    for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<MarathonRound>().no });
+    s.cmd({ type: 'entry.close' });
+    s.cmd({ type: 'marathon.start' });
+    s.advance(MARATHON.countdownMs + s.round<MarathonRound>().race!.durationMs + 10);
+    s.cmd({ type: 'marathon.result' });
+    return s.round<MarathonRound>();
+  };
+  // 발표용 화면 상품 소개: 진행 순서 · 1차 / 2차
+  s.cmd({ type: 'show.prize', prizeId: 'p6' });
+  assert.deepEqual(
+    (({ order, series, gameName }) => ({ order, series, gameName }))(screenView(s.engine).prize!),
+    { order: 2, series: '2차', gameName: '매스 마라톤 2차' },
+  );
+  const r1 = race('p1');
+  const first = s.engine.data.wins.filter((w) => !w.voided && w.prizeId === 'p1').map((w) => w.participantId);
+  assert.equal(first.length, 3);
+  assert.equal(r1.awards!.length, 3);
+  // 1차가 끝나면 다음 동작은 2차 마라톤 상품 소개
+  assert.deepEqual(adminView(s.engine, 'admin').actions.find((a) => a.primary)?.cmd, { type: 'show.prize', prizeId: 'p6' });
+  const r2 = race('p6');
+  const second = s.engine.data.wins.filter((w) => !w.voided && w.prizeId === 'p6').map((w) => w.participantId);
+  assert.equal(second.length, 3);
+  assert.ok(second.every((id) => !first.includes(id))); // 한 사람은 전체에서 한 번만
+  // 2차에서 1차 당첨자가 수상 자리에 오면 또?·작은 선물
+  const again = r2.awards!.filter((a) => a.kind === 'again').map((a) => a.participantId);
+  assert.ok(again.every((id) => first.includes(id)));
+  assert.deepEqual(s.engine.data.gifts.filter((g) => !g.voided && g.prizeId === 'p6').map((g) => g.participantId).sort(), [...again].sort());
+  // 최종 수상자 화면: 같은 텀블러는 한 줄에 6명
+  s.cmd({ type: 'show.finale' });
+  const fin = screenView(s.engine).finale!;
+  const tumbler = fin.prizes.filter((p) => p.name === '냉(COLD) 전용 591ML 스탠리텀블러');
+  assert.equal(tumbler.length, 1);
+  assert.equal(tumbler[0].winners.length, 6);
+  assert.equal(fin.prizes.length, 5);
 });
 
 test('발표용 화면을 새로고침해도 같은 경기 · 같은 결과(서버 재시작 포함)', () => {
@@ -135,7 +182,9 @@ test('발표용 화면을 새로고침해도 같은 경기 · 같은 결과(서�
 // ───────── 중복 당첨(또?) · 소수의 문 · 카드
 
 /** 마라톤으로 6명을 기당첨자로 만들고 그 ID를 돌려줍니다 */
+/** 다른 게임 시험용 기당첨자 6명 만들기(1차 마라톤 수량을 6개로 늘려 한 번에) */
 function runMarathon(s: ReturnType<typeof setup>, tokens: string[]) {
+  if (!s.engine.data.rounds.length) s.cmd({ type: 'prize.update', id: 'p1', quantity: 6 });
   s.cmd({ type: 'round.create', prizeId: 'p1', force: true });
   s.cmd({ type: 'entry.open' });
   for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<MarathonRound>().no });
@@ -500,7 +549,7 @@ test('기록 전체 초기화: 확인 문구 필요, 참가자 삭제 · 토큰 
   const d = s.engine.data;
   assert.notEqual(d.epoch, epoch);
   assert.deepEqual([d.participants.length, d.rounds.length, d.wins.length, d.gifts.length], [0, 0, 0, 0]);
-  assert.equal(d.prizes.length, 5);
+  assert.equal(d.prizes.length, 6);
   assert.equal(s.engine.remaining('p1'), 6);
   assert.equal(d.questions.at(-1)!.text, '새 문항');
   assert.equal(d.settings.nsec.targetMs, 7770);
@@ -548,9 +597,9 @@ test('저장에 실패하면 다음 단계로 넘어가지 않고 상태도 그�
   assert.equal(s.round<MarathonRound>().stage, 'finished');
   assert.equal(s.engine.data.wins.length, 0);
   assert.equal(s.engine.data.flowRev, rev);
-  // 다시 누르면 정상 진행
+  // 다시 누르면 정상 진행(1차 마라톤 상품 3개)
   s.cmd({ type: 'marathon.result' });
-  assert.equal(s.engine.data.wins.length, 6);
+  assert.equal(s.engine.data.wins.length, 3);
 });
 
 test('서버 재시작: 진행 중이던 문항의 마감 시각이 지나 있으면 다시 켜질 때 마감 처리', () => {
