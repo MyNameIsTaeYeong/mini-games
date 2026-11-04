@@ -34,15 +34,16 @@ export default function MarathonScene({ view, round }: SceneProps<ScreenMarathon
   const slots = Math.max(1, round.slots || 3);
   const prizeName = view.prize?.name ?? null;
   const racing = stage === 'racing' || stage === 'finished';
+  const series = view.prize?.series ?? '';
 
   return (
     <div className={`mara mara--${stage}`}>
       <canvas ref={bgRef} className="mara-canvas" />
       <canvas ref={fgRef} className="mara-canvas" />
 
-      {stage === 'setup' && <SetupCard prizeName={prizeName} imageUrl={view.prize?.imageUrl ?? null} quantity={view.prize?.quantity ?? slots} />}
+      {stage === 'setup' && <SetupCard prizeName={prizeName} imageUrl={view.prize?.imageUrl ?? null} quantity={view.prize?.quantity ?? slots} order={view.prize?.order ?? 1} series={series} />}
 
-      {(stage === 'entry' || stage === 'ready') && <Header prizeName={prizeName} count={count} slots={slots} />}
+      {(stage === 'entry' || stage === 'ready') && <Header prizeName={prizeName} count={count} slots={slots} series={series} />}
       {stage === 'entry' && (
         <>
           <EntryPanel count={count} />
@@ -53,23 +54,25 @@ export default function MarathonScene({ view, round }: SceneProps<ScreenMarathon
 
       {racing && engine && (
         <>
-          <RaceHeader engine={engine} prizeName={prizeName} count={count} slots={slots} />
+          <RaceHeader engine={engine} prizeName={prizeName} count={count} slots={slots} series={series} />
           <Leaderboard engine={engine} slots={slots} rows={Math.min(BOARD_ROWS, count)} />
           <CaptionLayer engine={engine} />
           <Countdown engine={engine} />
         </>
       )}
       {stage === 'finished' && <FinishBanner />}
-      {stage === 'result' && <Podium round={round} prizeName={prizeName} imageUrl={view.prize?.imageUrl ?? null} />}
+      {stage === 'result' && <Podium round={round} prizeName={prizeName} imageUrl={view.prize?.imageUrl ?? null} series={series} />}
     </div>
   );
 }
 
-function SetupCard({ prizeName, imageUrl, quantity }: { prizeName: string | null; imageUrl: string | null; quantity: number }) {
+function SetupCard({ prizeName, imageUrl, quantity, order, series }: { prizeName: string | null; imageUrl: string | null; quantity: number; order: number; series: string }) {
   return (
     <div className="mara-setup">
-      <p className="mara-setup-kicker">GAME 1</p>
-      <h1 className="mara-setup-title">매스 마라톤</h1>
+      <p className="mara-setup-kicker">GAME {order}</p>
+      <h1 className="mara-setup-title">
+        매스 마라톤{series && <span className="mara-series"> {series}</span>}
+      </h1>
       <ol className="mara-setup-rules">
         {GAME_RULES.marathon.map((rule, i) => (
           <li key={i} style={{ animationDelay: `${300 + i * 140}ms` }}>

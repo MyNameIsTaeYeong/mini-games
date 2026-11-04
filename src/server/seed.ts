@@ -15,12 +15,15 @@ export function defaultSettings(): Settings {
   };
 }
 
-const PRIZES: Omit<Prize, 'id'>[] = [
-  { name: '냉(COLD) 전용 591ML 스탠리텀블러', quantity: 6, imageId: null, game: 'marathon' },
-  { name: '냉/온겸용 473ML 스탠리텀블러', quantity: 6, imageId: null, game: 'door' },
-  { name: '부착 무선 마우스', quantity: 3, imageId: null, game: 'nsec' },
-  { name: '버추오머신', quantity: 1, imageId: null, game: 'lupi' },
-  { name: '버추오업 머신', quantity: 1, imageId: null, game: 'plane' },
+// 진행 순서대로. 591ML 텀블러 6개는 3개씩 마라톤 두 번(1차 · 2차)으로 나눠 진행합니다(2026-11-04).
+// 상품 번호는 예전 것(p1~p5)을 그대로 두고 2차 마라톤 상품만 p6입니다.
+const PRIZES: Prize[] = [
+  { id: 'p1', name: '냉(COLD) 전용 591ML 스탠리텀블러', quantity: 3, imageId: null, game: 'marathon' },
+  { id: 'p6', name: '냉(COLD) 전용 591ML 스탠리텀블러', quantity: 3, imageId: null, game: 'marathon' },
+  { id: 'p2', name: '냉/온겸용 473ML 스탠리텀블러', quantity: 6, imageId: null, game: 'door' },
+  { id: 'p3', name: '부착 무선 마우스', quantity: 3, imageId: null, game: 'nsec' },
+  { id: 'p4', name: '버추오머신', quantity: 1, imageId: null, game: 'lupi' },
+  { id: 'p5', name: '버추오업 머신', quantity: 1, imageId: null, game: 'plane' },
 ];
 
 // 행사용 기본 문항(2026-11-03 확정). 무료 서버는 잠들거나 다시 켜지면 저장 파일이 지워져
@@ -44,7 +47,7 @@ const QUESTIONS: Omit<DoorQuestion, 'id'>[] = [
 ];
 
 export function freshData(now: number, keep?: Pick<EventData, 'settings' | 'prizes' | 'questions' | 'seq'>): EventData {
-  const prizes = keep?.prizes ?? PRIZES.map((p, i) => ({ ...p, id: `p${i + 1}` }));
+  const prizes = keep?.prizes ?? PRIZES.map((p) => ({ ...p }));
   const questions = keep?.questions ?? QUESTIONS.map((q, i) => ({ ...q, id: `q${i + 1}` }));
   return {
     schema: 1,
@@ -66,7 +69,7 @@ export function freshData(now: number, keep?: Pick<EventData, 'settings' | 'priz
       gift: 0,
       message: 0,
       log: 0,
-      prize: keep?.seq.prize ?? prizes.length,
+      prize: keep?.seq.prize ?? Math.max(prizes.length, ...prizes.map((p) => Number(p.id.slice(1)) || 0)), // 새 상품 번호가 겹치지 않게
       question: keep?.seq.question ?? questions.length,
     },
   };
