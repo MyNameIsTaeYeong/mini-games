@@ -136,9 +136,9 @@ test('90명이 동시에 입장해 마라톤을 끝까지 진행하고, 휴대�
   await cmd({ type: 'marathon.result' });
   const result = await screenViews.until((v) => (v.round as ScreenMarathon | null)?.stage === 'result');
   const awards = (result.round as ScreenMarathon).awards!;
-  assert.equal(awards.filter((a) => a.kind === 'win').length, 3); // 1차 마라톤 상품 3개
+  assert.equal(awards.filter((a) => a.kind === 'win').length, 6);
   const order = [...race.runners].sort((a, b) => a.place - b.place).map((r) => r.id);
-  assert.deepEqual(awards.map((a) => a.id), order.slice(0, 3));
+  assert.deepEqual(awards.map((a) => a.id), order.slice(0, 6));
 
   // 휴대폰은 다시 대기 화면, 받은 뷰 어디에도 결과 정보가 없다
   await Promise.all(players.map((p) => p.views.until((v) => v.kind === 'lobby')));
@@ -151,5 +151,5 @@ test('90명이 동시에 입장해 마라톤을 끝까지 진행하고, 휴대�
 
   // 당첨 결과 CSV
   const csv = await (await fetch(`${s.url}/api/winners.csv`, { headers: { 'x-admin-key': KEY } })).text();
-  assert.equal(csv.trim().split('\r\n').length, 4); // 머리글 + 당첨 3건
+  assert.equal(csv.trim().split('\r\n').length, 7);
 });

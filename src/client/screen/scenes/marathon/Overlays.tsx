@@ -10,12 +10,10 @@ import { useStore } from './store.ts';
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
-export function Header({ prizeName, count, slots, clock, series = '' }: { prizeName: string | null; count: number; slots: number; clock?: string; series?: string }) {
+export function Header({ prizeName, count, slots, clock }: { prizeName: string | null; count: number; slots: number; clock?: string }) {
   return (
     <header className="mara-header">
-      <h1 className="mara-title">
-        매스 마라톤{series && <span className="mara-series"> {series}</span>}
-      </h1>
+      <h1 className="mara-title">매스 마라톤</h1>
       <p className="mara-sub">
         <span>
           <b>{count}</b>명 출전
@@ -34,9 +32,9 @@ export function Header({ prizeName, count, slots, clock, series = '' }: { prizeN
   );
 }
 
-export function RaceHeader({ engine, prizeName, count, slots, series }: { engine: MarathonEngine; prizeName: string | null; count: number; slots: number; series: string }) {
+export function RaceHeader({ engine, prizeName, count, slots }: { engine: MarathonEngine; prizeName: string | null; count: number; slots: number }) {
   const clock = useStore(engine.clock);
-  return <Header prizeName={prizeName} count={count} slots={slots} clock={clock || undefined} series={series} />;
+  return <Header prizeName={prizeName} count={count} slots={slots} clock={clock || undefined} />;
 }
 
 // ───────────────────────────── 리더보드 ─────────────────────────────

@@ -392,8 +392,6 @@ export interface ScreenAward {
 }
 
 export interface ScreenPrize {
-  order: number; // 진행 순서(1부터)
-  series: string; // 같은 게임을 여러 번 하면 '1차' · '2차', 한 번이면 ''
   id: Id;
   name: string;
   quantity: number;

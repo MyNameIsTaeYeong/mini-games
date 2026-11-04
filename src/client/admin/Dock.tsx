@@ -124,11 +124,6 @@ function PrizeProgress() {
   const total = view.prizes.reduce((n, p) => n + p.quantity, 0);
   const given = view.prizes.reduce((n, p) => n + (p.quantity - p.remaining), 0);
   const current = view.round?.prizeId ?? null;
-  // 같은 게임을 여러 번 하면(예: 마라톤 1차 · 2차) 게임 이름 옆에 차수를 붙입니다
-  const seriesOf = (p: (typeof view.prizes)[number]) => {
-    const same = view.prizes.filter((x) => x.game === p.game);
-    return same.length > 1 ? ` ${same.indexOf(p) + 1}차` : '';
-  };
   const shown = view.show.view === 'prize' ? view.show.prizeId : null;
   return (
     <section className="ad-dock-sec">
@@ -153,7 +148,6 @@ function PrizeProgress() {
             <Meter value={p.quantity ? (p.quantity - p.remaining) / p.quantity : 0} tone={p.remaining === 0 ? 'green' : 'gold'} />
             <div className="ad-pp-game">
               {GAME_NAMES[p.game]}
-              {seriesOf(p)}
               {p.id === shown && <span className="ad-pp-flag">소개 중</span>}
               {p.id === current && p.id !== shown && <span className="ad-pp-flag">게임</span>}
             </div>

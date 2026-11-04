@@ -177,19 +177,14 @@ export function screenView(engine: Engine): ScreenView {
 }
 
 function screenPrize(engine: Engine, prize: Prize): ScreenPrize {
-  const prizes = engine.data.prizes;
-  const sameGame = prizes.filter((p) => p.game === prize.game);
-  const series = sameGame.length > 1 ? `${sameGame.indexOf(prize) + 1}차` : '';
   return {
-    order: prizes.indexOf(prize) + 1,
-    series,
     id: prize.id,
     name: prize.name,
     quantity: prize.quantity,
     remaining: engine.remaining(prize.id),
     imageUrl: imageUrl(prize),
     game: prize.game,
-    gameName: series ? `${GAME_NAMES[prize.game]} ${series}` : GAME_NAMES[prize.game],
+    gameName: GAME_NAMES[prize.game],
   };
 }
 
@@ -442,21 +437,12 @@ function screenPlane(engine: Engine, r: PlaneRound): ScreenRound {
 
 function finale(engine: Engine) {
   const d = engine.data;
-  // 같은 상품을 여러 번에 나눠 진행했으면(이름이 같으면) 한 줄로 모아 보여 줍니다(예: 마라톤 1차 · 2차 텀블러).
-  const groups = new Map<string, { prize: Prize; ids: Set<Id> }>();
-  for (const prize of d.prizes) {
-    const g = groups.get(prize.name);
-    if (g) {
-      g.ids.add(prize.id);
-      if (!g.prize.imageId && prize.imageId) g.prize = { ...g.prize, imageId: prize.imageId };
-    } else groups.set(prize.name, { prize, ids: new Set([prize.id]) });
-  }
   return {
-    prizes: [...groups.values()].map(({ prize, ids }) => ({
+    prizes: d.prizes.map((prize) => ({
       id: prize.id,
       name: prize.name,
       imageUrl: imageUrl(prize),
-      winners: d.wins.filter((w) => !w.voided && ids.has(w.prizeId)).sort((a, b) => a.at - b.at).map((w) => engine.nameOf(w.participantId)),
+      winners: d.wins.filter((w) => !w.voided && w.prizeId === prize.id).sort((a, b) => a.at - b.at).map((w) => engine.nameOf(w.participantId)),
     })),
     gifts: d.gifts.filter((g) => !g.voided).length,
   };

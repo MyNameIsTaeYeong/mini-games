@@ -1112,9 +1112,3 @@
     transform: translateX(0);
   }
 }
-
-/* 같은 게임을 두 번 할 때 제목 옆 1차 · 2차 */
-.mara-series {
-  color: var(--ink-2);
-  font-weight: 700;
-}
