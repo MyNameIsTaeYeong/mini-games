@@ -38,7 +38,7 @@ const FADE_MS = 200;
 export class Sky {
   private ctx: CanvasRenderingContext2D;
   private raf = 0;
-  private k = 1; // 캔버스 픽셀 / 무대 픽셀
+  private k = 0; // 캔버스 픽셀 / 무대 픽셀(0 = 아직 크기를 정하지 않음 → 배율이 딱 1인 화면에서도 처음 한 번은 꼭 맞춤)
   private flights: Flight[] = [];
   private plan: DrawPlan | null = null;
   private firedUpTo = 0;
@@ -71,7 +71,7 @@ export class Sky {
   resize = (): void => {
     const rect = this.canvas.getBoundingClientRect();
     const k = clamp(((rect.width || STAGE_W) / STAGE_W) * (window.devicePixelRatio || 1), 0.5, 1.6);
-    if (Math.abs(k - this.k) < 0.01 && this.canvas.width) return;
+    if (Math.abs(k - this.k) < 0.01) return;
     this.k = k;
     this.canvas.width = Math.round(STAGE_W * k);
     this.canvas.height = Math.round(STAGE_H * k);
