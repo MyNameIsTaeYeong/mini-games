@@ -1,12 +1,21 @@
 // 처음 켰을 때의 기본값: 행사 설정, 초기 상품 목록, 소수의 문 예시 문항
 import type { DoorQuestion, EventData, Prize, Settings } from '../shared/types.ts';
+import { EDITIONS, isEdition, type Edition } from '../shared/editions.ts';
 import { newEpoch } from './random.ts';
 
-export function defaultSettings(): Settings {
+/** 처음 켤 때의 행사 버전. 환경 변수 EVENT_EDITION=party면 파티 경품추첨, 아니면 송년회(원래 버전) */
+export function defaultEdition(): Edition {
+  const v = typeof process !== 'undefined' ? process.env.EVENT_EDITION : undefined;
+  return isEdition(v) ? v : 'yearend';
+}
+
+export function defaultSettings(edition: Edition = defaultEdition()): Settings {
+  const e = EDITIONS[edition];
   return {
-    title: '2026 SSC 겨울파티',
-    subtitle: 'Samsung Salsa Club · 32대 운영진',
-    dateText: '2026. 12. 19. (토)',
+    title: e.title,
+    subtitle: e.subtitle,
+    dateText: e.dateText,
+    edition,
     sound: { volume: 0.8, muted: false },
     doorTimeLimitSec: 15,
     nsec: { targetMs: 5000, practice: true, visibleMs: 2000 },
@@ -14,7 +23,7 @@ export function defaultSettings(): Settings {
     lupiRevealMode: 'auto',
     marathonPlaces: 3,
     nsecWinners: 1,
-    lupiGroup: 1,
+    lupiWinners: 1,
   };
 }
 

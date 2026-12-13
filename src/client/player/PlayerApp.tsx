@@ -47,13 +47,17 @@ export default function PlayerApp() {
   }, [view, note, setNote]);
 
   const me = view && view.kind !== 'enter' ? view.me : null;
+  const brand = view?.brand;
+  useEffect(() => {
+    if (brand) document.title = brand;
+  }, [brand]);
 
   return (
     <div className="pl-app respect-reduced-motion">
       <header className="pl-top">
         <span className="pl-brand">
           <i className="pl-brand-mark" aria-hidden="true" />
-          SSC 경품 추첨
+          {view?.brand ?? '경품 추첨'}
         </span>
         {me && <span className="pl-me">{me.name} 님</span>}
       </header>

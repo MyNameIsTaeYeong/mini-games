@@ -50,10 +50,11 @@ export function Entrants({ r, marks, title = '참가자' }: { r: AdminRound; mar
 }
 
 /** 당첨 자리 결과(위에서부터). again = 기당첨자라 작은 선물 */
-export function Awards({ slots, title = '시상 결과', practice = false }: { slots: AwardSlot[] | null; title?: string; practice?: boolean }) {
+export function Awards({ slots, title = '시상 결과', practice = false, party = false }: { slots: AwardSlot[] | null; title?: string; practice?: boolean; party?: boolean }) {
   if (!slots) return null;
+  const againLabel = party ? '기당첨 제외' : '작은 선물';
   return (
-    <Card title={title} meta={practice ? '연습 라운드 — 당첨 없음' : `당첨 ${slots.filter((s) => s.kind === 'win').length}명 · 작은 선물 ${slots.filter((s) => s.kind === 'again').length}명`}>
+    <Card title={title} meta={practice ? '연습 라운드 — 당첨 없음' : `당첨 ${slots.filter((s) => s.kind === 'win').length}명 · ${againLabel} ${slots.filter((s) => s.kind === 'again').length}명`}>
       {slots.length === 0 ? (
         <p className="ad-empty-line">{practice ? '연습 라운드라 상품과 작은 선물이 없어요.' : '당첨자가 없어요.'}</p>
       ) : (
@@ -62,7 +63,7 @@ export function Awards({ slots, title = '시상 결과', practice = false }: { s
             <li key={`${s.participantId}-${s.kind}`} className={`ad-award ad-award--${s.kind}`}>
               <span className="ad-award-rank">{s.rank ? `${s.rank}위` : '—'}</span>
               <NameTag id={s.participantId} />
-              {s.kind === 'win' ? <Badge tone="win">당첨</Badge> : <Badge tone="gift">또? 작은 선물</Badge>}
+              {s.kind === 'win' ? <Badge tone="win">당첨</Badge> : <Badge tone="gift">{party ? '또? 기당첨 제외' : '또? 작은 선물'}</Badge>}
             </li>
           ))}
         </ol>

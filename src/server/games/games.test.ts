@@ -315,18 +315,20 @@ test('숫자 심리전: 유일값 주인이 기당첨자면 작은 선물, 다�
   assert.equal(cells[winnerCell].owner, 'd');
 });
 
-test('숫자 심리전: 당첨 인원 N명이면 정확히 N명이 쓴 가장 작은 숫자, 모두 기당첨자면 넘어감', () => {
-  const entries = { a: { value: '1' }, b: { value: '2' }, c: { value: '2' }, d: { value: '3' }, e: { value: '3' }, f: { value: '3' }, g: { value: '5' }, h: { value: '5' } };
-  assert.equal(judgeLupi(entries, none, 2).cells[judgeLupi(entries, none, 2).winnerCell].from, '2');
-  assert.equal(judgeLupi(entries, none, 3).cells[judgeLupi(entries, none, 3).winnerCell].from, '3');
-  // 2명이 쓴 2는 둘 다 기당첨자 → 작은 선물, 다음 2명 칸 5로
-  const skip = judgeLupi(entries, (id) => id === 'b' || id === 'c', 2);
-  assert.equal(skip.cells.find((c) => c.from === '2')!.again, true);
-  assert.equal(skip.cells[skip.winnerCell].from, '5');
-  // 한 명만 기당첨자면 그 칸이 그대로 우승 칸
-  const mixed = judgeLupi(entries, (id) => id === 'b', 2);
-  assert.equal(mixed.cells[mixed.winnerCell].from, '2');
-  assert.equal(judgeLupi(entries, none, 4).winnerCell, -1);
+test('숫자 심리전: 당첨 인원 N명이면 혼자 쓴 숫자를 작은 것부터 N개, 기당첨자 칸은 건너뜀, 모자라면 멈출 칸 없음', () => {
+  const entries = { a: { value: '1' }, b: { value: '2' }, c: { value: '2' }, d: { value: '3' }, e: { value: '4' }, f: { value: '6' }, g: { value: '9' } };
+  const three = judgeLupi(entries, none, 3);
+  assert.deepEqual(three.winnerCells.map((i) => three.cells[i].from), ['1', '3', '4']);
+  assert.equal(three.cells[three.winnerCell].from, '4'); // 3번째 당첨 칸에서 공개를 멈춤
+  // a(1)는 기당첨자 → 건너뛰고 다음 유일한 숫자
+  const skip = judgeLupi(entries, (id) => id === 'a', 3);
+  assert.equal(skip.cells[0].again, true);
+  assert.deepEqual(skip.winnerCells.map((i) => skip.cells[i].from), ['3', '4', '6']);
+  // 유일한 숫자가 5개뿐이면 6명은 못 채움: 당첨 칸 5개, 멈출 칸 없음(끝까지 공개 후 랜덤)
+  const short = judgeLupi(entries, none, 6);
+  assert.equal(short.winnerCells.length, 5);
+  assert.equal(short.winnerCell, -1);
+  assert.equal(judgeLupi(entries, none, 1).winnerCells.length, 1);
 });
 
 test('숫자 심리전: 유일한 숫자가 없으면 우승 칸이 없다', () => {

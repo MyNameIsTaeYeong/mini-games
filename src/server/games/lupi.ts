@@ -6,15 +6,15 @@ const SMALL_GAP = 3n; // 이만큼 이하로 비어 있으면 한 칸씩, 더 �
 
 /**
  * 1부터 가장 큰 제출 숫자까지 오름차순 공개 목록을 만듭니다.
- * 우승 칸 = 정확히 group명이 낸 숫자 중 가장 작은 것(group이 1이면 “가장 작은 유일한 숫자”).
- * 그 숫자를 쓴 사람이 모두 기당첨자면 작은 선물(again)이고 다음 후보 숫자로 넘어갑니다.
- * 일부만 기당첨자면 그 칸이 우승 칸이고, 기당첨자는 작은 선물 · 나머지는 당첨입니다.
+ * 당첨 칸 = 1명만 낸 숫자를 작은 것부터 차례로 target개까지.
+ * 그 주인이 기당첨자면 상품 대상에서 빼고(again) 다음 유일한 숫자로 넘어갑니다.
+ * winnerCell = 공개를 멈출 칸(마지막 당첨 칸). 당첨 칸이 target개보다 적으면 -1(끝까지 공개 후 나머지는 랜덤 추첨).
  */
 export function judgeLupi(
   entries: Readonly<Record<Id, { value: string }>>,
   isPrev: (id: Id) => boolean,
-  group = 1,
-): { cells: LupiCell[]; winnerCell: number } {
+  target = 1,
+): { cells: LupiCell[]; winnerCell: number; winnerCells: number[] } {
   const groups = new Map<string, Id[]>();
   for (const [id, { value }] of Object.entries(entries)) {
     const list = groups.get(value);
@@ -35,12 +35,15 @@ export function judgeLupi(
     }
     const ids = groups.get(value)!;
     const owner = ids.length === 1 ? ids[0] : null;
-    const again = ids.length === group && ids.every((id) => isPrev(id));
-    cells.push({ from: value, to: value, count: ids.length, owner, again });
+    cells.push({ from: value, to: value, count: ids.length, owner, again: owner !== null && isPrev(owner) });
     next = incDecimal(value);
   }
-  const winnerCell = cells.findIndex((c) => c.count === group && !c.again);
-  return { cells, winnerCell };
+  const winnerCells: number[] = [];
+  for (let i = 0; i < cells.length && winnerCells.length < target; i++) {
+    if (cells[i].count === 1 && !cells[i].again) winnerCells.push(i);
+  }
+  const winnerCell = winnerCells.length >= target && target > 0 ? winnerCells[winnerCells.length - 1] : -1;
+  return { cells, winnerCell, winnerCells };
 }
 
 function emptyCell(from: string, to: string): LupiCell {

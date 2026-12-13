@@ -767,41 +767,6 @@
   border-color: rgba(255, 90, 95, 0.6);
 }
 
-/* 여러 명이 함께 당첨되는 칸 */
-.lupi-writers.is-match {
-  z-index: 3;
-  top: 528px;
-  gap: 18px;
-}
-
-.lupi-writers.is-match .lupi-writers-title {
-  font-size: 54px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  color: var(--gold);
-  text-shadow: 0 0 30px rgba(232, 198, 111, 0.45);
-}
-
-.lupi-writers.is-again .lupi-writers-title {
-  color: #ffc2da;
-}
-
-.lupi-writers.is-match .lupi-writers-list {
-  max-height: 300px;
-}
-
-.lupi-chip.is-win {
-  border-color: rgba(232, 198, 111, 0.8);
-  background: rgba(232, 198, 111, 0.18);
-  box-shadow: 0 0 24px rgba(232, 198, 111, 0.3);
-}
-
-.lupi-chip.is-again {
-  border-color: rgba(255, 194, 218, 0.6);
-  background: rgba(255, 194, 218, 0.1);
-  color: #ffc2da;
-}
-
 /* 이름 */
 .lupi-name {
   position: absolute;
@@ -1032,6 +997,114 @@
   animation: lupi-pop 700ms cubic-bezier(0.2, 1.4, 0.4, 1) calc(var(--d, 0ms) + 500ms) both;
 }
 
+/* ───────── 랜덤 추첨 · 당첨자 모음(파티 경품추첨 버전) ───────── */
+
+.lupi-draw-note {
+  font-size: 40px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.lupi-draw-k {
+  font-size: 48px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+
+.lupi-draw-spin {
+  min-width: 900px;
+  padding: 18px 48px 24px;
+  border: 3px solid rgba(232, 198, 111, 0.55);
+  border-radius: 28px;
+  text-align: center;
+  font-size: 132px;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+  animation: lupi-draw-flick 120ms ease-out both;
+}
+
+.lupi-draw-picked {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  max-width: 1600px;
+}
+
+.lupi-draw-picked:has(.lupi-draw-name:nth-child(4)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 60px;
+}
+
+.lupi-draw-picked:has(.lupi-draw-name:nth-child(4)) .lupi-name-prize {
+  grid-column: 1 / -1;
+}
+
+.lupi-draw-name {
+  font-weight: 900;
+  color: var(--ink);
+  animation: lupi-pop 700ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.lupi-summary-list {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 14px 64px;
+  max-width: 1700px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lupi-summary-list.is-lg {
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: row;
+}
+
+.lupi-summary-list.is-md {
+  grid-template-rows: repeat(5, auto);
+}
+
+.lupi-summary-list.is-sm {
+  grid-template-rows: repeat(10, auto);
+}
+
+.lupi-summary-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  min-width: 0;
+  animation: lupi-fade-in 500ms ease-out both;
+}
+
+.lupi-summary-list b {
+  min-width: 2.6em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+
+.lupi-summary-list span {
+  overflow: hidden;
+  font-weight: 800;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lupi-summary-list.is-lg li {
+  font-size: 84px;
+}
+
+.lupi-summary-list.is-md li {
+  font-size: 56px;
+}
+
+.lupi-summary-list.is-sm li {
+  font-size: 36px;
+}
+
 /* ───────── 움직임 ───────── */
 
 @keyframes lupi-rise {
@@ -1211,6 +1284,17 @@
     transform: translateY(18px) scale(0.9);
   }
   100% {
+    transform: none;
+  }
+}
+
+@keyframes lupi-draw-flick {
+  from {
+    opacity: 0.35;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
     transform: none;
   }
 }

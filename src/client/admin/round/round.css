@@ -876,3 +876,19 @@
   align-items: center;
   gap: 8px;
 }
+
+/* 숫자 심리전 당첨자 목록(작은 숫자부터, 랜덤 추첨은 뒤에) */
+.ad-lupi-winners {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.ad-lupi-winners li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}

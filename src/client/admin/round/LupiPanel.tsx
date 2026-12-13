@@ -1,5 +1,6 @@
 // 숫자 심리전: 회차 · 남은 시간 · 제출 목록(숫자 원문) · 공개 방식 · 공개 진행
 import type { LupiRound, LupiSub } from '../../../shared/types.ts';
+import { lupiRuleLine } from '../../../shared/games.ts';
 import { formatClock } from '../../../shared/format.ts';
 import { compareDecimal, formatDecimal } from '../../../shared/lupi.ts';
 import { useAdmin } from '../context.ts';
@@ -13,7 +14,8 @@ function subLabel(sub: LupiSub): string {
 export function LupiPanel({ r, marks }: { r: LupiRound; marks: Marks }) {
   const { view, send, pending } = useAdmin();
   const sub = r.subs[r.subs.length - 1];
-  const revealing = r.stage === 'reveal' || r.stage === 'nowinner' || r.stage === 'done';
+  const party = r.edition === 'party';
+  const revealing = r.stage === 'reveal' || r.stage === 'draw' || r.stage === 'nowinner' || r.stage === 'done';
   const submitted = sub ? Object.keys(sub.entries).length : 0;
   const mode = view.settings.lupiRevealMode;
 
@@ -25,9 +27,7 @@ export function LupiPanel({ r, marks }: { r: LupiRound; marks: Marks }) {
           <span className="ad-stat-v">
             {r.stage === 'entry' && sub ? <Countdown to={sub.deadline} done="마감 중…" /> : r.stage === 'setup' ? '준비' : '마감'}
           </span>
-          <span className="ad-stat-sub">
-            제한 시간 {r.timeLimitSec}초 · 조기 마감 가능 · {(r.group ?? 1) > 1 ? `${r.group}명이 같이 쓴 숫자 당첨` : '유일한 숫자 당첨'}
-          </span>
+          <span className="ad-stat-sub">제한 시간 {r.timeLimitSec}초 · 조기 마감 가능{party && ` · ${sub?.target !== undefined && sub.cells ? sub.target : (r.winners ?? 1)}명 당첨`}</span>
         </div>
         <div className="ad-stat">
           <span className="ad-stat-k">제출</span>
@@ -53,13 +53,18 @@ export function LupiPanel({ r, marks }: { r: LupiRound; marks: Marks }) {
         </div>
       </div>
 
-      {r.stage === 'setup' && <p className="ad-hint">제출을 열면 휴대폰에서 양의 정수 하나를 낼 수 있어요. 기당첨자에게는 말로 제출 자제를 안내해 주세요.</p>}
-      {sub?.cells && revealing && <CellsCard sub={sub} marks={marks} stage={r.stage} group={r.group ?? 1} />}
+      {r.stage === 'setup' && !party && <p className="ad-hint">제출을 열면 휴대폰에서 양의 정수 하나를 낼 수 있어요. 기당첨자에게는 말로 제출 자제를 안내해 주세요.</p>}
+      {r.stage === 'setup' && party && (
+        <p className="ad-hint">
+          제출을 열면 휴대폰에서 양의 정수 하나를 낼 수 있어요. {lupiRuleLine(r.winners ?? 1, true)}. 혼자 쓴 숫자가 모자라면 숫자를 낸 사람 중에서 랜덤으로 채워요. 먼저 당첨된 분도 낼 수 있지만 상품에서는 제외돼요. 당첨 인원은 설정 탭에서 바꿔요.
+        </p>
+      )}
+      {sub?.cells && revealing && <CellsCard sub={sub} marks={marks} stage={r.stage} party={party} />}
       {sub && <Submissions sub={sub} marks={marks} title={`제출 목록 · ${subLabel(sub)}`} />}
       {r.subs.slice(0, -1).map((old) => (
         <details key={old.no} className="ad-card ad-oldsub">
           <summary>
-            {subLabel(old)} 기록 — 제출 {Object.keys(old.entries).length}명 · 상품 후보 숫자 없음
+            {subLabel(old)} 기록 — 제출 {Object.keys(old.entries).length}명{!party && ' · 유일한 상품 후보 숫자 없음'}
           </summary>
           <Submissions sub={old} marks={marks} />
         </details>
@@ -117,35 +122,50 @@ function Submissions({ sub, marks, title }: { sub: LupiSub; marks: Marks; title?
   );
 }
 
-/** 이 숫자를 쓴 사람(제출 순) */
-function writersOf(sub: LupiSub, value: string): string[] {
-  return Object.entries(sub.entries)
-    .filter(([, e]) => e.value === value)
-    .sort((a, b) => a[1].at - b[1].at)
-    .map(([id]) => id);
-}
-
-function CellsCard({ sub, marks, stage, group }: { sub: LupiSub; marks: Marks; stage: LupiRound['stage']; group: number }) {
+function CellsCard({ sub, marks, stage, party }: { sub: LupiSub; marks: Marks; stage: LupiRound['stage']; party: boolean }) {
   const { view } = useAdmin();
   const cells = sub.cells ?? [];
-  const win = sub.winnerCell >= 0 ? cells[sub.winnerCell] : null;
+  const winCells = sub.winnerCells ?? (sub.winnerCell >= 0 ? [sub.winnerCell] : []);
+  const target = sub.target ?? 1;
+  const need = Math.max(0, target - winCells.length);
+  const name = (id: string | null) => (id ? (view.names[id] ?? '(알 수 없음)') : '');
   const range = (from: string, to: string) => (from === to ? formatDecimal(from, 14) : `${formatDecimal(from, 10)} ~ ${formatDecimal(to, 10)}`);
   return (
     <Card title="공개 진행" meta={`${sub.shown} / ${cells.length}칸 공개`} className="ad-cells-card">
+      {!party && (
+        <p className="ad-cells-win">
+          {winCells.length > 0 ? (
+            <>
+              우승 칸 <b className="ad-mono">{formatDecimal(cells[winCells[0]].from, 30)}</b> — {name(cells[winCells[0]].owner)}
+              {sub.shown > winCells[0] ? <Badge tone="win">공개됨</Badge> : <Badge tone="muted">{winCells[0] + 1}번째 칸</Badge>}
+            </>
+          ) : (
+            <>상품 후보가 혼자 쓴 숫자가 없어요 → 끝까지 공개한 뒤 같은 참가자에게 재제출을 받아요.</>
+          )}
+          {stage === 'nowinner' && <Badge tone="danger">재제출 필요</Badge>}
+        </p>
+      )}
+      {party && (
       <p className="ad-cells-win">
-        {win ? (
-          <>
-            우승 칸 <b className="ad-mono">{formatDecimal(win.from, 30)}</b> —{' '}
-            {win.owner ? (view.names[win.owner] ?? '(알 수 없음)') : writersOf(sub, win.from).map((id) => view.names[id] ?? '?').join(' · ')}
-            {sub.shown > sub.winnerCell ? <Badge tone="win">공개됨</Badge> : <Badge tone="muted">{sub.winnerCell + 1}번째 칸</Badge>}
-          </>
-        ) : (
-          <>
-            {group > 1 ? `정확히 ${group}명이 같이 쓴 숫자가 없어요` : '상품 후보가 혼자 쓴 숫자가 없어요'} → 끝까지 공개한 뒤 같은 참가자에게 재제출을 받아요.
-          </>
-        )}
-        {stage === 'nowinner' && <Badge tone="danger">재제출 필요</Badge>}
+        {target}명 중 혼자 쓴 숫자로 <b>{winCells.length}</b>명{need > 0 && <> · 나머지 <b>{need}</b>명은 끝까지 공개한 뒤 랜덤 추첨</>}
+        {stage === 'draw' && <Badge tone="danger">랜덤 추첨 대기</Badge>}
+        {stage === 'nowinner' && <Badge tone="danger">제출 없음 · 재제출 필요</Badge>}
       </p>
+      )}
+      {party && (winCells.length > 0 || (sub.drawn && sub.drawn.length > 0)) && (
+        <ol className="ad-lupi-winners">
+          {winCells.map((ci, k) => (
+            <li key={ci}>
+              {k + 1}. <b className="ad-mono">{formatDecimal(cells[ci].from, 30)}</b> — {name(cells[ci].owner)} {sub.shown > ci ? <Badge tone="win">공개됨</Badge> : <Badge tone="muted">{ci + 1}번째 칸</Badge>}
+            </li>
+          ))}
+          {(sub.drawn ?? []).map((id, k) => (
+            <li key={id}>
+              {winCells.length + k + 1}. 랜덤 추첨 — {name(id)}
+            </li>
+          ))}
+        </ol>
+      )}
       <ol className="ad-cells">
         {cells.map((cell, i) => {
           const shown = i < sub.shown;
@@ -153,7 +173,7 @@ function CellsCard({ sub, marks, stage, group }: { sub: LupiSub; marks: Marks; s
             'ad-cell',
             shown ? 'is-shown' : '',
             i === sub.shown - 1 ? 'is-current' : '',
-            i === sub.winnerCell ? 'is-win' : '',
+            winCells.includes(i) ? 'is-win' : '',
             cell.again ? 'is-again' : '',
             cell.count === 0 ? 'is-zero' : cell.count === 1 ? 'is-one' : 'is-many',
           ]
@@ -166,7 +186,7 @@ function CellsCard({ sub, marks, stage, group }: { sub: LupiSub; marks: Marks; s
                 {cell.count === 1 && cell.owner ? (
                   <>
                     {view.names[cell.owner] ?? '?'}
-                    {marks.before.has(cell.owner) && ' · 또?'}
+                    {marks.before.has(cell.owner) && (party ? ' · 또?(제외)' : ' · 또?')}
                   </>
                 ) : (
                   `${cell.count}명`

@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SceneProps } from '../types.ts';
 import type { ScreenMarathon } from '../../../../shared/types.ts';
-import { GAME_RULES } from '../../../../shared/games.ts';
+import { gameRules } from '../../../../shared/games.ts';
+import { useParty } from '../../edition.ts';
 import { MarathonEngine } from './engine.ts';
 import { BOARD_ROWS } from './geometry.ts';
 import { CaptionLayer, Countdown, EntryPanel, FinishBanner, Header, Leaderboard, RaceHeader, ReadyPanel } from './Overlays.tsx';
@@ -67,6 +68,7 @@ export default function MarathonScene({ view, round }: SceneProps<ScreenMarathon
 }
 
 function SetupCard({ prizeName, imageUrl, quantity, order, series }: { prizeName: string | null; imageUrl: string | null; quantity: number; order: number; series: string }) {
+  const party = useParty();
   return (
     <div className="mara-setup">
       <p className="mara-setup-kicker">GAME {order}</p>
@@ -74,7 +76,7 @@ function SetupCard({ prizeName, imageUrl, quantity, order, series }: { prizeName
         매스 마라톤{series && <span className="mara-series"> {series}</span>}
       </h1>
       <ol className="mara-setup-rules">
-        {GAME_RULES.marathon.map((rule, i) => (
+        {gameRules('marathon', party).map((rule, i) => (
           <li key={i} style={{ animationDelay: `${300 + i * 140}ms` }}>
             <span className="mara-setup-no">{i + 1}</span>
             {rule}

@@ -95,7 +95,7 @@ export function LupiPanel({ view, send }: { view: ViewOf<'lupi'>; send: Send }) 
       <div className="pl-lupi-intro">
         {view.sub > 1 && <p className="pl-badge">다시 제출 · {view.sub}회차</p>}
         <h1 className="pl-title pl-title--md">숫자 하나를 내 주세요</h1>
-        <p className="pl-lead">{lupiRuleLine(view.group ?? 1)}</p>
+        <p className="pl-lead">{lupiRuleLine(view.winners ?? 1, view.party ?? false)}</p>
       </div>
       <label className="pl-field">
         <span className="sr-only">제출할 숫자</span>

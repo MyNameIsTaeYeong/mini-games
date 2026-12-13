@@ -30,7 +30,7 @@ import { GAME_KINDS, GAME_NAMES, NSEC_PRESETS, RESET_PHRASE } from '../shared/ga
 import { formatTarget } from '../shared/format.ts';
 import { parseLupi } from '../shared/lupi.ts';
 import { NAME_MAX, normalizeName } from '../shared/names.ts';
-import { CARDS, DOOR, LUPI, MARATHON, NSEC, PLANE, lupiCellTiming, lupiListCell, nsecRowOffset } from '../shared/timing.ts';
+import { CARDS, DOOR, LUPI, MARATHON, NSEC, PLANE, lupiCellTiming, nsecRowOffset } from '../shared/timing.ts';
 import type { Store } from './db.ts';
 import { fillSlots } from './games/awards.ts';
 import { openPositions, shuffleCards } from './games/cards.ts';
@@ -39,8 +39,9 @@ import { lastCell, judgeLupi } from './games/lupi.ts';
 import { finishOrder, simulateRace } from './games/marathon.ts';
 import { rankNsec } from './games/nsec.ts';
 import { drawMessage } from './games/plane.ts';
-import { newSeed, newToken } from './random.ts';
+import { newSeed, newToken, shuffled } from './random.ts';
 import { defaultSettings, freshData } from './seed.ts';
+import { EDITIONS, isEdition } from '../shared/editions.ts';
 
 /** 검사에서 걸린 명령. 상태를 바꾸기 전에만 던집니다 */
 export class Rejection extends Error {}
@@ -576,6 +577,12 @@ export class Engine {
         this.stepLupi(r);
         return null;
       }
+      case 'lupi.draw': {
+        const r = this.need('lupi', 'draw');
+        this.notBusy(r);
+        this.drawLupi(r);
+        return null;
+      }
       case 'lupi.resubmit': {
         const r = this.need('lupi', 'nowinner');
         this.notBusy(r);
@@ -645,7 +652,7 @@ export class Engine {
     return null;
   }
 
-  /** 당첨 · 작은 선물 기록 */
+  /** 당첨 · 작은 선물 기록. 파티 경품추첨 버전의 again(기당첨자)은 기록 없이 제외 */
   private grant(r: Round, slots: { participantId: Id; kind: 'win' | 'again' }[], at = this.now()): void {
     const prize = this.prize(r.prizeId);
     for (const slot of slots) {
@@ -655,6 +662,9 @@ export class Engine {
         const win: Win = { id: `w${this.data.seq.win}`, prizeId: r.prizeId, participantId: slot.participantId, roundId: r.id, at, voided: false };
         this.data.wins.push(win);
         this.log('win', `당첨: ${name} — ${prize?.name ?? '(상품)'} (${GAME_NAMES[r.game]} #${r.no})`);
+      } else if (r.edition === 'party') {
+        // 파티 경품추첨: 중복 당첨 없음. 기당첨자는 상품 대상에서 빼고(작은 선물도 없음) 다음 사람에게 넘깁니다.
+        this.log('gift', `기당첨 제외: ${name} (${GAME_NAMES[r.game]} #${r.no})`);
       } else {
         this.data.seq.gift += 1;
         const gift: Gift = { id: `g${this.data.seq.gift}`, participantId: slot.participantId, prizeId: r.prizeId, roundId: r.id, at, voided: false };
@@ -692,21 +702,29 @@ export class Engine {
     };
     if ('marathonPlaces' in patch) next.marathonPlaces = people(patch.marathonPlaces, '매스 마라톤 수상 순위', 1, MAX_PLACES, '위');
     if ('nsecWinners' in patch) next.nsecWinners = people(patch.nsecWinners, '정확히 N초 수상 인원', 1, MAX_PLACES, '명');
-    if ('lupiGroup' in patch) next.lupiGroup = people(patch.lupiGroup, '숫자 심리전 당첨 인원', 1, MAX_LUPI_GROUP, '명');
+    if ('edition' in patch) {
+      if (!isEdition(patch.edition)) reject('행사 버전은 송년회 또는 파티 경품추첨이에요.');
+      const before = EDITIONS[s.edition];
+      const after = EDITIONS[patch.edition];
+      next.edition = patch.edition;
+      // 제목 · 부제 · 날짜가 이전 버전 기본값 그대로면 새 버전 기본값으로(직접 고친 문구는 그대로)
+      if (!('title' in patch) && s.title === before.title) next.title = after.title;
+      if (!('subtitle' in patch) && s.subtitle === before.subtitle) next.subtitle = after.subtitle;
+      if (!('dateText' in patch) && s.dateText === before.dateText) next.dateText = after.dateText;
+    }
+    if ('lupiWinners' in patch) next.lupiWinners = people(patch.lupiWinners, '숫자 심리전 당첨 인원', 1, MAX_PLACES, '명');
     this.data.settings = next;
     // 아직 시작하지 않은 회차에는 바뀐 제한 시간을 바로 적용합니다.
     const r = this.current();
     if (r?.game === 'door' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready' || r.stage === 'survivors' || r.stage === 'counts' || r.stage === 'closed')) {
       r.timeLimitSec = next.doorTimeLimitSec;
     }
-    if (r?.game === 'lupi' && r.stage === 'setup') {
-      r.timeLimitSec = next.lupiTimeLimitSec;
-      r.group = next.lupiGroup;
-    }
+    if (r?.game === 'lupi' && r.stage === 'setup') r.timeLimitSec = next.lupiTimeLimitSec;
+    if (r?.game === 'lupi' && r.edition === 'party' && (r.stage === 'setup' || r.stage === 'entry')) r.winners = next.lupiWinners;
     // 수상 인원도 아직 결과가 나오지 않은 회차에 바로 적용합니다.
-    if (r?.game === 'marathon' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready')) r.places = next.marathonPlaces;
-    if (r?.game === 'nsec' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready')) r.winners = next.nsecWinners;
-    this.log('settings', '행사 설정 변경');
+    if (r?.game === 'marathon' && r.edition === 'party' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready')) r.places = next.marathonPlaces;
+    if (r?.game === 'nsec' && r.edition === 'party' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready')) r.winners = next.nsecWinners;
+    this.log('settings', next.edition !== s.edition ? `행사 버전 변경: ${EDITIONS[next.edition].label}` : '행사 설정 변경');
     return null;
   }
 
@@ -904,10 +922,13 @@ export class Engine {
       stageAt: now,
       busyUntil: 0,
       entrants: [] as Id[],
+      edition: this.data.settings.edition,
     };
+    // 수상 인원 설정은 파티 경품추첨 버전에서만(송년회 버전은 원래 규칙 그대로)
+    const party = this.data.settings.edition === 'party';
     switch (prize.game) {
       case 'marathon':
-        return { ...base, game: 'marathon', stage: 'setup', race: null, awards: null, places: this.data.settings.marathonPlaces };
+        return { ...base, game: 'marathon', stage: 'setup', race: null, awards: null, ...(party ? { places: this.data.settings.marathonPlaces } : {}) };
       case 'door':
         return { ...base, game: 'door', stage: 'setup', timeLimitSec: this.data.settings.doorTimeLimitSec, survivors: [], asked: [], final: null, cards: null };
       case 'nsec': {
@@ -925,11 +946,11 @@ export class Engine {
           ranking: null,
           revealAt: 0,
           awards: null,
-          winners: this.data.settings.nsecWinners,
+          ...(party ? { winners: this.data.settings.nsecWinners } : {}),
         };
       }
       case 'lupi':
-        return { ...base, game: 'lupi', stage: 'setup', timeLimitSec: this.data.settings.lupiTimeLimitSec, subs: [], boardAt: null, group: this.data.settings.lupiGroup };
+        return { ...base, game: 'lupi', stage: 'setup', timeLimitSec: this.data.settings.lupiTimeLimitSec, subs: [], boardAt: null, ...(party ? { winners: this.data.settings.lupiWinners } : {}) };
       case 'plane':
         return { ...base, game: 'plane', stage: 'setup', messages: [], spotlight: null, draws: [] };
     }
@@ -945,7 +966,6 @@ export class Engine {
         this.setStage(r, 'entry');
         break;
       case 'lupi':
-        if (this.remaining(r.prizeId) < (r.group ?? 1)) reject(`숫자 심리전은 ${r.group ?? 1}명이 함께 당첨되므로 상품이 ${r.group ?? 1}개 이상 남아 있어야 해요.`);
         r.subs = [newSub(1, null, now, r.timeLimitSec)];
         this.setStage(r, 'entry');
         break;
@@ -999,59 +1019,85 @@ export class Engine {
     const sub = r.subs[r.subs.length - 1];
     sub.closedAt = this.now();
     const prev = this.prevSet();
-    const judged = judgeLupi(sub.entries, (id) => prev.has(id), r.group ?? 1);
+    // 뽑을 인원은 마감 때 정합니다(남은 상품 수량까지)
+    sub.target = r.edition === 'party' ? Math.max(0, Math.min(r.winners ?? 1, this.remaining(r.prizeId))) : 1;
+    const judged = judgeLupi(sub.entries, (id) => prev.has(id), sub.target);
     sub.cells = judged.cells;
     sub.winnerCell = judged.winnerCell;
+    sub.winnerCells = judged.winnerCells;
+    sub.drawn = null;
+    sub.drawAt = 0;
     this.setStage(r, 'closed');
     this.log('stage', `숫자 심리전 ${sub.no}회차 마감 (제출 ${Object.keys(sub.entries).length}명)`);
   }
 
-  /** 다음 칸 공개. 기당첨자 칸은 작은 선물, 우승 칸이면 당첨 */
+  /** 다음 칸 공개. 당첨 칸이면 당첨, 기당첨자 칸은 상품 대상에서 빼고 다음 칸으로 */
   private stepLupi(r: LupiRound): void {
     const now = this.now();
     const sub = r.subs[r.subs.length - 1];
     const cells = sub.cells ?? [];
     const end = lastCell(cells, sub.winnerCell);
     if (cells.length === 0 || sub.shown > end) {
-      this.setStage(r, 'nowinner');
+      this.endLupiReveal(r, sub);
       return;
     }
     const index = sub.shown;
     const cell = cells[index];
     sub.shown += 1;
     sub.stepAt = now;
-    const isWinner = index === sub.winnerCell;
-    const group = r.group ?? 1;
-    const timing = lupiCellTiming(cell.count, isWinner, cell.again, group);
-    const listed = lupiListCell(cell.count, group);
-    r.busyUntil = now + (listed ? timing.total : timing.nameIn + 900);
-    if (!listed && cell.count === 1 && cell.owner) {
-      this.grant(r, [{ participantId: cell.owner, kind: isWinner ? 'win' : 'again' }], now + timing.nameIn);
-    } else if (listed && (isWinner || cell.again)) {
-      // 여러 명이 같이 쓴 당첨 칸: 기당첨자는 작은 선물, 나머지는 당첨(남은 상품 수량까지, 제출 순서대로)
-      const prev = this.prevSet();
-      const writers = Object.entries(sub.entries)
-        .filter(([, e]) => e.value === cell.from)
-        .sort((a, b) => a[1].at - b[1].at)
-        .map(([id]) => id);
-      let left = this.remaining(r.prizeId);
-      const slots = writers.map((id) => {
-        if (prev.has(id) || left <= 0) return { participantId: id, kind: 'again' as const };
-        left -= 1;
-        return { participantId: id, kind: 'win' as const };
-      });
-      this.grant(r, slots, now + timing.nameIn + (cell.count - 1) * timing.climbStep);
+    const isWinner = lupiWinCells(sub).includes(index);
+    const timing = lupiCellTiming(cell.count, isWinner, cell.again);
+    r.busyUntil = now + (cell.count === 1 ? timing.nameIn + 900 : timing.total);
+    if (cell.count === 1 && cell.owner) {
+      if (isWinner || cell.again) this.grant(r, [{ participantId: cell.owner, kind: isWinner ? 'win' : 'again' }], now + timing.nameIn);
     }
-    if (isWinner) {
-      this.setStage(r, 'done');
-      r.busyUntil = now + timing.total;
-    } else if (index === end) {
-      // 마지막 칸까지 유일한 숫자(상품 후보)가 없었음 → 재제출
-      this.setStage(r, 'nowinner');
+    if (index === end) {
+      this.endLupiReveal(r, sub);
       r.busyUntil = now + timing.total;
     } else {
       this.data.flowRev += 1;
     }
+  }
+
+  /** 마지막 칸까지 공개함: 다 뽑았으면 끝, 모자라면 랜덤 추첨 대기, 아무도 내지 않았으면 재제출 */
+  private endLupiReveal(r: LupiRound, sub: LupiSub): void {
+    if (!sub.cells || sub.cells.length === 0) {
+      this.setStage(r, 'nowinner');
+      return;
+    }
+    const need = lupiTarget(sub) - lupiWinCells(sub).length;
+    if (need > 0 && r.edition !== 'party') {
+      // 송년회 버전: 유일한 숫자가 없으면 같은 참가자가 다시 제출
+      this.setStage(r, 'nowinner');
+      return;
+    }
+    if (need > 0 && this.lupiPool(sub).length > 0) {
+      this.setStage(r, 'draw');
+      this.log('stage', `숫자 심리전: 유일한 숫자 당첨 ${lupiWinCells(sub).length}명, 나머지 ${need}명은 랜덤 추첨`);
+      return;
+    }
+    if (need > 0) this.log('stage', `숫자 심리전: 랜덤으로 뽑을 사람이 없어 ${lupiWinCells(sub).length}명만 당첨`);
+    this.setStage(r, 'done');
+  }
+
+  /** 랜덤 추첨 대상: 이번 회차에 숫자를 낸 사람 중 아직 당첨되지 않은 사람(기당첨자 제외) */
+  private lupiPool(sub: LupiSub): Id[] {
+    const prev = this.prevSet();
+    return Object.keys(sub.entries).filter((id) => !prev.has(id));
+  }
+
+  /** 유일한 숫자가 모자란 만큼 랜덤으로 뽑습니다 */
+  private drawLupi(r: LupiRound): void {
+    const now = this.now();
+    const sub = r.subs[r.subs.length - 1];
+    const need = Math.max(0, lupiTarget(sub) - lupiWinCells(sub).length);
+    const picks = shuffled(this.lupiPool(sub)).slice(0, Math.min(need, this.remaining(r.prizeId)));
+    sub.drawn = picks;
+    sub.drawAt = now;
+    this.grant(r, picks.map((id) => ({ participantId: id, kind: 'win' as const })), now + LUPI.drawSpinMs);
+    this.log('stage', `숫자 심리전 랜덤 추첨 ${picks.length}명`);
+    this.setStage(r, 'done');
+    r.busyUntil = now + LUPI.drawSpinMs + LUPI.drawHoldMs;
   }
 
   // ───────────── 시간이 지나면 일어나는 일 ─────────────
@@ -1075,9 +1121,10 @@ export class Engine {
         if (r.stage === 'entry' && sub && now >= sub.deadline + LUPI.graceMs) return () => this.closeLupi(r);
         if (r.stage === 'reveal' && this.data.settings.lupiRevealMode === 'auto' && sub?.cells) {
           const cell = sub.cells[sub.shown - 1];
-          const t = cell ? lupiCellTiming(cell.count, sub.shown - 1 === sub.winnerCell, cell.again, r.group ?? 1).total : 0;
+          const t = cell ? lupiCellTiming(cell.count, lupiWinCells(sub).includes(sub.shown - 1), cell.again).total : 0;
           if (now >= sub.stepAt + t) return () => this.stepLupi(r);
         }
+        if (r.stage === 'draw' && this.data.settings.lupiRevealMode === 'auto' && sub && now >= lupiDrawDue(sub)) return () => this.drawLupi(r);
         return null;
       }
       case 'plane': {
@@ -1124,8 +1171,9 @@ export class Engine {
         if (r.stage === 'entry' && sub) return later(sub.deadline + LUPI.graceMs);
         if (r.stage === 'reveal' && this.data.settings.lupiRevealMode === 'auto' && sub?.cells) {
           const cell = sub.cells[sub.shown - 1];
-          return later(sub.stepAt + (cell ? lupiCellTiming(cell.count, sub.shown - 1 === sub.winnerCell, cell.again, r.group ?? 1).total : 0));
+          return later(sub.stepAt + (cell ? lupiCellTiming(cell.count, lupiWinCells(sub).includes(sub.shown - 1), cell.again).total : 0));
         }
+        if (r.stage === 'draw' && this.data.settings.lupiRevealMode === 'auto' && sub) return later(lupiDrawDue(sub));
         return null;
       }
       case 'plane': {
@@ -1310,15 +1358,31 @@ export class Engine {
 
 /** 수상 순위 · 인원 설정의 최대값 */
 export const MAX_PLACES = 50;
-export const MAX_LUPI_GROUP = 20;
 
 /** 예전 저장 파일 · 백업에 없는 설정은 기본값으로 채웁니다 */
 function withDefaults(s: Settings): Settings {
   return { ...defaultSettings(), ...s, sound: { ...defaultSettings().sound, ...s.sound }, nsec: { ...defaultSettings().nsec, ...s.nsec } };
 }
 
+/** 당첨 칸(예전 기록은 winnerCell 하나) */
+export function lupiWinCells(sub: LupiSub): number[] {
+  return sub.winnerCells ?? (sub.winnerCell >= 0 ? [sub.winnerCell] : []);
+}
+
+/** 이 회차에 뽑을 인원(예전 기록은 1) */
+export function lupiTarget(sub: LupiSub): number {
+  return sub.target ?? 1;
+}
+
+/** (자동 공개) 랜덤 추첨을 시작할 시각: 마지막 칸 연출이 끝나고 잠깐 뒤 */
+function lupiDrawDue(sub: LupiSub): number {
+  const cell = sub.cells?.[sub.shown - 1];
+  const t = cell ? lupiCellTiming(cell.count, lupiWinCells(sub).includes(sub.shown - 1), cell.again).total : 0;
+  return sub.stepAt + t + LUPI.drawGapMs;
+}
+
 function newSub(no: number, eligible: Id[] | null, now: number, limitSec: number): LupiSub {
-  return { no, eligible, openedAt: now, deadline: now + limitSec * 1000, closedAt: 0, entries: {}, cells: null, winnerCell: -1, shown: 0, stepAt: 0 };
+  return { no, eligible, openedAt: now, deadline: now + limitSec * 1000, closedAt: 0, entries: {}, cells: null, winnerCell: -1, winnerCells: [], target: 1, drawn: null, drawAt: 0, shown: 0, stepAt: 0 };
 }
 
 export function nsecRevealLength(r: NsecRound): number {

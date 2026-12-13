@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { sfx } from '../sfx.ts';
 import { GiftIcon } from './icons.tsx';
+import { useParty } from '../edition.ts';
 import './AgainBadge.css';
 
 export function AgainBadge({ size = 'md', sound = false, delay = 0 }: { size?: 'sm' | 'md' | 'lg' | 'xl'; sound?: boolean; delay?: number }) {
@@ -18,8 +19,10 @@ export function AgainBadge({ size = 'md', sound = false, delay = 0 }: { size?: '
   );
 }
 
-/** 작은 선물 안내 문구 */
+/** 작은 선물 안내 문구(파티 경품추첨 버전은 중복 당첨이 없어 “이미 당첨 · 제외”) */
 export function GiftNote({ className = '' }: { className?: string }) {
+  const party = useParty();
+  if (party) return <span className={`gift-note is-excluded ${className}`}>이미 당첨 · 제외</span>;
   return (
     <span className={`gift-note ${className}`}>
       <GiftIcon className="gift-note-icon" strokeWidth={2.6} />

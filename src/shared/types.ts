@@ -1,5 +1,6 @@
 // 서버와 세 화면(휴대폰 · 관리자 · 발표용)이 함께 쓰는 타입.
 // 서버 저장 데이터(EventData)는 서버만 들고 있고, 각 화면은 자기에게 허락된 뷰(…View)만 받습니다.
+import type { Edition } from './editions.ts';
 
 export type Id = string;
 export type GameKind = 'marathon' | 'door' | 'nsec' | 'lupi' | 'plane';
@@ -27,9 +28,10 @@ export interface Settings {
   nsec: NsecSettings;
   lupiTimeLimitSec: number; // 숫자 심리전 제출 제한 시간
   lupiRevealMode: 'auto' | 'manual';
+  edition: Edition; // 행사 버전(송년회 · 파티 경품추첨)
   marathonPlaces: number; // 매스 마라톤 한 경기에서 상품을 주는 순위(1위부터 이 순위까지)
   nsecWinners: number; // 정확히 N초 한 라운드에서 상품을 주는 인원(오차가 작은 순)
-  lupiGroup: number; // 숫자 심리전: 정확히 이 인원이 같이 쓴 숫자 중 가장 작은 숫자가 당첨(1이면 “유일한 숫자”)
+  lupiWinners: number; // 숫자 심리전 한 라운드 당첨 인원(겹치지 않은 작은 숫자부터 1명씩, 모자라면 나머지는 랜덤 추첨)
 }
 
 export interface Prize {
@@ -110,6 +112,7 @@ interface RoundCommon {
   stageAt: number; // 지금 단계가 시작된 시각
   busyUntil: number; // 연출이 끝나는 시각. 그 전에는 관리자 다음 동작을 막음
   entrants: Id[]; // 참가 순서
+  edition?: Edition; // 회차를 만들 때의 행사 버전(없으면 송년회)
 }
 
 // ── 1. 매스 마라톤
@@ -255,14 +258,14 @@ export interface NsecRound extends RoundCommon {
 }
 
 // ── 4. 숫자 심리전
-export type LupiStage = 'setup' | 'entry' | 'closed' | 'reveal' | 'nowinner' | 'done';
+export type LupiStage = 'setup' | 'entry' | 'closed' | 'reveal' | 'draw' | 'nowinner' | 'done'; // draw = 유일한 숫자가 모자라 나머지 랜덤 추첨 대기
 
 export interface LupiCell {
   from: string; // 십진수 문자열
   to: string; // 묶음 칸이면 from < to, 아니면 from === to
   count: number;
   owner: Id | null; // 1명만 낸 숫자의 주인
-  again: boolean; // 당첨 인원만큼 쓴 숫자인데 쓴 사람이 모두 기당첨자(작은 선물, 다음 후보 숫자로 넘김)
+  again: boolean; // 혼자 쓴 숫자인데 주인이 기당첨자(상품 대상에서 제외, 다음 유일한 숫자로 넘김)
 }
 
 export interface LupiSub {
@@ -273,7 +276,11 @@ export interface LupiSub {
   closedAt: number;
   entries: Record<Id, { value: string; at: number }>;
   cells: LupiCell[] | null;
-  winnerCell: number; // 없으면 -1
+  winnerCell: number; // 공개를 멈출 칸(마지막 당첨 칸). 없으면 -1
+  winnerCells?: number[]; // 당첨 칸(작은 숫자부터, 당첨 인원까지). 예전 기록은 winnerCell 하나
+  target?: number; // 이 회차에 뽑을 인원(마감 때 정함. 예전 기록은 1)
+  drawn?: Id[] | null; // 유일한 숫자가 모자라 랜덤으로 뽑은 사람
+  drawAt?: number; // 랜덤 추첨 시각
   shown: number; // 공개한 칸 수
   stepAt: number; // 마지막 칸 공개 시각
 }
@@ -283,7 +290,7 @@ export interface LupiRound extends RoundCommon {
   stage: LupiStage;
   timeLimitSec: number;
   subs: LupiSub[];
-  group?: number; // 정확히 이 인원이 같이 쓴 숫자가 후보(회차를 만들 때 설정값을 옮겨 둠. 없으면 1)
+  winners?: number; // 당첨 인원(회차를 만들 때 설정값을 옮겨 둠. 없으면 1)
   boardAt?: number | null; // 끝난 뒤 전체 숫자 공개를 연 시각(닫으면 null)
 }
 
@@ -347,7 +354,9 @@ export interface PlayerMe {
   name: string;
 }
 
-export type PlayerView =
+export type PlayerView = PlayerViewBody & { brand?: string }; // brand: 휴대폰 머리글(행사 버전에 따라)
+
+export type PlayerViewBody =
   /** fresh: 서버에 기록이 하나도 없는 새 상태(재시작으로 저장 파일이 사라졌을 수 있음). 이때는 토큰을 지우지 말고 복구를 기다림 */
   | { kind: 'enter'; fresh?: boolean }
   | { kind: 'lobby'; me: PlayerMe }
@@ -377,7 +386,7 @@ export type PlayerView =
       startedAt: number;
       closeAt: number;
     }
-  | { kind: 'lupi'; me: PlayerMe; roundNo: number; sub: number; deadline: number; group: number }
+  | { kind: 'lupi'; me: PlayerMe; roundNo: number; sub: number; deadline: number; winners: number; party: boolean }
   | { kind: 'plane'; me: PlayerMe; roundNo: number; maxLength: number };
 
 // ───────────────────────────── 발표용 화면 뷰 ─────────────────────────────
@@ -485,9 +494,8 @@ export interface ScreenLupiCell {
   to: string;
   count: number;
   name: string | null; // 1명 칸: 이름 공개 시각 이후에만
-  names: string[] | null; // 목록 칸(2명 이상, 또는 당첨 인원이 2명 이상인 회차의 1명 칸): 이 숫자를 쓴 사람들(제출 순서, 공개 시각 이후에만)
-  prevs: boolean[] | null; // names와 같은 순서. 기당첨자면 true(당첨 칸에서 작은 선물)
-  group: number; // 이 회차의 당첨 인원
+  names: string[] | null; // 2명 이상 칸: 이 숫자를 쓴 사람들(제출 순서, 공개 시각 이후에만)
+  winNo: number; // 당첨 칸이면 몇 번째 당첨인지(1부터), 아니면 0
   again: boolean;
   win: boolean;
   at: number; // 이 칸의 공개가 시작된 시각
@@ -506,17 +514,27 @@ export interface ScreenLupi {
   eligible: number | null;
   totalCells: number; // 공개 목록 전체 칸 수(공개 단계부터)
   cells: ScreenLupiCell[]; // 공개된 칸
-  group: number; // 정확히 이 인원이 같이 쓴 숫자 중 가장 작은 숫자가 당첨
-  winner: { name: string; value: string } | null; // done이고 이름 공개 이후(여럿이면 이름을 · 로 이음)
+  target: number; // 이 라운드에 뽑을 인원
+  winners: { name: string; value: string | null }[]; // 이름이 공개된 당첨자(작은 숫자부터, 랜덤 추첨은 value가 null)
+  draw: ScreenLupiDraw | null; // 유일한 숫자가 모자랄 때 나머지 랜덤 추첨
   board: ScreenLupiBoard | null; // 끝난 뒤 전체 숫자 공개
 }
 
 /** 숫자 심리전 전체 공개: 숫자마다 쓴 사람(작은 숫자부터) */
+export interface ScreenLupiDraw {
+  need: number; // 랜덤으로 뽑을 인원
+  pool: number; // 추첨 대상(이번에 숫자를 낸 사람 중 아직 당첨되지 않은 사람)
+  sample: string[]; // 돌아가는 이름(추첨 대상 중 일부)
+  at: number; // 추첨 시작 시각(아직이면 0)
+  names: string[] | null; // 뽑힌 사람(공개 시각 이후에만)
+}
+
 export interface ScreenLupiBoard {
   at: number; // 연 시각(새로고침이면 연출 없이)
   total: number; // 제출 인원
   winValue: string | null;
   rows: { value: string; count: number; names: string[]; win: boolean; again: boolean }[];
+  drawn: string[]; // 랜덤 추첨으로 뽑힌 사람
 }
 
 export interface ScreenPlane {
@@ -547,6 +565,8 @@ export interface ScreenFinale {
 
 export interface ScreenView {
   epoch: string;
+  edition: Edition;
+  brand: string;
   title: string;
   subtitle: string;
   dateText: string;
@@ -695,6 +715,7 @@ export type FlowCommand =
   | { type: 'lupi.close' }
   | { type: 'lupi.reveal' }
   | { type: 'lupi.step' }
+  | { type: 'lupi.draw' }
   | { type: 'lupi.resubmit' }
   | { type: 'lupi.board'; show: boolean }
   | { type: 'plane.close' }
@@ -702,7 +723,7 @@ export type FlowCommand =
 
 /** 설정 명령: 단계 번호와 상관없이 실행됩니다 */
 export type SetupCommand =
-  | { type: 'settings.update'; patch: Partial<Pick<Settings, 'title' | 'subtitle' | 'dateText' | 'doorTimeLimitSec' | 'lupiTimeLimitSec' | 'lupiRevealMode' | 'marathonPlaces' | 'nsecWinners' | 'lupiGroup'>> }
+  | { type: 'settings.update'; patch: Partial<Pick<Settings, 'title' | 'subtitle' | 'dateText' | 'doorTimeLimitSec' | 'lupiTimeLimitSec' | 'lupiRevealMode' | 'marathonPlaces' | 'nsecWinners' | 'lupiWinners' | 'edition'>> }
   | { type: 'sound.update'; volume?: number; muted?: boolean }
   | { type: 'sound.test' }
   | { type: 'prize.add'; name: string; quantity: number; game: GameKind }

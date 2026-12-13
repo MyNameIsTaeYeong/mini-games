@@ -39,7 +39,7 @@ export function MarathonPanel({ r, marks }: { r: MarathonAdmin; marks: Marks }) 
           </ol>
         </Card>
       )}
-      {r.stage === 'result' && <Awards slots={r.awards} />}
+      {r.stage === 'result' && <Awards slots={r.awards} party={r.edition === 'party'} />}
       <Entrants r={r} marks={marks} />
     </>
   );

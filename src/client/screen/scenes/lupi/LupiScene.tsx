@@ -1,15 +1,16 @@
 // 숫자 심리전 — 발표용 화면(긴박하게)
-// 규칙 안내 → 제출(마감 카운트다운) → 마감 → 1부터 한 칸씩 공개 → 우승 / 재제출.
+// 규칙 안내 → 제출(마감 카운트다운) → 마감 → 1부터 한 칸씩 공개 → 당첨(설정 인원까지) → 모자라면 랜덤 추첨 → 당첨자 모음.
 // 한 칸 공개: 숫자를 가운데 띄우고 0명 → 0명이면 바로 통과
 //   → 아니면 0에서 1로 천천히 → ‘1명’이 점점 커지며 두근두근
 //   → 1명이면 효과음과 함께 당첨자, 2명 이상이면 1부터 제출 인원까지 올라가며 쓴 사람 목록 → 탈락
 // 두근두근이 끝날 때까지는 1명 칸과 2명 이상 칸이 똑같이 보이고 들려서 결과를 미리 알 수 없습니다.
 // 진행 단계(reveal → done/nowinner)는 칸 공개와 동시에 바뀌므로 화면에 쓰지 않습니다.
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
-import type { ScreenLupi, ScreenLupiCell, ScreenPrize } from '../../../../shared/types.ts';
+import type { ScreenLupi, ScreenLupiCell, ScreenLupiDraw, ScreenPrize } from '../../../../shared/types.ts';
 import { lupiRules } from '../../../../shared/games.ts';
+import { useParty } from '../../edition.ts';
 import { formatDecimal } from '../../../../shared/lupi.ts';
-import { LUPI, lupiCellTiming, lupiListCell } from '../../../../shared/timing.ts';
+import { LUPI, lupiCellTiming } from '../../../../shared/timing.ts';
 import { serverNow } from '../../../lib/realtime.ts';
 import { AgainBadge, GiftNote } from '../../components/AgainBadge.tsx';
 import { Celebrate } from '../../components/Celebrate.tsx';
@@ -37,14 +38,14 @@ const TIMING_VARS = {
   '--beat-ms': `${BEAT_MS}ms`,
 } as CSSProperties;
 
-/** 한 칸의 진행: 띄우기(0명) → 통과 | 0→1 → 두근두근 → 이름 | 1→N(쓴 사람 목록) → 탈락 또는 함께 당첨(match) */
-type Phase = 'intro' | 'pass' | 'rise' | 'heart' | 'name' | 'climb' | 'dup' | 'match';
+/** 한 칸의 진행: 띄우기(0명) → 통과 | 0→1 → 두근두근 → 이름 | 1→N(쓴 사람 목록) → 탈락 */
+type Phase = 'intro' | 'pass' | 'rise' | 'heart' | 'name' | 'climb' | 'dup';
 
 export default function LupiScene({ view, round }: SceneProps<ScreenLupi>) {
   let body: ReactNode;
   switch (round.stage) {
     case 'setup':
-      body = <Intro prize={view.prize} group={round.group ?? 1} />;
+      body = <Intro prize={view.prize} winners={round.target} />;
       break;
     case 'entry':
       body = <Entry round={round} />;
@@ -55,7 +56,7 @@ export default function LupiScene({ view, round }: SceneProps<ScreenLupi>) {
     default:
       // reveal · done · nowinner는 같은 화면(단계가 칸 공개와 동시에 바뀌어서 화면이 따로 반응하면 결과가 먼저 드러남).
       // 끝난 뒤 진행자가 전체 숫자를 열면 누가 어떤 숫자를 썼는지 전체 목록
-      body = round.board ? <LupiBoard board={round.board} prizeName={view.prize?.name ?? '상품'} group={round.group ?? 1} /> : <Reveal round={round} prizeName={view.prize?.name ?? '상품'} />;
+      body = round.board ? <LupiBoard board={round.board} prizeName={view.prize?.name ?? '상품'} /> : <Reveal round={round} prizeName={view.prize?.name ?? '상품'} />;
   }
   return (
     <div className="lupi" style={TIMING_VARS}>
@@ -91,13 +92,12 @@ function phaseOf(cell: ScreenLupiCell, t: number): Phase {
   if (t < LUPI.introMs) return 'intro';
   if (cell.count === 0) return 'pass';
   if (t < HEART_AT) return 'rise';
-  const tm = lupiCellTiming(cell.count, cell.win, cell.again, cell.group);
+  const tm = lupiCellTiming(cell.count, cell.win, cell.again);
   // 결과(이름 · 목록)는 서버가 공개 시각에 보내 줍니다. 도착 전에는 두근두근을 이어 갑니다.
   if (t < tm.nameIn) return 'heart';
-  if (!lupiListCell(cell.count, cell.group)) return cell.name ? 'name' : 'heart';
+  if (cell.count === 1) return cell.name ? 'name' : 'heart';
   if (!cell.names) return 'heart';
-  if (t < tm.nameIn + (cell.count - 1) * tm.climbStep) return 'climb';
-  return cell.win || cell.again ? 'match' : 'dup';
+  return t < tm.nameIn + (cell.count - 1) * tm.climbStep ? 'climb' : 'dup';
 }
 
 /** 카운터 숫자와 0→1 굴림 진행률(0~1) */
@@ -114,12 +114,10 @@ function counterOf(cell: ScreenLupiCell, t: number, phase: Phase): { value: numb
     case 'name':
       return { value: 1, roll: 0 };
     case 'climb': {
-      const tm = lupiCellTiming(cell.count, cell.win, cell.again, cell.group);
-      if (tm.climbStep <= 0) return { value: cell.count, roll: 0 };
+      const tm = lupiCellTiming(cell.count, cell.win, cell.again);
       return { value: Math.min(cell.count, 1 + Math.floor((t - tm.nameIn) / tm.climbStep + 1e-6)), roll: 0 };
     }
     case 'dup':
-    case 'match':
       return { value: cell.count, roll: 0 };
   }
 }
@@ -134,51 +132,44 @@ function heartScale(u: number): number {
 
 // ───────────── 안내 ─────────────
 
-type Example = { n: string; count: number; mark: string; kind: 'dup' | 'zero' | 'win' | 'big' };
+const EXAMPLE: { n: string; count: number; mark: string; kind: 'dup' | 'zero' | 'win' | 'big' }[] = [
+  { n: '1', count: 4, mark: '탈락', kind: 'dup' },
+  { n: '2', count: 2, mark: '탈락', kind: 'dup' },
+  { n: '3', count: 1, mark: '승리!', kind: 'win' },
+  { n: '4', count: 0, mark: '', kind: 'zero' },
+  { n: '5', count: 1, mark: '', kind: 'big' },
+];
 
-/** 안내 화면 예시. group명이 같이 쓴 숫자가 당첨 */
-function exampleOf(group: number): Example[] {
-  if (group <= 1) {
-    return [
-      { n: '1', count: 4, mark: '탈락', kind: 'dup' },
-      { n: '2', count: 2, mark: '탈락', kind: 'dup' },
-      { n: '3', count: 1, mark: '승리!', kind: 'win' },
-      { n: '4', count: 0, mark: '', kind: 'zero' },
-      { n: '5', count: 1, mark: '', kind: 'big' },
-    ];
-  }
-  return [
-    { n: '1', count: group + 2, mark: '탈락', kind: 'dup' },
-    { n: '2', count: 1, mark: '탈락', kind: 'dup' },
-    { n: '3', count: group, mark: '승리!', kind: 'win' },
-    { n: '4', count: 0, mark: '', kind: 'zero' },
-    { n: '5', count: group, mark: '', kind: 'big' },
-  ];
-}
+/** 여러 명 당첨 예시: 혼자 쓴 2와 4가 차례로 당첨 */
+const EXAMPLE_MANY: typeof EXAMPLE = [
+  { n: '1', count: 4, mark: '탈락', kind: 'dup' },
+  { n: '2', count: 1, mark: '당첨!', kind: 'win' },
+  { n: '3', count: 2, mark: '탈락', kind: 'dup' },
+  { n: '4', count: 1, mark: '당첨!', kind: 'win' },
+  { n: '5', count: 0, mark: '', kind: 'zero' },
+];
 
-function Intro({ prize, group }: { prize: ScreenPrize | null; group: number }) {
-  const example = exampleOf(group);
+function Intro({ prize, winners }: { prize: ScreenPrize | null; winners: number }) {
+  const party = useParty();
+  const many = winners > 1;
   return (
     <div className="lupi-intro">
-      <p className="lupi-kicker">숫자 심리전</p>
-      {group <= 1 ? (
-        <>
-          <h1 className="lupi-intro-title">
+      <p className="lupi-kicker">숫자 심리전{many ? ` · ${winners}명 당첨` : ''}</p>
+      <h1 className="lupi-intro-title">
+        {many ? (
+          <>
+            작은 <em>유일한</em> 숫자부터 {winners}명
+          </>
+        ) : (
+          <>
             가장 작은 <em>유일한</em> 숫자
-          </h1>
-          <p className="lupi-intro-lead">가장 작은 유일한 숫자를 쓴 사람이 승리</p>
-        </>
-      ) : (
-        <>
-          <h1 className="lupi-intro-title">
-            <em>{group}명</em>이 같이 쓴 가장 작은 숫자
-          </h1>
-          <p className="lupi-intro-lead">정확히 {group}명이 쓴 숫자 중 가장 작은 숫자를 쓴 {group}명이 함께 승리</p>
-        </>
-      )}
+          </>
+        )}
+      </h1>
+      <p className="lupi-intro-lead">{many ? '혼자 쓴 숫자를 작은 것부터 차례로 당첨' : '가장 작은 유일한 숫자를 쓴 사람이 승리'}</p>
       <div className="lupi-example">
         <div className="lupi-example-tiles">
-          {example.map((e) => (
+          {(many ? EXAMPLE_MANY : EXAMPLE).map((e) => (
             <div key={e.n} className={`lupi-ex is-${e.kind}`}>
               <b>{e.n}</b>
               <span>{e.count}명</span>
@@ -186,10 +177,10 @@ function Intro({ prize, group }: { prize: ScreenPrize | null; group: number }) {
             </div>
           ))}
         </div>
-        <p className="lupi-example-note">{group <= 1 ? '3과 5는 혼자 썼지만 더 작은 3이 승리' : `3과 5 모두 ${group}명이 썼지만 더 작은 3이 승리`}</p>
+        <p className="lupi-example-note">{many ? '혼자 쓴 2와 4가 차례로 당첨, 모자라면 나머지는 랜덤 추첨' : '3과 5는 혼자 썼지만 더 작은 3이 승리'}</p>
       </div>
       <ol className="lupi-rules">
-        {lupiRules(group).map((rule) => (
+        {lupiRules(winners, party).map((rule) => (
           <li key={rule}>{rule}</li>
         ))}
       </ol>
@@ -229,7 +220,7 @@ function Entry({ round }: { round: ScreenLupi }) {
       <TopBar round={round} />
       {!first && (
         <div className="lupi-banner">
-          <b>재제출 {round.sub}회차</b> — {(round.group ?? 1) > 1 ? `${round.group}명이 같이 쓴 숫자가 없었어요` : '유일한 숫자가 없었어요'}
+          <b>재제출 {round.sub}회차</b> — 유일한 숫자가 없었어요
           <small>지난 회차에 제출한 사람만 다시 제출합니다</small>
         </div>
       )}
@@ -260,9 +251,9 @@ function Entry({ round }: { round: ScreenLupi }) {
             <small>명</small>
           </p>
           <p className="lupi-tally-rule">
-            {(round.group ?? 1) > 1 ? (
+            {round.target > 1 ? (
               <>
-                <b>{round.group}명</b>이 같이 쓴 가장 작은 숫자가 승리
+                작은 <b>유일한</b> 숫자부터 {round.target}명
               </>
             ) : (
               <>
@@ -299,35 +290,44 @@ function Closed({ round }: { round: ScreenLupi }) {
 function cellCues(cell: ScreenLupiCell, key: string): Cue[] {
   const list: Cue[] = [{ id: `${key}-in`, at: cell.at, play: () => sfx.play('tick') }];
   if (cell.count === 0) return list;
-  const tm = lupiCellTiming(cell.count, cell.win, cell.again, cell.group);
+  const tm = lupiCellTiming(cell.count, cell.win, cell.again);
   // 0 → 1이 되는 순간과 두근두근은 1명 칸 · 2명 이상 칸이 똑같습니다.
   list.push({ id: `${key}-one`, at: cell.at + HEART_AT - 140, play: () => sfx.play('count') });
   list.push({ id: `${key}-heart`, at: cell.at + HEART_AT, play: () => sfx.play('heartbeat', { beats: BEATS }) });
-  if (!lupiListCell(cell.count, cell.group)) {
+  if (cell.count === 1) {
     // 당첨자 공개(우승은 축하 효과가 팡파르를, 기당첨자는 “또?” 뱃지가 소리를 더함)
     list.push({ id: `${key}-reveal`, at: cell.at + tm.nameIn, play: () => sfx.play('reveal') });
     return list;
   }
-  const every = tm.climbStep > 0 ? Math.max(1, Math.ceil(70 / tm.climbStep)) : 1; // 인원이 아주 많으면 소리는 몇 개씩 건너뜀
+  const every = Math.max(1, Math.ceil(70 / tm.climbStep)); // 인원이 아주 많으면 소리는 몇 개씩 건너뜀
   for (let k = 2; k <= cell.count; k++) {
     if (k % every === 0 || k === cell.count) list.push({ id: `${key}-c${k}`, at: cell.at + tm.nameIn + (k - 1) * tm.climbStep, play: () => sfx.play('count') });
   }
-  const endAt = cell.at + tm.nameIn + (cell.count - 1) * tm.climbStep + 160;
-  // 함께 당첨(우승은 축하 효과가 팡파르를 더함) · 모두 기당첨자 · 탈락
-  list.push({ id: `${key}-dup`, at: endAt, play: () => sfx.play(cell.win || cell.again ? 'reveal' : 'eliminate') });
+  list.push({ id: `${key}-dup`, at: cell.at + tm.nameIn + (cell.count - 1) * tm.climbStep + 160, play: () => sfx.play('eliminate') });
   return list;
 }
 
 function Reveal({ round, prizeName }: { round: ScreenLupi; prizeName: string }) {
+  const party = useParty();
   const cells = round.cells;
   const idx = cells.length - 1;
   const cur = idx >= 0 ? cells[idx] : null;
-  const endAt = cur ? cur.at + lupiCellTiming(cur.count, cur.win, cur.again, cur.group).total : 0;
-  const now = useClock(cur !== null && serverNow() < endAt + 300, 16);
+  const endAt = cur ? cur.at + lupiCellTiming(cur.count, cur.win, cur.again).total : 0;
+  const draw = round.draw;
+  const drawEnd = draw && draw.at ? draw.at + LUPI.drawSpinMs + LUPI.drawHoldMs : 0;
+  const live = (cur !== null && serverNow() < endAt + 300) || (draw !== null && (draw.at === 0 || serverNow() < drawEnd + 300));
+  const now = useClock(live, 16);
   const t = cur ? now - cur.at : 0;
   const phase = cur ? phaseOf(cur, t) : null;
-  // 재제출 안내는 마지막 칸 연출이 끝난 뒤에
-  const noWinner = round.stage === 'nowinner' && (!cur || now >= endAt);
+  // 재제출 · 랜덤 추첨 안내는 마지막 칸 연출이 끝난 뒤에
+  const lastDone = !cur || now >= endAt;
+  const noWinner = round.stage === 'nowinner' && lastDone;
+  const drawing = draw !== null && lastDone;
+  const many = round.target > 1;
+  const won = round.winners.filter((w) => w.value !== null).length;
+  // 여러 명이거나 랜덤 추첨이 있었으면 끝에 당첨자 모음
+  const summaryAt = round.stage !== 'done' || !(many || draw) ? 0 : draw ? (draw.at ? drawEnd : 0) : endAt;
+  const summary = summaryAt > 0 && now >= summaryAt;
   const left = Math.max(0, round.totalCells - cells.length);
 
   const cueKey = cur ? `${round.sub}-${idx}-${cur.at}-${cur.count}-${cur.name ? 1 : 0}` : '';
@@ -338,31 +338,114 @@ function Reveal({ round, prizeName }: { round: ScreenLupi; prizeName: string }) 
   }, [cueKey, round.stage, endAt, round.stageAt]); // eslint-disable-line react-hooks/exhaustive-deps
   useCues(cues);
 
+  const decided = round.stage === 'done' && (many ? summary : round.winners.length > 0);
   return (
-    <div className={`lupi-reveal${phase ? ` ph-${phase}` : ''}${round.winner ? ' has-winner' : ''}${noWinner ? ' is-nowinner' : ''}`}>
+    <div className={`lupi-reveal${phase ? ` ph-${phase}` : ''}${!many && round.winners.length > 0 ? ' has-winner' : ''}${noWinner ? ' is-nowinner' : ''}`}>
       <TopBar round={round}>
-        {round.winner ? (
-          <p className="lupi-left is-done">🏆 우승자 결정</p>
+        {decided ? (
+          <p className="lupi-left is-done">🏆 {many || draw ? `당첨자 ${round.winners.length}명 결정` : '우승자 결정'}</p>
         ) : (
           <p className="lupi-left">
+            {many && (
+              <>
+                당첨 <b>{won}</b> / {round.target} ·{' '}
+              </>
+            )}
             남은 칸 <b>{left}</b>
           </p>
         )}
       </TopBar>
-      {cur && phase && <Spot key={`${round.sub}-${idx}`} cell={cur} phase={phase} t={t} prizeName={prizeName} />}
+      {cur && phase && !drawing && <Spot key={`${round.sub}-${idx}`} cell={cur} phase={phase} t={t} prizeName={prizeName} many={many} />}
       <Strip cells={cells} total={round.totalCells} phase={phase} />
       {noWinner && (
         <Since at={cur ? endAt : round.stageAt} className="lupi-nowinner">
-          <p className="lupi-nowinner-big">{(round.group ?? 1) > 1 ? `${round.group}명이 같이 쓴 숫자가 없습니다` : '유일한 숫자가 없습니다'}</p>
-          <p className="lupi-nowinner-sub">같은 참가자 재제출!</p>
+          <p className="lupi-nowinner-big">{party ? '아무도 숫자를 내지 않았어요' : '유일한 숫자가 없습니다'}</p>
+          <p className="lupi-nowinner-sub">{party ? '다시 제출!' : '같은 참가자 재제출!'}</p>
         </Since>
+      )}
+      {drawing && !summary && <Draw key={draw.at} draw={draw} won={won} now={now} startAt={cur ? endAt : round.stageAt} prizeName={prizeName} />}
+      {summary && <Summary key={summaryAt} winners={round.winners} prizeName={prizeName} at={summaryAt} />}
+    </div>
+  );
+}
+
+/** 유일한 숫자가 모자랄 때: 안내 → 이름이 돌다가 멈추며 뽑힌 사람 공개 */
+function Draw({ draw, won, now, startAt, prizeName }: { draw: ScreenLupiDraw; won: number; now: number; startAt: number; prizeName: string }) {
+  const cues = useMemo<Cue[]>(() => {
+    if (!draw.at) return [{ id: `draw-wait-${startAt}`, at: startAt, play: () => sfx.play('thud') }];
+    const list: Cue[] = [];
+    // 처음엔 빠르게, 끝으로 갈수록 느리게 째깍
+    for (let k = 0; k < DRAW_TICKS; k++) list.push({ id: `draw-${draw.at}-${k}`, at: draw.at + spinTime(k / DRAW_TICKS) * LUPI.drawSpinMs, play: () => sfx.play('tick') });
+    list.push({ id: `draw-${draw.at}-reveal`, at: draw.at + LUPI.drawSpinMs, play: () => sfx.play('reveal') });
+    return list;
+  }, [draw.at, startAt]);
+  useCues(cues);
+  if (!draw.at) {
+    return (
+      <Since at={startAt} className="lupi-nowinner lupi-draw-wait">
+        <p className="lupi-nowinner-big">{won > 0 ? `유일한 숫자로 ${won}명 당첨` : '유일한 숫자가 없습니다'}</p>
+        <p className="lupi-nowinner-sub">나머지 {draw.need}명은 랜덤 추첨!</p>
+        <p className="lupi-draw-note">숫자를 낸 {draw.pool}명 중에서 뽑아요</p>
+      </Since>
+    );
+  }
+  const u = now - draw.at;
+  const spinning = u < LUPI.drawSpinMs || !draw.names;
+  const sample = draw.sample.length ? draw.sample : ['?'];
+  // 감속: 지나간 이름 수가 처음엔 빨리, 끝에는 천천히 늘어남
+  const step = Math.floor(spinInverse(Math.min(1, Math.max(0, u / LUPI.drawSpinMs))) * DRAW_TICKS);
+  return (
+    <div className="lupi-nowinner lupi-draw">
+      <p className="lupi-draw-k">랜덤 추첨 · {draw.need}명</p>
+      {spinning ? (
+        <p className="lupi-draw-spin" key={step}>
+          {sample[step % sample.length]}
+        </p>
+      ) : (
+        <div className="lupi-draw-picked">
+          {draw.names!.map((name, i) => (
+            <Fit key={i} text={name} max={draw.names!.length > 3 ? 760 : 1400} size={draw.names!.length > 3 ? 84 : 120} className="lupi-draw-name" />
+          ))}
+          <p className="lupi-name-prize">🏆 {prizeName}</p>
+          <Celebrate sound originY={45} />
+        </div>
       )}
     </div>
   );
 }
 
+const DRAW_TICKS = 34;
+/** 째깍 k번째(0~1 비율)가 나오는 시각 비율: 앞쪽은 촘촘, 뒤쪽은 성김 */
+function spinTime(p: number): number {
+  return 1 - Math.sqrt(1 - p);
+}
+/** 시각 비율 → 지나간 째깍 비율 */
+function spinInverse(u: number): number {
+  return 1 - (1 - u) ** 2;
+}
+
+/** 여러 명 당첨(또는 랜덤 추첨)이 끝난 뒤: 당첨자 모음 */
+function Summary({ winners, prizeName, at }: { winners: ScreenLupi['winners']; prizeName: string; at: number }) {
+  const cues = useMemo<Cue[]>(() => [{ id: `summary-${at}`, at, play: () => sfx.play('finish') }], [at]);
+  useCues(cues);
+  const size = winners.length <= 4 ? 'lg' : winners.length <= 10 ? 'md' : 'sm';
+  return (
+    <Since at={at} className="lupi-nowinner lupi-summary">
+      <p className="lupi-draw-k">🏆 당첨자 {winners.length}명 · {prizeName}</p>
+      <ol className={`lupi-summary-list is-${size}`}>
+        {winners.map((w, i) => (
+          <li key={i}>
+            <b>{w.value !== null ? cellLabel({ from: w.value, to: w.value }, 12) : '랜덤'}</b>
+            <span>{w.name}</span>
+          </li>
+        ))}
+      </ol>
+    </Since>
+  );
+}
+
 /** 지금 공개 중인 칸: 아주 큰 숫자 + 인원 카운터 + 결과. 칸이 바뀌면 새로 그립니다(key) */
-function Spot({ cell, phase, t, prizeName }: { cell: ScreenLupiCell; phase: Phase; t: number; prizeName: string }) {
+function Spot({ cell, phase, t, prizeName, many }: { cell: ScreenLupiCell; phase: Phase; t: number; prizeName: string; many: boolean }) {
   const since = useSince(cell.at);
   const range = cell.from !== cell.to;
   const label = cellLabel(cell, range ? 30 : 27);
@@ -400,77 +483,39 @@ function Spot({ cell, phase, t, prizeName }: { cell: ScreenLupiCell; phase: Phas
         {phase === 'pass' && <span className="lupi-pass">통과</span>}
         {phase === 'dup' && <span className="lupi-stamp">탈락</span>}
       </div>
-      {(phase === 'climb' || phase === 'dup' || phase === 'match') && cell.names && (
-        <Writers names={cell.names} prevs={cell.prevs} shown={value} match={phase === 'match' ? (cell.win ? 'win' : 'again') : null} prizeName={prizeName} at={listDoneAt(cell)} />
-      )}
-      {phase === 'name' && cell.name && <NameCard cell={cell} name={cell.name} prizeName={prizeName} />}
+      {(phase === 'climb' || phase === 'dup') && cell.names && <Writers names={cell.names} shown={value} />}
+      {phase === 'name' && cell.name && <NameCard cell={cell} name={cell.name} prizeName={prizeName} many={many} />}
     </div>
   );
 }
 
-/** 목록 칸에서 카운터가 다 올라가 결과(탈락 · 함께 당첨)가 나오는 시각 */
-function listDoneAt(cell: ScreenLupiCell): number {
-  const tm = lupiCellTiming(cell.count, cell.win, cell.again, cell.group);
-  return cell.at + tm.nameIn + (cell.count - 1) * tm.climbStep;
-}
-
-/**
- * 목록 칸: 카운터가 올라가는 만큼 이 숫자를 쓴 사람들이 나타납니다.
- * match: 당첨 인원만큼 쓴 칸이면 끝난 뒤 함께 당첨(win) 또는 모두 기당첨자(again)로 보여 줍니다.
- */
-function Writers({
-  names,
-  prevs,
-  shown,
-  match,
-  prizeName,
-  at,
-}: {
-  names: string[];
-  prevs: boolean[] | null;
-  shown: number;
-  match: 'win' | 'again' | null;
-  prizeName: string;
-  at: number;
-}) {
-  const since = useSince(at);
-  const live = since > -1500;
+/** 2명 이상 칸: 카운터가 올라가는 만큼 이 숫자를 쓴 사람들이 나타납니다 */
+function Writers({ names, shown }: { names: string[]; shown: number }) {
   const visible = names.slice(0, Math.min(shown, NAMES_MAX));
   const more = names.length - NAMES_MAX;
-  const size = match ? (names.length <= 4 ? 64 : names.length <= 8 ? 54 : 44) : names.length <= 6 ? 46 : names.length <= 12 ? 40 : names.length <= 20 ? 34 : 29;
-  const title = match === 'win' ? `🏆 ${names.length}명이 같이 쓴 가장 작은 숫자!` : match === 'again' ? '모두 이미 당첨된 사람이에요' : '이 숫자를 쓴 사람';
+  const size = names.length <= 6 ? 46 : names.length <= 12 ? 40 : names.length <= 20 ? 34 : 29;
   return (
-    <div className={`lupi-writers${match ? ` is-match is-${match}` : ''}`} style={{ '--chip': `${size}px` } as CSSProperties}>
-      <p className="lupi-writers-title">{title}</p>
+    <div className="lupi-writers" style={{ '--chip': `${size}px` } as CSSProperties}>
+      <p className="lupi-writers-title">이 숫자를 쓴 사람</p>
       <ul className="lupi-writers-list">
-        {visible.map((name, i) => {
-          const prev = match !== null && prevs?.[i] === true;
-          return (
-            <li key={i} className={`lupi-chip${match === 'win' && !prev ? ' is-win' : ''}${prev ? ' is-again' : ''}`}>
-              {name}
-              {prev && ' · 또?'}
-            </li>
-          );
-        })}
+        {visible.map((name, i) => (
+          <li key={i} className="lupi-chip">
+            {name}
+          </li>
+        ))}
         {more > 0 && shown >= names.length && <li className="lupi-chip is-more">외 {more}명</li>}
       </ul>
-      {match === 'again' && (
-        <p className="lupi-name-gift">
-          <GiftNote /> <span>다음 숫자로!</span>
-        </p>
-      )}
-      {match === 'win' && <p className="lupi-name-prize">🏆 {prizeName}</p>}
-      {match === 'win' && since > -2500 && <Celebrate sound={live} originY={40} />}
     </div>
   );
 }
 
-function NameCard({ cell, name, prizeName }: { cell: ScreenLupiCell; name: string; prizeName: string }) {
+function NameCard({ cell, name, prizeName, many }: { cell: ScreenLupiCell; name: string; prizeName: string; many: boolean }) {
   const since = useSince(cell.nameAt);
   const live = since > -1500;
+  const party = useParty();
   return (
     <div className={`lupi-name${cell.win ? ' is-win' : ''}${cell.again ? ' is-again' : ''}`} style={{ '--d': `${since}ms` } as CSSProperties}>
-      <p className="lupi-name-kicker">{cell.win ? '유일! 가장 작은 유일한 숫자' : '유일!'}</p>
+      <p className="lupi-name-kicker">{cell.win ? (many ? `유일! ${cell.winNo}번째 당첨` : '유일! 가장 작은 유일한 숫자') : party ? '유일! 하지만 이미 당첨' : '유일!'}</p>
       <div className="lupi-name-row">
         <Fit text={name} max={cell.again ? 980 : 1300} size={132} className="lupi-name-text" />
         {cell.again && <AgainBadge size="lg" sound={live} delay={250} />}
@@ -508,6 +553,7 @@ function Strip({ cells, total, phase }: { cells: ScreenLupiCell[]; total: number
 }
 
 function Tile({ index, cell, current, phase }: { index: number; cell: ScreenLupiCell | null; current: boolean; phase: Phase | null }) {
+  const party = useParty();
   const style = { left: TAPE_PAD + index * TILE_PITCH };
   if (!cell) {
     return (
@@ -527,20 +573,9 @@ function Tile({ index, cell, current, phase }: { index: number; cell: ScreenLupi
   } else if (cell.count === 0) {
     kind = 'zero';
     result = '0명';
-  } else if (lupiListCell(cell.count, cell.group)) {
-    if (current && phase === 'climb') {
-      kind = 'live';
-      result = '…';
-    } else if (cell.win) {
-      kind = 'win';
-      result = `🏆 ${cell.count}명`;
-    } else if (cell.again) {
-      kind = 'again';
-      result = `또? ${cell.count}명`;
-    } else {
-      kind = 'dup';
-      result = `${cell.count}명`;
-    }
+  } else if (cell.count >= 2) {
+    kind = current && phase === 'climb' ? 'live' : 'dup';
+    result = current && phase === 'climb' ? '…' : `${cell.count}명`;
   } else if (!named) {
     kind = 'one';
     result = '1명';
@@ -549,7 +584,7 @@ function Tile({ index, cell, current, phase }: { index: number; cell: ScreenLupi
     result = '🏆 1명';
   } else {
     kind = 'again';
-    result = '또? 1명';
+    result = party ? '또? 제외' : '또? 1명';
   }
   return (
     <div className={`lupi-tile is-${kind}${current ? ' is-current' : ''}`} style={style}>

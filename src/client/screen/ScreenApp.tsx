@@ -6,6 +6,7 @@ import { useRealtime, type ConnStatus } from '../lib/realtime.ts';
 import { forgetAdminKey, takeAdminKey } from '../lib/storage.ts';
 import { sfx } from './sfx.ts';
 import { Stage } from './Stage.tsx';
+import { EditionContext } from './edition.ts';
 
 import './screen.css';
 
@@ -54,6 +55,10 @@ export default function ScreenApp() {
   const cursorOn = useCursorActive(2500);
   const offline = useDelayed(rt.status === 'offline', 1200);
   const view = rt.view;
+  const brand = view?.brand;
+  useEffect(() => {
+    if (brand) document.title = `발표 · ${brand}`;
+  }, [brand]);
 
   // 관리자 화면의 음량 · 음소거를 그대로 따릅니다.
   const volume = view?.sound.volume;
@@ -106,7 +111,15 @@ export default function ScreenApp() {
 
   return (
     <div className={cursorOn ? 'sc-root sc-cursor' : 'sc-root'}>
-      <Stage>{view ? <SceneSwitch view={view} /> : <div className="sc-connecting">연결하는 중…</div>}</Stage>
+      <Stage>
+        {view ? (
+          <EditionContext.Provider value={view.edition}>
+            <SceneSwitch view={view} />
+          </EditionContext.Provider>
+        ) : (
+          <div className="sc-connecting">연결하는 중…</div>
+        )}
+      </Stage>
       <Stage overlay>
         {offline && (
           <div className="sc-offline" role="status">
@@ -116,7 +129,7 @@ export default function ScreenApp() {
         )}
         {cursorOn && audioOn && <OperatorBar />}
       </Stage>
-      {!audioOn && <AudioGate title={view?.title ?? null} status={rt.status} onStart={start} />}
+      {!audioOn && <AudioGate title={view?.title ?? null} brand={view?.brand ?? null} status={rt.status} onStart={start} />}
     </div>
   );
 }
@@ -223,14 +236,14 @@ function SceneLoading() {
   );
 }
 
-function AudioGate({ title, status, onStart }: { title: string | null; status: ConnStatus; onStart: (fullscreen: boolean) => void }) {
+function AudioGate({ title, brand, status, onStart }: { title: string | null; brand: string | null; status: ConnStatus; onStart: (fullscreen: boolean) => void }) {
   const statusText = status === 'online' ? '서버에 연결됐어요' : status === 'offline' ? '서버에 다시 연결하는 중…' : '서버에 연결하는 중…';
   return (
     <div className="sc-gate">
       <Stage overlay>
         <div className="sc-gate-card" role="dialog" aria-label="발표용 화면 시작">
           <p className="sc-gate-kicker">발표용 화면</p>
-          <p className="sc-gate-title">{title || 'SSC 경품 추첨'}</p>
+          <p className="sc-gate-title">{title || brand || '경품 추첨'}</p>
           <p className="sc-gate-text">프로젝터 화면으로 창을 옮긴 다음 시작해 주세요.</p>
           <button type="button" className="sc-gate-main" autoFocus onClick={() => onStart(true)}>
             음향 켜고 전체화면으로 시작

@@ -184,10 +184,7 @@ test('발표용 화면을 새로고침해도 같은 경기 · 같은 결과(서�
 /** 마라톤으로 6명을 기당첨자로 만들고 그 ID를 돌려줍니다 */
 /** 다른 게임 시험용 기당첨자 6명 만들기(1차 마라톤 수량을 6개로 늘려 한 번에) */
 function runMarathon(s: ReturnType<typeof setup>, tokens: string[]) {
-  if (!s.engine.data.rounds.length) {
-    s.cmd({ type: 'prize.update', id: 'p1', quantity: 6 });
-    s.cmd({ type: 'settings.update', patch: { marathonPlaces: 6 } });
-  }
+  if (!s.engine.data.rounds.length) s.cmd({ type: 'prize.update', id: 'p1', quantity: 6 });
   s.cmd({ type: 'round.create', prizeId: 'p1', force: true });
   s.cmd({ type: 'entry.open' });
   for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<MarathonRound>().no });
@@ -366,7 +363,7 @@ test('정확히 N초: 누른 뒤 휴대폰에는 내 기록만(순위 · 다른 
   s.advance(NSEC.countdownMs + 7200);
   assert.ok(s.act(a, { type: 'nsec', roundNo: no, ms: 7123, status: 'ok' }).ok);
   const target = s.round<NsecRound>().targetMs;
-  assert.deepEqual(playerView(s.engine, a), { kind: 'done', me: { id: s.idOf(a), name: '참가자1' }, text: '참여 완료! 앞 화면을 봐 주세요', nsec: { ms: 7123, status: 'ok', targetMs: target } });
+  assert.deepEqual(playerView(s.engine, a), { kind: 'done', me: { id: s.idOf(a), name: '참가자1' }, text: '참여 완료! 앞 화면을 봐 주세요', nsec: { ms: 7123, status: 'ok', targetMs: target }, brand: '송년회 추첨' });
   assert.equal(playerView(s.engine, b).kind, 'nsec'); // 아직 안 누른 사람은 측정 화면
   assert.ok(s.act(b, { type: 'nsec', roundNo: no, ms: null, status: 'hidden' }).ok);
   assert.deepEqual((playerView(s.engine, b) as { nsec?: unknown }).nsec, { ms: null, status: 'hidden', targetMs: target });
@@ -426,9 +423,10 @@ test('숫자 심리전: 큰 숫자 · 앞의 0, 제출 후 변경 불가, 기당
   assert.equal(win.participantId, s.idOf(fresh[2]));
   assert.ok(s.engine.data.gifts.some((g) => !g.voided && g.participantId === s.idOf(prev[0]) && g.prizeId === 'p4'));
   // 우승자 이름은 0 → 1, 두근두근 뒤에 공개
-  assert.equal((screenView(s.engine).round as { winner: unknown }).winner, null);
+  type Winners = { winners: { name: string; value: string | null }[] };
+  assert.deepEqual((screenView(s.engine).round as Winners).winners, []);
   s.advance(LUPI.introMs + LUPI.riseMs + LUPI.heartMs);
-  assert.equal((screenView(s.engine).round as { winner: { value: string } }).winner.value, '123456789012345678901234567890');
+  assert.deepEqual((screenView(s.engine).round as Winners).winners.map((w) => w.value), ['123456789012345678901234567890']);
   // 끝난 뒤 전체 숫자 공개: 진행자가 열기 전에는 없고, 열면 숫자마다 쓴 사람(작은 숫자부터, 제출 순)
   type Board = { total: number; winValue: string | null; rows: { value: string; count: number; names: string[]; win: boolean; again: boolean }[] };
   const boardOf = () => (screenView(s.engine).round as { board: Board | null }).board;
@@ -557,7 +555,7 @@ test('기록 전체 초기화: 확인 문구 필요, 참가자 삭제 · 토큰 
   assert.equal(d.questions.at(-1)!.text, '새 문항');
   assert.equal(d.settings.nsec.targetMs, 7770);
   // 초기화 뒤의 입장 화면은 ‘새 서버’가 아니므로 휴대폰은 토큰을 지우고 다시 입장
-  assert.deepEqual(playerView(s.engine, tokens[0]), { kind: 'enter' });
+  assert.deepEqual(playerView(s.engine, tokens[0]), { kind: 'enter', brand: '송년회 추첨' });
   assert.equal(s.engine.recentLogs.length, 1);
   assert.equal(s.engine.recentLogs[0].kind, 'reset');
   assert.equal(adminView(s.engine, 'admin').empty, false); // 일부러 비운 것이라 백업 복원 안내도 없음
@@ -638,7 +636,7 @@ test('백업 내보내기 → 빈 서버에 복원하면 같은 토큰으로 복
   const t = setup();
   // 재시작으로 텅 빈 새 서버: 관리자에게 복원 안내, 휴대폰은 토큰을 들고 기다림
   assert.equal(adminView(t.engine, 'admin').empty, true);
-  assert.deepEqual(playerView(t.engine, tokens[2]), { kind: 'enter', fresh: true });
+  assert.deepEqual(playerView(t.engine, tokens[2]), { kind: 'enter', fresh: true, brand: '송년회 추첨' });
   assert.ok(t.engine.restore(backup).ok);
   assert.equal(t.engine.data.epoch, s.engine.data.epoch);
   assert.equal(playerView(t.engine, tokens[2]).kind, 'lobby');
@@ -712,8 +710,303 @@ test('휴대폰 입력을 바뀐 문서만 저장해도, 다섯 게임 입력 �
   }
 });
 
-test('마라톤: 참가 마감 뒤 미리 계산한 경기를 출발에 쓰고, 그 사이 수상 자리 수가 바뀌면 출발 때 다시 계산', () => {
+test('마라톤: 참가 마감 뒤 미리 계산한 경기를 출발에 쓰고, 그 사이 수량이 바뀌면 출발 때 다시 계산', () => {
   const s = setup();
+  const tokens = seedPlayers(s, 10);
+  const preparedSeed = () => (s.engine as unknown as { preparedRace: { race: { seed: number } } | null }).preparedRace?.race.seed ?? null;
+  const enterRace = () => {
+    s.cmd({ type: 'entry.open' });
+    for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<MarathonRound>().no });
+    assert.equal(s.engine.prepare(), false); // 참가 마감 전에는 계산하지 않음
+    s.cmd({ type: 'entry.close' });
+  };
+  s.cmd({ type: 'round.create', prizeId: 'p1' });
+  enterRace();
+  assert.equal(s.engine.prepare(), true);
+  assert.equal(s.engine.prepare(), false); // 이미 계산해 둠
+  const seed = preparedSeed();
+  assert.ok(seed !== null);
+  assert.ok(!s.round<MarathonRound>().race); // 출발 전에는 회차에 없어 저장 · 화면으로 나가지 않음
+  s.cmd({ type: 'marathon.start' });
+  assert.equal(s.round<MarathonRound>().race!.seed, seed);
+  assert.equal(preparedSeed(), null);
+
+  // 다음 회차: 미리 계산한 뒤 남은 수량이 바뀌면 그 계산은 버리고 출발 때 새로 계산
+  s.cmd({ type: 'round.create', prizeId: 'p1', force: true });
+  enterRace();
+  assert.equal(s.engine.prepare(), true);
+  const stale = preparedSeed();
+  s.cmd({ type: 'prize.update', id: 'p1', quantity: 5 });
+  s.cmd({ type: 'marathon.start' });
+  const race = s.round<MarathonRound>().race!;
+  assert.notEqual(race.seed, stale);
+  assert.ok(race.runners.length === 10);
+});
+
+// ───────── 파티 경품추첨 버전(2026-12-13): 수상 인원 설정 · 중복 당첨 없음 · 숫자 심리전 여러 명 + 랜덤 추첨
+
+function partySetup(file = ':memory:') {
+  const s = setup(file);
+  s.cmd({ type: 'settings.update', patch: { edition: 'party' } });
+  return s;
+}
+
+test('행사 버전: 기본은 송년회, 바꾸면 제목 · 부제 · 날짜도 그 버전 기본값으로(직접 고친 문구는 그대로)', () => {
+  const s = setup();
+  assert.equal(s.engine.data.settings.edition, 'yearend');
+  assert.equal(s.engine.data.settings.title, '2026 송년회');
+  assert.equal(s.run({ type: 'settings.update', patch: { edition: 'xmas' as never } }).ok, false);
+  s.cmd({ type: 'settings.update', patch: { edition: 'party' } });
+  assert.equal(s.engine.data.settings.title, '2026 SSC 겨울파티');
+  assert.equal(s.engine.data.settings.dateText, '2026. 12. 19. (토)');
+  assert.equal(screenView(s.engine).brand, 'SSC 경품 추첨');
+  s.cmd({ type: 'settings.update', patch: { title: '우리 파티' } });
+  s.cmd({ type: 'settings.update', patch: { edition: 'yearend' } });
+  assert.equal(s.engine.data.settings.title, '우리 파티');
+  assert.equal(s.engine.data.settings.subtitle, '');
+  assert.equal(screenView(s.engine).brand, '송년회 추첨');
+});
+
+test('행사 버전: 송년회 버전은 수상 인원 설정과 상관없이 원래 규칙(마라톤 남은 수량만큼 · N초 1명 · 숫자 심리전 1명)', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 12);
+  s.cmd({ type: 'settings.update', patch: { marathonPlaces: 2, nsecWinners: 3, lupiWinners: 4 } });
+  s.cmd({ type: 'prize.update', id: 'p1', quantity: 5 });
+  s.cmd({ type: 'round.create', prizeId: 'p1', force: true });
+  const m = s.round<MarathonRound>();
+  assert.equal(m.edition, 'yearend');
+  assert.equal(m.places, undefined);
+  assert.equal(s.engine.marathonSlots(m), 5);
+  const lupi = s.engine.data.prizes.find((p) => p.game === 'lupi')!;
+  s.cmd({ type: 'round.create', prizeId: lupi.id, force: true });
+  assert.equal(s.round<LupiRound>().winners, undefined);
+  const nsec = s.engine.data.prizes.find((p) => p.game === 'nsec')!;
+  s.cmd({ type: 'round.create', prizeId: nsec.id, force: true });
+  assert.equal(s.round<NsecRound>().winners, undefined);
+  assert.equal(s.engine.nsecSlots(s.round<NsecRound>()), 1);
+  void tokens;
+});
+
+test('파티 경품추첨 · 마라톤 두 번(3개씩): 2차에는 1차 당첨자도 달리지만 상위권이면 또?(제외), 상품은 다음 후보에게 · 최종 수상자는 한 줄', () => {
+  const s = partySetup();
+  const tokens = seedPlayers(s, 12);
+  const prizes = s.engine.data.prizes;
+  assert.deepEqual(prizes.filter((p) => p.game === 'marathon').map((p) => [p.id, p.quantity]), [['p1', 3], ['p6', 3]]);
+  assert.deepEqual(prizes.map((p) => p.game), ['marathon', 'marathon', 'door', 'nsec', 'lupi', 'plane']);
+  assert.equal(prizes.reduce((n, p) => n + p.quantity, 0), 17);
+  const race = (prizeId: string) => {
+    s.cmd({ type: 'show.prize', prizeId });
+    s.cmd({ type: 'round.create', prizeId });
+    s.cmd({ type: 'entry.open' });
+    for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<MarathonRound>().no });
+    s.cmd({ type: 'entry.close' });
+    s.cmd({ type: 'marathon.start' });
+    s.advance(MARATHON.countdownMs + s.round<MarathonRound>().race!.durationMs + 10);
+    s.cmd({ type: 'marathon.result' });
+    return s.round<MarathonRound>();
+  };
+  // 발표용 화면 상품 소개: 진행 순서 · 1차 / 2차
+  s.cmd({ type: 'show.prize', prizeId: 'p6' });
+  assert.deepEqual(
+    (({ order, series, gameName }) => ({ order, series, gameName }))(screenView(s.engine).prize!),
+    { order: 2, series: '2차', gameName: '매스 마라톤 2차' },
+  );
+  const r1 = race('p1');
+  const first = s.engine.data.wins.filter((w) => !w.voided && w.prizeId === 'p1').map((w) => w.participantId);
+  assert.equal(first.length, 3);
+  assert.equal(r1.awards!.length, 3);
+  // 1차가 끝나면 다음 동작은 2차 마라톤 상품 소개
+  assert.deepEqual(adminView(s.engine, 'admin').actions.find((a) => a.primary)?.cmd, { type: 'show.prize', prizeId: 'p6' });
+  const r2 = race('p6');
+  const second = s.engine.data.wins.filter((w) => !w.voided && w.prizeId === 'p6').map((w) => w.participantId);
+  assert.equal(second.length, 3);
+  assert.ok(second.every((id) => !first.includes(id))); // 한 사람은 전체에서 한 번만
+  // 2차에서 1차 당첨자가 수상 자리에 오면 또?(제외) — 중복 당첨이 없어 작은 선물도 없음
+  const again = r2.awards!.filter((a) => a.kind === 'again').map((a) => a.participantId);
+  assert.ok(again.every((id) => first.includes(id)));
+  assert.equal(s.engine.data.gifts.length, 0);
+  // 최종 수상자 화면: 같은 텀블러는 한 줄에 6명
+  s.cmd({ type: 'show.finale' });
+  const fin = screenView(s.engine).finale!;
+  const tumbler = fin.prizes.filter((p) => p.name === '냉(COLD) 전용 591ML 스탠리텀블러');
+  assert.equal(tumbler.length, 1);
+  assert.equal(tumbler[0].winners.length, 6);
+  assert.equal(fin.prizes.length, 5);
+});
+
+test('파티 경품추첨 · 정확히 N초: 연습은 당첨 없음, 실전은 가장 높은 상품 후보가 수상하고 위의 기당첨자는 제외', () => {
+  const s = partySetup();
+  const tokens = seedPlayers(s, 12);
+  const prevIds = new Set(runMarathon(s, tokens));
+  const prevToken = tokens.find((tk) => prevIds.has(s.idOf(tk)))!;
+  const others = tokens.filter((tk) => !prevIds.has(s.idOf(tk)));
+
+  const play = (targetMs: number, practice: boolean, records: [string, number][]) => {
+    s.cmd({ type: 'round.create', prizeId: 'p3', force: true });
+    s.cmd({ type: 'nsec.config', targetMs, practice });
+    s.cmd({ type: 'entry.open' });
+    const no = s.round<NsecRound>().no;
+    for (const [tk] of records) assert.ok(s.act(tk, { type: 'join', roundNo: no }).ok);
+    s.cmd({ type: 'entry.close' });
+    s.cmd({ type: 'nsec.start' });
+    assert.equal(playerView(s.engine, records[0][0]).kind, 'nsec');
+    s.advance(NSEC.countdownMs + targetMs + 3000);
+    for (const [tk, ms] of records) assert.ok(s.act(tk, { type: 'nsec', roundNo: no, ms, status: 'ok' }).ok);
+    // 모두 누르면 바로 마감
+    assert.equal(s.round<NsecRound>().stage, 'closed');
+    s.cmd({ type: 'nsec.reveal' });
+    return s.round<NsecRound>();
+  };
+
+  const practice = play(5000, true, [[others[0], 5001], [others[1], 4900]]);
+  assert.deepEqual(practice.awards, []);
+  assert.equal(s.engine.remaining('p3'), 3);
+
+  // 기당첨자가 1위(오차 1ms), 상품 후보가 2위 → 1위 작은 선물, 2위 마우스
+  const real = play(7700, false, [[prevToken, 7701], [others[0], 7710], [others[1], 7600]]);
+  assert.deepEqual(real.awards!.map((a) => a.kind), ['again', 'win']);
+  assert.equal(real.awards![1].participantId, s.idOf(others[0]));
+  assert.equal(s.engine.remaining('p3'), 2);
+  // 순위표: 하위부터 공개되고 1위는 마지막
+  s.advance(0);
+  let sv = screenView(s.engine).round as { reveal: { rows: { rank: number; again: boolean }[] } };
+  assert.deepEqual(sv.reveal.rows.map((r) => r.rank), [3]);
+  s.advance(NSEC.rowMs * 2 + NSEC.firstDelayMs);
+  sv = screenView(s.engine).round as { reveal: { rows: { rank: number; again: boolean }[] } };
+  assert.deepEqual(sv.reveal.rows.map((r) => r.rank), [3, 2, 1]);
+  assert.equal(sv.reveal.rows.at(-1)!.again, true);
+});
+
+test('파티 경품추첨 · 숫자 심리전: 큰 숫자 · 앞의 0, 제출 후 변경 불가, 기당첨자 유일값은 또?(제외) 후 다음 유일값, 공개 전 집계 비공개', () => {
+  const s = partySetup();
+  const tokens = seedPlayers(s, 10);
+  const prevIds = new Set(runMarathon(s, tokens));
+  const prev = tokens.filter((tk) => prevIds.has(s.idOf(tk)));
+  const fresh = tokens.filter((tk) => !prevIds.has(s.idOf(tk)));
+  s.cmd({ type: 'round.create', prizeId: 'p4' });
+  s.cmd({ type: 'entry.open' });
+  const no = s.round<LupiRound>().no;
+  const submit = (tk: string, value: string) => s.act(tk, { type: 'lupi', roundNo: no, sub: 1, value });
+  assert.equal(submit(fresh[0], '0').ok, false);
+  assert.equal(submit(fresh[0], '-1').ok, false);
+  assert.equal(submit(fresh[0], '1.5').ok, false);
+  assert.ok(submit(prev[0], '0001').ok); // 기당첨자의 1(유일)
+  assert.equal(submit(prev[0], '2').ok, false); // 바꿀 수 없음
+  assert.ok(submit(fresh[0], '2').ok);
+  assert.ok(submit(fresh[1], '2').ok);
+  assert.ok(submit(fresh[2], '123456789012345678901234567890').ok);
+  assert.ok(submit(fresh[3], '123456789012345678901234567891').ok);
+  assert.equal(playerView(s.engine, fresh[0]).kind, 'done');
+  // 마감 전후로 발표용 화면에 숫자별 집계 없음
+  assert.deepEqual((screenView(s.engine).round as { cells: unknown[] }).cells, []);
+  s.cmd({ type: 'lupi.close' });
+  assert.deepEqual((screenView(s.engine).round as { cells: unknown[] }).cells, []);
+  assert.equal(s.run({ type: 'lupi.board', show: true }).ok, false); // 전체 숫자 공개는 끝난 뒤에만
+  s.cmd({ type: 'lupi.reveal' }); // 자동 공개
+  // 칸: 1(1명, 기당첨자) → 2(2명) → 3~…889(묶음) → …890(1명, 우승)
+  const current = () => {
+    const sub = s.round<LupiRound>().subs[0];
+    const i = sub.shown - 1;
+    return { cell: sub.cells![i], timing: lupiCellTiming(sub.cells![i].count, i === sub.winnerCell, sub.cells![i].again) };
+  };
+  const shownCell = () => (screenView(s.engine).round as { cells: { count: number; names: string[] | null }[] }).cells.at(-1)!;
+  s.advance(current().timing.total);
+  // 2명 칸: 두근두근이 끝나기 전에는 쓴 사람 목록이 없고, 끝나면 제출 순서대로 나옴
+  const dup = current();
+  assert.equal(dup.cell.count, 2);
+  assert.equal(shownCell().names, null);
+  s.advance(dup.timing.nameIn);
+  assert.deepEqual(shownCell().names, [0, 1].map((i) => s.engine.nameOf(s.idOf(fresh[i]))));
+  s.advance(dup.timing.total - dup.timing.nameIn);
+  s.advance(current().timing.total); // 묶음 0명 칸
+  const r = s.round<LupiRound>();
+  assert.equal(r.stage, 'done');
+  const win = s.engine.data.wins.find((w) => !w.voided && w.prizeId === 'p4')!;
+  assert.equal(win.participantId, s.idOf(fresh[2]));
+  assert.equal(s.engine.data.gifts.length, 0); // 기당첨자는 제외(작은 선물 없음)
+  // 우승자 이름은 0 → 1, 두근두근 뒤에 공개
+  const winnersOf = () => (screenView(s.engine).round as { winners: { name: string; value: string | null }[] }).winners;
+  assert.deepEqual(winnersOf(), []);
+  s.advance(LUPI.introMs + LUPI.riseMs + LUPI.heartMs);
+  assert.deepEqual(winnersOf().map((w) => w.value), ['123456789012345678901234567890']);
+  // 끝난 뒤 전체 숫자 공개: 진행자가 열기 전에는 없고, 열면 숫자마다 쓴 사람(작은 숫자부터, 제출 순)
+  type Board = { total: number; winValue: string | null; rows: { value: string; count: number; names: string[]; win: boolean; again: boolean }[] };
+  const boardOf = () => (screenView(s.engine).round as { board: Board | null }).board;
+  assert.equal(boardOf(), null);
+  s.advance(10_000); // 당첨 연출이 끝난 뒤
+  assert.equal(adminView(s.engine, 'admin').actions.find((a) => a.primary)?.cmd.type, 'lupi.board');
+  s.cmd({ type: 'lupi.board', show: true });
+  const board = boardOf()!;
+  assert.equal(board.total, 5);
+  assert.equal(board.winValue, '123456789012345678901234567890');
+  assert.deepEqual(
+    board.rows.map((x) => [x.value, x.count, x.win, x.again]),
+    [
+      ['1', 1, false, true], // 기당첨자가 혼자 쓴 1(또?)
+      ['2', 2, false, false],
+      ['123456789012345678901234567890', 1, true, false],
+      ['123456789012345678901234567891', 1, false, false], // 혼자 썼지만 더 작은 유일값에 진 “아까운 숫자”
+    ],
+  );
+  assert.deepEqual(board.rows[1].names, [0, 1].map((i) => s.engine.nameOf(s.idOf(fresh[i]))));
+  // 연 뒤에는 다음 상품이 다음 동작, 닫기도 가능
+  const after = adminView(s.engine, 'admin').actions;
+  assert.notEqual(after.find((a) => a.primary)?.cmd.type, 'lupi.board');
+  assert.ok(after.some((a) => a.cmd.type === 'lupi.board' && !a.primary));
+  s.cmd({ type: 'lupi.board', show: false });
+  assert.equal(boardOf(), null);
+});
+
+test('파티 경품추첨 · 숫자 심리전: 유일한 숫자가 없으면 숫자를 낸 사람 중에서 랜덤 추첨(수동 공개는 진행자가 누름)', () => {
+  const s = partySetup();
+  const [a, b, c, d, e] = seedPlayers(s, 5);
+  s.cmd({ type: 'settings.update', patch: { lupiRevealMode: 'manual' } });
+  s.cmd({ type: 'round.create', prizeId: 'p4' });
+  s.cmd({ type: 'entry.open' });
+  const no = s.round<LupiRound>().no;
+  for (const [tk, v] of [[a, '3'], [b, '3'], [c, '9'], [d, '9']] as const) s.act(tk, { type: 'lupi', roundNo: no, sub: 1, value: v });
+  s.advance(s.round<LupiRound>().timeLimitSec * 1000 + LUPI.graceMs + 1); // 시간이 지나 자동 마감
+  assert.equal(s.round<LupiRound>().stage, 'closed');
+  s.cmd({ type: 'lupi.reveal' });
+  while (s.round<LupiRound>().stage === 'reveal') {
+    s.advance(10_000); // 한 칸 연출이 끝나야 다음 칸(2명 이상 칸은 쓴 사람 목록까지 보여 줌)
+    s.cmd({ type: 'lupi.step' });
+  }
+  assert.equal(s.round<LupiRound>().stage, 'draw');
+  type Draw = { need: number; pool: number; at: number; names: string[] | null };
+  const drawOf = () => (screenView(s.engine).round as { draw: Draw | null }).draw!;
+  assert.deepEqual([drawOf().need, drawOf().pool, drawOf().at, drawOf().names], [1, 4, 0, null]); // 숫자를 안 낸 e는 대상 아님
+  s.advance(10_000);
+  assert.equal(adminView(s.engine, 'admin').actions.find((x) => x.primary)?.cmd.type, 'lupi.draw');
+  s.cmd({ type: 'lupi.draw' });
+  assert.equal(s.round<LupiRound>().stage, 'done');
+  const wins = s.engine.data.wins.filter((w) => !w.voided && w.prizeId === 'p4').map((w) => w.participantId);
+  assert.equal(wins.length, 1);
+  assert.ok([a, b, c, d].map((tk) => s.idOf(tk)).includes(wins[0]));
+  assert.ok(!wins.includes(s.idOf(e)));
+  // 뽑힌 사람은 이름이 돌아간 뒤에 공개
+  assert.equal(drawOf().names, null);
+  s.advance(LUPI.drawSpinMs);
+  assert.deepEqual(drawOf().names, [s.engine.nameOf(wins[0])]);
+  assert.deepEqual((screenView(s.engine).round as { winners: { name: string; value: string | null }[] }).winners, [{ name: s.engine.nameOf(wins[0]), value: null }]);
+});
+
+test('파티 경품추첨 · 숫자 심리전: 아무도 내지 않았으면 재제출', () => {
+  const s = partySetup();
+  const [a] = seedPlayers(s, 2);
+  s.cmd({ type: 'round.create', prizeId: 'p4' });
+  s.cmd({ type: 'entry.open' });
+  const no = s.round<LupiRound>().no;
+  s.cmd({ type: 'lupi.close' });
+  s.cmd({ type: 'lupi.reveal' });
+  assert.equal(s.round<LupiRound>().stage, 'nowinner');
+  s.cmd({ type: 'lupi.resubmit' });
+  assert.equal(s.round<LupiRound>().subs.length, 2);
+  assert.ok(s.act(a, { type: 'lupi', roundNo: no, sub: 2, value: '1' }).ok);
+});
+
+test('파티 경품추첨 · 마라톤: 참가 마감 뒤 미리 계산한 경기를 출발에 쓰고, 그 사이 수상 자리 수가 바뀌면 출발 때 다시 계산', () => {
+  const s = partySetup();
   const tokens = seedPlayers(s, 10);
   const preparedSeed = () => (s.engine as unknown as { preparedRace: { race: { seed: number } } | null }).preparedRace?.race.seed ?? null;
   const enterRace = () => {
@@ -745,30 +1038,29 @@ test('마라톤: 참가 마감 뒤 미리 계산한 경기를 출발에 쓰고, 
   assert.ok(race.runners.length === 10);
 });
 
-// ───────── 수상 인원 설정(2026-12-13): 마라톤 순위 · N초 인원 · 숫자 심리전 같이 쓴 인원
-
-test('설정: 수상 순위 · 인원은 범위를 벗어나면 거절하고, 예전 저장 파일에 없으면 기본값', () => {
-  const s = setup();
+test('파티 경품추첨 · 설정: 수상 순위 · 인원은 범위를 벗어나면 거절하고, 예전 저장 파일에 없으면 기본값', () => {
+  const s = partySetup();
   assert.equal(s.engine.data.settings.marathonPlaces, 3);
   assert.equal(s.engine.data.settings.nsecWinners, 1);
-  assert.equal(s.engine.data.settings.lupiGroup, 1);
+  assert.equal(s.engine.data.settings.lupiWinners, 1);
   assert.equal(s.run({ type: 'settings.update', patch: { marathonPlaces: 0 } }).ok, false);
   assert.equal(s.run({ type: 'settings.update', patch: { nsecWinners: 51 } }).ok, false);
-  assert.equal(s.run({ type: 'settings.update', patch: { lupiGroup: 1.5 } }).ok, false);
-  s.cmd({ type: 'settings.update', patch: { marathonPlaces: 5, nsecWinners: 4, lupiGroup: 3 } });
-  assert.deepEqual([s.engine.data.settings.marathonPlaces, s.engine.data.settings.nsecWinners, s.engine.data.settings.lupiGroup], [5, 4, 3]);
+  assert.equal(s.run({ type: 'settings.update', patch: { lupiWinners: 1.5 } }).ok, false);
+  assert.equal(s.run({ type: 'settings.update', patch: { lupiWinners: 51 } }).ok, false);
+  s.cmd({ type: 'settings.update', patch: { marathonPlaces: 5, nsecWinners: 4, lupiWinners: 6 } });
+  assert.deepEqual([s.engine.data.settings.marathonPlaces, s.engine.data.settings.nsecWinners, s.engine.data.settings.lupiWinners], [5, 4, 6]);
   // 예전 백업(설정 세 값이 없음)을 복원하면 기본값으로 채움
   const backup = JSON.parse(JSON.stringify(s.engine.backup()));
   delete backup.data.settings.marathonPlaces;
   delete backup.data.settings.nsecWinners;
-  delete backup.data.settings.lupiGroup;
-  const t = setup();
+  delete backup.data.settings.lupiWinners;
+  const t = partySetup();
   assert.ok(t.engine.restore(backup).ok);
-  assert.deepEqual([t.engine.data.settings.marathonPlaces, t.engine.data.settings.nsecWinners, t.engine.data.settings.lupiGroup], [3, 1, 1]);
+  assert.deepEqual([t.engine.data.settings.marathonPlaces, t.engine.data.settings.nsecWinners, t.engine.data.settings.lupiWinners], [3, 1, 1]);
 });
 
-test('마라톤: 정한 순위까지만 수상하고, 남은 상품 수량이 더 적으면 수량만큼', () => {
-  const s = setup();
+test('파티 경품추첨 · 마라톤: 정한 순위까지만 수상하고, 남은 상품 수량이 더 적으면 수량만큼', () => {
+  const s = partySetup();
   const tokens = seedPlayers(s, 20);
   s.cmd({ type: 'prize.update', id: 'p1', quantity: 10 });
   s.cmd({ type: 'settings.update', patch: { marathonPlaces: 5 } });
@@ -793,8 +1085,8 @@ test('마라톤: 정한 순위까지만 수상하고, 남은 상품 수량이 �
   assert.equal(s.engine.remaining('p1'), 0);
 });
 
-test('정확히 N초: 상위 N명이 수상하고, 그 사이 기당첨자는 작은 선물 · 발표용 화면에 수상 인원', () => {
-  const s = setup();
+test('파티 경품추첨 · 정확히 N초: 상위 N명이 수상하고, 그 사이 기당첨자는 제외 · 발표용 화면에 수상 인원', () => {
+  const s = partySetup();
   const tokens = seedPlayers(s, 12);
   const prevIds = new Set(runMarathon(s, tokens));
   const prevToken = tokens.find((tk) => prevIds.has(s.idOf(tk)))!;
@@ -818,27 +1110,26 @@ test('정확히 N초: 상위 N명이 수상하고, 그 사이 기당첨자는 �
   assert.equal(s.engine.remaining('p3'), 0);
 });
 
-test('숫자 심리전: 정확히 N명이 같이 쓴 가장 작은 숫자가 당첨, 모두 기당첨자인 칸은 넘어감, 상품이 N개보다 적으면 시작 불가', () => {
-  const s = setup();
+test('파티 경품추첨 · 숫자 심리전: 혼자 쓴 숫자를 작은 것부터 N명, 기당첨자는 건너뜀, 모자란 인원은 자동으로 랜덤 추첨', () => {
+  const s = partySetup();
   const tokens = seedPlayers(s, 16);
   const prevIds = new Set(runMarathon(s, tokens));
   const prev = tokens.filter((tk) => prevIds.has(s.idOf(tk)));
   const fresh = tokens.filter((tk) => !prevIds.has(s.idOf(tk)));
-  s.cmd({ type: 'settings.update', patch: { lupiGroup: 3 } });
+  s.cmd({ type: 'settings.update', patch: { lupiWinners: 4 } });
+  s.cmd({ type: 'prize.update', id: 'p4', quantity: 4 });
   s.cmd({ type: 'round.create', prizeId: 'p4', force: true });
-  assert.equal(s.round<LupiRound>().group, 3);
-  // 상품(버추오머신)이 1개뿐이라 3명이 함께 당첨될 수 없음
-  assert.equal(s.run({ type: 'entry.open' }).ok, false);
-  s.cmd({ type: 'prize.update', id: 'p4', quantity: 3 });
+  assert.equal(s.round<LupiRound>().winners, 4);
   s.cmd({ type: 'entry.open' });
   const no = s.round<LupiRound>().no;
-  assert.equal((playerView(s.engine, fresh[0]) as { group: number }).group, 3);
+  assert.equal((playerView(s.engine, fresh[0]) as { winners: number }).winners, 4);
   const plan: [string, string][] = [
-    [fresh[0], '1'], // 1: 1명 → 탈락
-    [prev[0], '2'], [prev[1], '2'], [prev[2], '2'], // 2: 3명 모두 기당첨자 → 작은 선물, 넘어감
-    [fresh[1], '3'], [fresh[2], '3'], // 3: 2명 → 탈락
-    [fresh[3], '4'], [prev[3], '4'], [fresh[4], '4'], // 4: 3명(기당첨자 1명) → 우승 칸
-    [fresh[5], '5'], [fresh[6], '5'], [fresh[7], '5'], // 5: 3명이지만 더 큼
+    [fresh[0], '1'], [fresh[1], '1'], // 1: 2명 → 탈락
+    [prev[0], '2'], // 2: 혼자 썼지만 기당첨자 → 제외
+    [fresh[2], '3'], // 3: 1번째 당첨
+    [fresh[3], '4'], // 4: 2번째 당첨
+    [fresh[4], '5'], [fresh[5], '5'], // 5: 2명 → 탈락
+    [fresh[6], '7'], // 7: 3번째 당첨, 유일한 숫자는 여기까지 → 1명 랜덤
   ];
   for (const [tk, v] of plan) {
     s.advance(10);
@@ -846,30 +1137,34 @@ test('숫자 심리전: 정확히 N명이 같이 쓴 가장 작은 숫자가 당
   }
   s.cmd({ type: 'lupi.close' });
   const sub = s.round<LupiRound>().subs[0];
-  assert.deepEqual(sub.cells!.map((c) => [c.from, c.count, c.again]), [['1', 1, false], ['2', 3, true], ['3', 2, false], ['4', 3, false], ['5', 3, false]]);
-  assert.equal(sub.winnerCell, 3);
+  assert.equal(sub.target, 4);
+  assert.deepEqual(sub.winnerCells!.map((i) => sub.cells![i].from), ['3', '4', '7']);
+  assert.equal(sub.winnerCell, -1); // 4명을 못 채워 끝까지 공개
   s.cmd({ type: 'lupi.reveal' });
   for (let i = 0; i < 20 && s.round<LupiRound>().stage === 'reveal'; i++) s.advance(15_000);
+  // 자동 공개: 마지막 칸 연출이 끝나면 알아서 랜덤 추첨
+  for (let i = 0; i < 5 && s.round<LupiRound>().stage === 'draw'; i++) s.advance(5_000);
   assert.equal(s.round<LupiRound>().stage, 'done');
   const wins = s.engine.data.wins.filter((w) => !w.voided && w.prizeId === 'p4').map((w) => w.participantId);
-  assert.deepEqual(wins, [fresh[3], fresh[4]].map((tk) => s.idOf(tk)));
-  const gifts = s.engine.data.gifts.filter((g) => !g.voided && g.prizeId === 'p4').map((g) => g.participantId);
-  assert.deepEqual(gifts.sort(), [prev[0], prev[1], prev[2], prev[3]].map((tk) => s.idOf(tk)).sort());
-  // 발표용 화면: 우승 칸은 쓴 사람 목록과 기당첨자 표시, 우승자 이름은 · 로 이어서
-  s.advance(10_000);
-  const sv = screenView(s.engine).round as { cells: { names: string[] | null; prevs: boolean[] | null; win: boolean }[]; winner: { name: string; value: string } };
-  const winCell = sv.cells.find((c) => c.win)!;
-  assert.deepEqual(winCell.names, [fresh[3], prev[3], fresh[4]].map((tk) => s.engine.nameOf(s.idOf(tk))));
-  assert.deepEqual(winCell.prevs, [false, true, false]);
-  assert.equal(sv.winner.value, '4');
-  assert.equal(sv.cells[0].names!.length, 1); // 당첨 인원이 2명 이상이면 1명 칸도 쓴 사람 목록
+  assert.deepEqual(wins.slice(0, 3), [fresh[2], fresh[3], fresh[6]].map((tk) => s.idOf(tk)));
+  assert.equal(wins.length, 4);
+  // 랜덤은 숫자를 낸 사람 중 아직 당첨되지 않은 사람에서만(기당첨자 prev[0] 제외)
+  assert.ok([fresh[0], fresh[1], fresh[4], fresh[5]].map((tk) => s.idOf(tk)).includes(wins[3]));
+  assert.equal(s.engine.data.gifts.length, 0);
+  assert.equal(s.engine.remaining('p4'), 0);
+  s.advance(LUPI.drawSpinMs);
+  const sv = screenView(s.engine).round as { target: number; winners: { name: string; value: string | null }[]; cells: { winNo: number; again: boolean }[] };
+  assert.equal(sv.target, 4);
+  assert.deepEqual(sv.winners.map((w) => w.value), ['3', '4', '7', null]);
+  assert.deepEqual(sv.cells.filter((c) => c.winNo > 0).map((c) => c.winNo), [1, 2, 3]);
+  assert.equal(sv.cells.find((c) => c.again) !== undefined, true);
 });
 
-test('숫자 심리전: 당첨 인원 1명(기본)은 예전처럼 가장 작은 유일한 숫자', () => {
-  const s = setup();
+test('파티 경품추첨 · 숫자 심리전: 당첨 인원 1명(기본)은 예전처럼 가장 작은 유일한 숫자', () => {
+  const s = partySetup();
   const tokens = seedPlayers(s, 4);
   s.cmd({ type: 'round.create', prizeId: 'p4' });
-  assert.equal(s.round<LupiRound>().group, 1);
+  assert.equal(s.round<LupiRound>().winners, 1);
   s.cmd({ type: 'entry.open' });
   const no = s.round<LupiRound>().no;
   for (const [tk, v] of [[tokens[0], '1'], [tokens[1], '1'], [tokens[2], '2'], [tokens[3], '3']] as const) s.act(tk, { type: 'lupi', roundNo: no, sub: 1, value: v });
@@ -878,4 +1173,13 @@ test('숫자 심리전: 당첨 인원 1명(기본)은 예전처럼 가장 작은
   for (let i = 0; i < 20 && s.round<LupiRound>().stage === 'reveal'; i++) s.advance(15_000);
   const wins = s.engine.data.wins.filter((w) => !w.voided && w.prizeId === 'p4').map((w) => w.participantId);
   assert.deepEqual(wins, [s.idOf(tokens[2])]);
+  // 당첨 인원을 상품 수량보다 크게 정해도 수량만큼만 뽑음
+  s.cmd({ type: 'settings.update', patch: { lupiWinners: 5 } });
+  s.cmd({ type: 'prize.update', id: 'p4', quantity: 3 });
+  s.cmd({ type: 'round.create', prizeId: 'p4', force: true });
+  s.cmd({ type: 'entry.open' });
+  const no2 = s.round<LupiRound>().no;
+  for (const [tk, v] of [[tokens[0], '5'], [tokens[1], '6']] as const) s.act(tk, { type: 'lupi', roundNo: no2, sub: 1, value: v });
+  s.cmd({ type: 'lupi.close' });
+  assert.equal(s.round<LupiRound>().subs[0].target, 2); // 남은 수량 2개
 });

@@ -93,7 +93,7 @@ export function NsecPanel({ r, marks }: { r: NsecRound; marks: Marks }) {
           )}
         </Card>
       )}
-      {r.stage === 'reveal' && <Awards slots={r.awards} practice={r.practice} />}
+      {r.stage === 'reveal' && <Awards slots={r.awards} practice={r.practice} party={r.edition === 'party'} />}
       <Entrants r={r} marks={marks} />
     </>
   );
@@ -148,7 +148,7 @@ function NsecConfig({ r, editable }: { r: NsecRound; editable: boolean }) {
           {formatTarget(r.targetMs)}
           <small>초</small>
         </span>
-        <Badge tone={r.practice ? 'info' : 'win'}>{r.practice ? '연습 — 당첨 없음' : `실전 — 상위 ${r.winners ?? 1}명 당첨`}</Badge>
+        <Badge tone={r.practice ? 'info' : 'win'}>{r.practice ? '연습 — 당첨 없음' : (r.winners ?? 1) > 1 ? `실전 — 상위 ${r.winners}명 당첨` : '실전 — 1명 당첨'}</Badge>
       </div>
       <div className="ad-field-row">
         <span className="ad-field-k">프리셋</span>

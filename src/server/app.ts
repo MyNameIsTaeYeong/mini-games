@@ -8,6 +8,7 @@ import express from 'express';
 import QRCode from 'qrcode';
 import { Server } from 'socket.io';
 import { GAME_NAMES } from '../shared/games.ts';
+import { EDITIONS } from '../shared/editions.ts';
 import { Store } from './db.ts';
 import { Engine } from './engine.ts';
 import { attachRealtime, safeEqual } from './realtime.ts';
@@ -63,7 +64,7 @@ export async function createApp(options: AppOptions) {
   });
 
   app.get('/api/winners.csv', requireKey, (_req, res) => {
-    const name = `SSC겨울파티-당첨결과-${stamp(engine.now())}.csv`;
+    const name = `${EDITIONS[engine.data.settings.edition].csv}-당첨결과-${stamp(engine.now())}.csv`;
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="winners.csv"; filename*=UTF-8''${encodeURIComponent(name)}`);
     res.setHeader('Cache-Control', 'no-store');

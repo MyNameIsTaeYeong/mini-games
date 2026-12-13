@@ -4,7 +4,8 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import type { NsecRow, ScreenNsec, ScreenPrize } from '../../../../shared/types.ts';
 import { formatError, formatSec, formatTarget } from '../../../../shared/format.ts';
-import { GAME_RULES } from '../../../../shared/games.ts';
+import { gameRules } from '../../../../shared/games.ts';
+import { useParty } from '../../edition.ts';
 import { NSEC } from '../../../../shared/timing.ts';
 import { serverNow } from '../../../lib/realtime.ts';
 import { AgainBadge, GiftNote } from '../../components/AgainBadge.tsx';
@@ -76,6 +77,7 @@ function TopBar({ round, label }: { round: ScreenNsec; label: string }) {
 
 function Intro({ round, label, prize }: { round: ScreenNsec; label: string; prize: ScreenPrize | null }) {
   const side = round.stage === 'entry' || round.stage === 'ready';
+  const party = useParty();
   return (
     <div className={`nsec-intro${side ? ' has-side' : ''}`}>
       <section className="nsec-intro-main">
@@ -98,7 +100,7 @@ function Intro({ round, label, prize }: { round: ScreenNsec; label: string; priz
           <div className="nsec-intro-prize is-practice">연습 라운드 — 상품 없음</div>
         )}
         <ol className="nsec-rules">
-          {GAME_RULES.nsec.map((rule) => (
+          {gameRules('nsec', party).map((rule) => (
             <li key={rule}>{rule}</li>
           ))}
         </ol>

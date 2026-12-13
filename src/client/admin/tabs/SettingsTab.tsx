@@ -1,6 +1,7 @@
-// 설정 탭: 행사 정보, 게임 제한 시간 · 공개 방식, N초 진행 시간 표시, 효과음
+// 설정 탭: 행사 버전(송년회 · 파티 경품추첨), 행사 정보, 게임 제한 시간 · 공개 방식, N초 진행 시간 표시, 효과음
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Settings } from '../../../shared/types.ts';
+import { EDITIONS, type Edition } from '../../../shared/editions.ts';
 import { formatTarget } from '../../../shared/format.ts';
 import { useAdmin } from '../context.ts';
 import { parseVisible } from '../round/NsecPanel.tsx';
@@ -16,6 +17,7 @@ export default function SettingsTab() {
         <h2>설정</h2>
       </div>
       <div className="ad-settings">
+        <EditionPick />
         <EventInfo />
         <Sound />
         <GameTimes />
@@ -23,6 +25,36 @@ export default function SettingsTab() {
         <NsecVisible />
       </div>
     </fieldset>
+  );
+}
+
+/** 행사 버전: 송년회(원래 규칙)와 파티 경품추첨(수상 인원 설정 · 중복 당첨 없음) */
+function EditionPick() {
+  const { view, send, pending } = useAdmin();
+  const edition = view.settings.edition;
+  const cur = view.round;
+  const running = cur !== null && cur.edition !== undefined && cur.edition !== edition && cur.stage !== 'setup';
+  return (
+    <Card title="행사 버전" meta="새로 준비하는 게임부터 적용돼요 · 이미 진행 중인 게임은 시작할 때의 버전 그대로">
+      <div className="ad-form">
+        <div className="ad-form-row">
+          <span>버전</span>
+          <span className="ad-inline-form">
+            <Segmented
+              label="행사 버전"
+              value={edition}
+              options={(Object.keys(EDITIONS) as Edition[]).map((k) => ({ value: k, label: EDITIONS[k].label }))}
+              disabled={pending('settings.update')}
+              onChange={(v) =>
+                void send({ type: 'settings.update', patch: { edition: v } }, { key: 'settings.edition', done: `${EDITIONS[v].label}으로 바꿨어요. 행사명 · 부제 · 날짜도 그 버전 기본값으로 바뀌어요(직접 고친 문구는 그대로).` })
+              }
+            />
+          </span>
+        </div>
+        <p className="ad-muted ad-small">{EDITIONS[edition].note}</p>
+        {running && <p className="ad-muted ad-small">지금 진행 중인 게임은 이전 버전 규칙으로 끝까지 진행돼요.</p>}
+      </div>
+    </Card>
   );
 }
 
@@ -156,8 +188,10 @@ function GameTimes() {
 function WinnerCounts() {
   const { view, send } = useAdmin();
   const s = view.settings;
+  // 송년회 버전은 원래 규칙(마라톤 남은 수량만큼 · N초 1명 · 숫자 심리전 1명)이라 이 설정을 쓰지 않음
+  if (s.edition !== 'party') return null;
   return (
-    <Card title="수상 인원" meta="상품 수량이 더 적으면 수량만큼만 · 결과가 나오기 전 회차에 바로 적용돼요">
+    <Card title="수상 인원" meta="상품 수량이 더 적으면 수량만큼만 · 결과가 나오기 전 회차에 바로 적용돼요 · 먼저 당첨된 분은 다음 게임에 참여해도 상품에서 제외돼요">
       <div className="ad-form">
         <SecondsField
           label="매스 마라톤 수상 순위"
@@ -180,11 +214,11 @@ function WinnerCounts() {
         <SecondsField
           label="숫자 심리전 당첨 인원"
           unit="명"
-          value={s.lupiGroup}
+          value={s.lupiWinners}
           min={1}
-          max={20}
-          hint="정확히 이 인원이 같이 쓴 숫자 중 가장 작은 숫자가 당첨(1명이면 유일한 숫자)"
-          onSave={(n) => send({ type: 'settings.update', patch: { lupiGroup: n } }, { key: 'settings.lupiGroup', done: `숫자 심리전은 ${n}명이 같이 쓴 숫자가 당첨이에요.` })}
+          max={50}
+          hint="혼자 쓴 숫자를 작은 것부터 1명씩 이 인원까지, 모자라면 나머지는 숫자를 낸 사람 중 랜덤"
+          onSave={(n) => send({ type: 'settings.update', patch: { lupiWinners: n } }, { key: 'settings.lupiWinners', done: `숫자 심리전은 ${n}명을 뽑아요.` })}
         />
       </div>
     </Card>

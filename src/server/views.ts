@@ -11,21 +11,24 @@ import type {
   PlaneRound,
   PlayerMe,
   PlayerView,
+  PlayerViewBody,
   Prize,
   Round,
   ScreenAward,
   ScreenLupiBoard,
+  ScreenLupiDraw,
   ScreenPerson,
   ScreenPrize,
   ScreenRound,
   ScreenView,
 } from '../shared/types.ts';
 import { GAME_NAMES, NSEC_PRESETS } from '../shared/games.ts';
+import { EDITIONS } from '../shared/editions.ts';
 import { formatTarget } from '../shared/format.ts';
 import { compareDecimal } from '../shared/lupi.ts';
 import { nameKey } from '../shared/names.ts';
-import { DOOR, NSEC, PLANE, lupiCellTiming, lupiListCell, nsecRowOffset } from '../shared/timing.ts';
-import { Engine, nsecRevealRows } from './engine.ts';
+import { DOOR, NSEC, PLANE, LUPI, lupiCellTiming, nsecRowOffset } from '../shared/timing.ts';
+import { Engine, lupiTarget, lupiWinCells, nsecRevealRows } from './engine.ts';
 import { finishOrder } from './games/marathon.ts';
 import { openPositions } from './games/cards.ts';
 import { eligibleMessages } from './games/plane.ts';
@@ -37,17 +40,21 @@ const imageUrl = (prize: Prize | undefined) => (prize?.imageId ? `/img/${encodeU
 const DONE = '참여 완료! 앞 화면을 봐 주세요';
 
 export function playerView(engine: Engine, token: string | null): PlayerView {
+  return { ...playerBody(engine, token), brand: EDITIONS[engine.data.settings.edition].brand };
+}
+
+function playerBody(engine: Engine, token: string | null): PlayerViewBody {
   const p = engine.participantByToken(token);
   if (!p) return engine.isFresh() ? { kind: 'enter', fresh: true } : { kind: 'enter' };
   const me: PlayerMe = { id: p.id, name: p.name };
-  const lobby: PlayerView = { kind: 'lobby', me };
+  const lobby: PlayerViewBody = { kind: 'lobby', me };
   const r = engine.current();
   if (!r) return lobby;
   const now = engine.now();
   const joined = r.entrants.includes(p.id);
-  const done = (text = DONE): PlayerView => ({ kind: 'done', me, text });
-  const closed: PlayerView = { kind: 'closed', me };
-  const playing: PlayerView = { kind: 'playing', me };
+  const done = (text = DONE): PlayerViewBody => ({ kind: 'done', me, text });
+  const closed: PlayerViewBody = { kind: 'closed', me };
+  const playing: PlayerViewBody = { kind: 'playing', me };
 
   switch (r.game) {
     case 'marathon':
@@ -96,7 +103,7 @@ export function playerView(engine: Engine, token: string | null): PlayerView {
     case 'nsec': {
       // 누른 뒤에는 내 기록(내가 잰 시간)만 휴대폰에 보여 줍니다. 순위 · 다른 사람 기록은 앞 화면에서
       const rec = r.records[p.id];
-      const mine = (): PlayerView => ({ kind: 'done', me, text: DONE, nsec: { ms: rec!.ms, status: rec!.status, targetMs: r.targetMs } });
+      const mine = (): PlayerViewBody => ({ kind: 'done', me, text: DONE, nsec: { ms: rec!.ms, status: rec!.status, targetMs: r.targetMs } });
       switch (r.stage) {
         case 'setup':
           return lobby;
@@ -126,9 +133,10 @@ export function playerView(engine: Engine, token: string | null): PlayerView {
           if (sub.entries[p.id]) return done('제출 완료! 앞 화면을 봐 주세요');
           if (sub.eligible && !sub.eligible.includes(p.id)) return submittedAny ? done() : closed;
           if (now > sub.deadline) return submittedAny ? done() : closed;
-          return { kind: 'lupi', me, roundNo: r.no, sub: sub.no, deadline: sub.deadline, group: r.group ?? 1 };
+          return { kind: 'lupi', me, roundNo: r.no, sub: sub.no, deadline: sub.deadline, winners: r.edition === 'party' ? (r.winners ?? 1) : 1, party: r.edition === 'party' };
         case 'closed':
         case 'reveal':
+        case 'draw':
         case 'nowinner':
           return submittedAny ? done() : closed;
       }
@@ -162,6 +170,9 @@ export function screenView(engine: Engine): ScreenView {
   const shownPrize = d.show.view === 'round' ? roundPrize : prize;
   return {
     epoch: d.epoch,
+    // 게임 문구는 지금 보여 주는 회차가 만들어질 때의 버전을 따름(예전 기록은 송년회)
+    edition: d.show.view === 'round' && r ? (r.edition ?? 'yearend') : d.settings.edition,
+    brand: EDITIONS[d.settings.edition].brand,
     title: d.settings.title,
     subtitle: d.settings.subtitle,
     dateText: d.settings.dateText,
@@ -344,41 +355,55 @@ function screenNsec(engine: Engine, r: NsecRound): ScreenRound {
 function screenLupi(engine: Engine, r: LupiRound): ScreenRound {
   const now = engine.now();
   const sub = r.subs[r.subs.length - 1];
-  const revealing = r.stage === 'reveal' || r.stage === 'nowinner' || r.stage === 'done';
-  const group = r.group ?? 1;
-  const prev = prevBefore(engine, r);
+  const revealing = r.stage === 'reveal' || r.stage === 'draw' || r.stage === 'nowinner' || r.stage === 'done';
+  const winCells = sub ? lupiWinCells(sub) : [];
+  const winners: { name: string; value: string | null }[] = [];
   const cells = revealing && sub?.cells
     ? sub.cells.slice(0, sub.shown).map((cell, i) => {
         const isLast = i === sub.shown - 1;
         const at = isLast ? sub.stepAt : 0; // 지난 칸은 연출 없이 결과만
-        const timing = lupiCellTiming(cell.count, i === sub.winnerCell, cell.again, group);
+        const winNo = winCells.indexOf(i) + 1;
+        const timing = lupiCellTiming(cell.count, winNo > 0, cell.again);
         const nameAt = at + timing.nameIn;
         const named = now >= nameAt;
-        const listed = lupiListCell(cell.count, group);
-        const writers = listed && named
-          ? Object.entries(sub.entries)
-              .filter(([, e]) => e.value === cell.from)
-              .sort((a, b) => a[1].at - b[1].at)
-              .map(([id]) => id)
-          : null;
+        const name = cell.count === 1 && cell.owner && named ? engine.nameOf(cell.owner) : null;
+        if (winNo > 0 && name) winners.push({ name, value: cell.from });
         return {
           from: cell.from,
           to: cell.to,
           count: cell.count,
-          name: !listed && cell.count === 1 && cell.owner && named ? engine.nameOf(cell.owner) : null,
-          names: writers ? writers.map((id) => engine.nameOf(id)) : null,
-          prevs: writers ? writers.map((id) => prev.has(id)) : null,
-          group,
+          name,
+          names:
+            cell.count >= 2 && named
+              ? Object.entries(sub.entries)
+                  .filter(([, e]) => e.value === cell.from)
+                  .sort((a, b) => a[1].at - b[1].at)
+                  .map(([id]) => engine.nameOf(id))
+              : null,
           again: cell.again,
-          win: i === sub.winnerCell,
+          win: winNo > 0,
+          winNo,
           at,
           nameAt,
         };
       })
     : [];
-  const winnerCell = sub && sub.winnerCell >= 0 && sub.shown > sub.winnerCell ? sub.cells![sub.winnerCell] : null;
-  const shownWin = winnerCell ? cells[sub.winnerCell] : null;
-  const winnerShown = shownWin ? (shownWin.name ?? (shownWin.names ? shownWin.names.join(' · ') : null)) : null;
+  // 유일한 숫자가 모자라면 나머지 랜덤 추첨
+  let draw: ScreenLupiDraw | null = null;
+  if (sub && (r.stage === 'draw' || sub.drawn)) {
+    const drawn = sub.drawn ?? null;
+    const prevNow = engine.prevSet();
+    const pool = drawn ? Object.keys(sub.entries).filter((id) => drawn.includes(id) || !prevNow.has(id)) : Object.keys(sub.entries).filter((id) => !prevNow.has(id));
+    const named = drawn !== null && now >= (sub.drawAt ?? 0) + LUPI.drawSpinMs;
+    draw = {
+      need: drawn ? drawn.length : Math.max(0, lupiTarget(sub) - winCells.length),
+      pool: pool.length,
+      sample: pool.slice(0, 40).map((id) => engine.nameOf(id)),
+      at: drawn ? (sub.drawAt ?? 0) : 0,
+      names: named && drawn ? drawn.map((id) => engine.nameOf(id)) : null,
+    };
+    if (draw.names) for (const name of draw.names) winners.push({ name, value: null });
+  }
   // 끝난 뒤 전체 공개: 이번 회차에 낸 숫자를 작은 순으로, 숫자마다 쓴 사람(제출 순)
   let board: ScreenLupiBoard | null = null;
   if (r.stage === 'done' && r.boardAt && sub) {
@@ -388,7 +413,8 @@ function screenLupi(engine: Engine, r: LupiRound): ScreenRound {
       list.push({ id, at: e.at });
       groups.set(e.value, list);
     }
-    const winValue = sub.winnerCell >= 0 ? sub.cells![sub.winnerCell].from : null;
+    const winValues = new Set(winCells.map((i) => sub.cells![i].from));
+    const winValue = winCells.length ? sub.cells![winCells[winCells.length - 1]].from : null;
     const againValues = new Set((sub.cells ?? []).filter((c) => c.again).map((c) => c.from));
     board = {
       at: r.boardAt,
@@ -396,8 +422,9 @@ function screenLupi(engine: Engine, r: LupiRound): ScreenRound {
       winValue,
       rows: [...groups.keys()].sort(compareDecimal).map((value) => {
         const who = groups.get(value)!.sort((a, b) => a.at - b.at);
-        return { value, count: who.length, names: who.map((w) => engine.nameOf(w.id)), win: value === winValue, again: againValues.has(value) };
+        return { value, count: who.length, names: who.map((w) => engine.nameOf(w.id)), win: winValues.has(value), again: againValues.has(value) };
       }),
+      drawn: (sub.drawn ?? []).map((id) => engine.nameOf(id)),
     };
   }
   return {
@@ -412,8 +439,9 @@ function screenLupi(engine: Engine, r: LupiRound): ScreenRound {
     eligible: sub?.eligible ? sub.eligible.length : null,
     totalCells: revealing && sub?.cells ? sub.cells.length : 0,
     cells,
-    group,
-    winner: winnerCell && winnerShown ? { name: winnerShown, value: winnerCell.from } : null,
+    target: sub?.cells ? lupiTarget(sub) : (r.winners ?? 1),
+    winners,
+    draw,
     board,
   };
 }
@@ -493,8 +521,9 @@ export function nextScreenGate(engine: Engine): number | null {
     if (sub?.cells && sub.shown > 0) {
       const i = sub.shown - 1;
       const cell = sub.cells[i];
-      times.push(sub.stepAt + lupiCellTiming(cell.count, i === sub.winnerCell, cell.again, r.group ?? 1).nameIn);
+      times.push(sub.stepAt + lupiCellTiming(cell.count, lupiWinCells(sub).includes(i), cell.again).nameIn);
     }
+    if (sub?.drawn && sub.drawAt) times.push(sub.drawAt + LUPI.drawSpinMs);
   }
   const future = times.filter((t) => t > now);
   return future.length ? Math.min(...future) : null;
@@ -760,6 +789,9 @@ function roundActions(
         case 'reveal':
           if (engine.data.settings.lupiRevealMode === 'auto') return add({ type: 'lupi.step' }, '자동 공개 중…', { primary: true, disabled: '자동으로 한 칸씩 공개하고 있어요' });
           return add({ type: 'lupi.step' }, '다음 칸 공개', { primary: true, disabled: busy });
+        case 'draw':
+          if (engine.data.settings.lupiRevealMode === 'auto') return add({ type: 'lupi.draw' }, '곧 랜덤 추첨…', { primary: true, disabled: '마지막 칸 공개가 끝나면 자동으로 뽑아요' });
+          return add({ type: 'lupi.draw' }, '나머지 랜덤 추첨', { primary: true, disabled: busy });
         case 'nowinner':
           return add({ type: 'lupi.resubmit' }, '재제출 받기', { primary: true, disabled: busy });
         case 'done':
