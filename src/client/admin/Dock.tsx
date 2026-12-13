@@ -8,6 +8,9 @@ import { useAdmin } from './context.ts';
 import { BUSY_TEXT, formatWhen } from './labels.ts';
 import { Meter, useAfter } from './ui.tsx';
 
+/** 긴 이름이 두 줄이 될 때 가운뎃점이 줄 맨 앞에 오지 않게 앞말에 붙입니다 */
+const tidy = (label: string) => label.replaceAll(' · ', '\u00a0· ');
+
 export function Dock() {
   const [open, setOpen] = useState(false); // 휴대폰에서만 쓰는 펼침 상태(넓은 화면은 늘 펼쳐져 있음)
   const close = () => setOpen(false);
@@ -71,7 +74,7 @@ function NextAction({ open, onToggle, onSent }: { open: boolean; onToggle: () =>
           void send(primary.cmd, { confirm: primary.confirm });
         }}
       >
-        <span className="ad-next-label">{sending ? '보내는 중…' : (primary?.label ?? '없음')}</span>
+        <span className="ad-next-label">{sending ? '보내는 중…' : tidy(primary?.label ?? '없음')}</span>
         {!settled && (
           <span
             key={view.busyUntil}
@@ -139,7 +142,7 @@ function OtherActions({ onSent }: { onSent: () => void }) {
         if (ack?.ok) onSent();
       }}
     >
-      {a.label}
+      {tidy(a.label)}
     </button>
   );
   return (

@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { RESET_PHRASE } from '../shared/games.ts';
 import { CARDS, DOOR, LUPI, MARATHON, NSEC, PLANE, lupiCellTiming } from '../shared/timing.ts';
-import type { AdminCommand, DoorRound, LupiRound, MarathonRound, NsecRound, PlaneRound, PlayerAction } from '../shared/types.ts';
+import type { AdminCommand, DoorRound, LupiRound, MarathonRound, NsecRound, PlaneRound, PlayerAction, ScreenNsec } from '../shared/types.ts';
 import { Store } from './db.ts';
 import { Engine } from './engine.ts';
 import { defaultPrizes } from './seed.ts';
@@ -807,7 +807,7 @@ test('행사 버전: 기본은 송년회, 바꾸면 제목 · 부제 · 날짜�
 test('행사 버전: 송년회 버전은 수상 인원 설정과 상관없이 원래 규칙(마라톤 남은 수량만큼 · N초 1명 · 숫자 심리전 1명)', () => {
   const s = setup();
   const tokens = seedPlayers(s, 12);
-  s.cmd({ type: 'settings.update', patch: { marathonPlaces: 2, nsecWinners: 3, lupiWinners: 4 } });
+  s.cmd({ type: 'settings.update', patch: { marathonPlaces: 2, nsecPlan: [{ targetMs: 3000, practice: false, winners: 3 }], lupiWinners: 4 } });
   s.cmd({ type: 'prize.update', id: 'p1', quantity: 5 });
   s.cmd({ type: 'round.create', prizeId: 'p1', force: true });
   const m = s.round<MarathonRound>();
@@ -819,8 +819,10 @@ test('행사 버전: 송년회 버전은 수상 인원 설정과 상관없이 �
   assert.equal(s.round<LupiRound>().winners, undefined);
   const nsec = s.engine.data.prizes.find((p) => p.game === 'nsec')!;
   s.cmd({ type: 'round.create', prizeId: nsec.id, force: true });
-  assert.equal(s.round<NsecRound>().winners, undefined);
+  // 정확히 N초: 라운드 계획을 쓰지 않고 원래 순서(연습 5초부터) · 1명
+  assert.deepEqual([s.round<NsecRound>().winners, s.round<NsecRound>().plan, s.round<NsecRound>().targetMs, s.round<NsecRound>().practice], [undefined, undefined, 5000, true]);
   assert.equal(s.engine.nsecSlots(s.round<NsecRound>()), 1);
+  assert.equal(adminView(s.engine, 'admin').actions.find((a) => a.primary)!.label, '참가 열기 (5초 연습)');
   void tokens;
 });
 
@@ -1078,22 +1080,41 @@ test('파티 경품추첨 · 마라톤: 참가 마감 뒤 미리 계산한 경�
 test('파티 경품추첨 · 설정: 수상 순위 · 인원은 범위를 벗어나면 거절하고, 예전 저장 파일에 없으면 기본값', () => {
   const s = partySetup();
   assert.equal(s.engine.data.settings.marathonPlaces, 3);
-  assert.equal(s.engine.data.settings.nsecWinners, 1);
+  assert.deepEqual(s.engine.data.settings.nsecPlan.map((r) => [r.targetMs, r.practice, r.winners]), [[5000, true, 0], [7000, false, 1], [7700, false, 1], [7770, false, 1]]);
   assert.equal(s.engine.data.settings.lupiWinners, 1);
   assert.equal(s.run({ type: 'settings.update', patch: { marathonPlaces: 0 } }).ok, false);
-  assert.equal(s.run({ type: 'settings.update', patch: { nsecWinners: 51 } }).ok, false);
+  const real = { targetMs: 7000, practice: false, winners: 1 };
+  for (const bad of [
+    [],
+    'x',
+    [{ ...real, winners: 51 }],
+    [{ ...real, winners: 0 }],
+    [{ ...real, winners: 1.5 }],
+    [{ ...real, targetMs: 999 }],
+    [{ ...real, targetMs: 7005 }],
+    [{ ...real, targetMs: 60_010 }],
+    [{ targetMs: 5000, practice: true, winners: 0 }], // 실전이 하나도 없음
+    Array.from({ length: 21 }, () => real),
+  ]) {
+    assert.equal(s.run({ type: 'settings.update', patch: { nsecPlan: bad as never } }).ok, false, JSON.stringify(bad));
+  }
   assert.equal(s.run({ type: 'settings.update', patch: { lupiWinners: 1.5 } }).ok, false);
   assert.equal(s.run({ type: 'settings.update', patch: { lupiWinners: 51 } }).ok, false);
-  s.cmd({ type: 'settings.update', patch: { marathonPlaces: 5, nsecWinners: 4, lupiWinners: 6 } });
-  assert.deepEqual([s.engine.data.settings.marathonPlaces, s.engine.data.settings.nsecWinners, s.engine.data.settings.lupiWinners], [5, 4, 6]);
+  s.cmd({ type: 'settings.update', patch: { marathonPlaces: 5, nsecPlan: [{ ...real, winners: 4 }], lupiWinners: 6 } });
+  assert.deepEqual([s.engine.data.settings.marathonPlaces, s.engine.data.settings.nsecPlan, s.engine.data.settings.lupiWinners], [5, [{ ...real, winners: 4 }], 6]);
   // 예전 백업(설정 세 값이 없음)을 복원하면 기본값으로 채움
   const backup = JSON.parse(JSON.stringify(s.engine.backup()));
   delete backup.data.settings.marathonPlaces;
-  delete backup.data.settings.nsecWinners;
+  delete backup.data.settings.nsecPlan;
   delete backup.data.settings.lupiWinners;
   const t = partySetup();
   assert.ok(t.engine.restore(backup).ok);
-  assert.deepEqual([t.engine.data.settings.marathonPlaces, t.engine.data.settings.nsecWinners, t.engine.data.settings.lupiWinners], [3, 1, 1]);
+  assert.deepEqual([t.engine.data.settings.marathonPlaces, t.engine.data.settings.nsecPlan.map((r) => r.winners), t.engine.data.settings.lupiWinners], [3, [0, 1, 1, 1], 1]);
+  // 라운드 계획이 생기기 전 백업(모든 라운드가 nsecWinners명)은 기본 순서에 그 인원을 옮김
+  backup.data.settings.nsecWinners = 3;
+  assert.ok(t.engine.restore(backup).ok);
+  assert.deepEqual(t.engine.data.settings.nsecPlan.map((r) => r.winners), [0, 3, 3, 3]);
+  assert.equal('nsecWinners' in t.engine.data.settings, false);
 });
 
 test('파티 경품추첨 · 마라톤: 정한 순위까지만 수상하고, 남은 상품 수량이 더 적으면 수량만큼', () => {
@@ -1128,9 +1149,8 @@ test('파티 경품추첨 · 정확히 N초: 상위 N명이 수상하고, 그 �
   const prevIds = new Set(runMarathon(s, tokens));
   const prevToken = tokens.find((tk) => prevIds.has(s.idOf(tk)))!;
   const others = tokens.filter((tk) => !prevIds.has(s.idOf(tk)));
-  s.cmd({ type: 'settings.update', patch: { nsecWinners: 3 } });
+  s.cmd({ type: 'settings.update', patch: { nsecPlan: [{ targetMs: 7000, practice: false, winners: 3 }] } });
   s.cmd({ type: 'round.create', prizeId: 'p3', force: true });
-  s.cmd({ type: 'nsec.config', targetMs: 7000, practice: false });
   s.cmd({ type: 'entry.open' });
   const no = s.round<NsecRound>().no;
   assert.equal((screenView(s.engine).round as { winners: number }).winners, 3);
@@ -1219,4 +1239,159 @@ test('파티 경품추첨 · 숫자 심리전: 당첨 인원 1명(기본)은 예
   for (const [tk, v] of [[tokens[0], '5'], [tokens[1], '6']] as const) s.act(tk, { type: 'lupi', roundNo: no2, sub: 1, value: v });
   s.cmd({ type: 'lupi.close' });
   assert.equal(s.round<LupiRound>().subs[0].target, 2); // 남은 수량 2개
+});
+
+// ───────── 파티 버전: 정확히 N초 라운드 계획
+
+/** 정확히 N초 한 라운드를 끝까지(모두 목표 시각 근처에서 누름). 결과 공개 연출이 끝난 시각까지 진행 */
+function playNsec(s: ReturnType<typeof setup>, tokens: string[]): NsecRound {
+  s.cmd({ type: 'entry.open' });
+  const { no, targetMs } = s.round<NsecRound>();
+  for (const tk of tokens) assert.ok(s.act(tk, { type: 'join', roundNo: no }).ok);
+  s.cmd({ type: 'entry.close' });
+  s.cmd({ type: 'nsec.start' });
+  s.advance(NSEC.countdownMs + targetMs + 3000);
+  tokens.forEach((tk, i) => assert.ok(s.act(tk, { type: 'nsec', roundNo: no, ms: targetMs + 10 * (i + 1), status: 'ok' }).ok));
+  s.cmd({ type: 'nsec.reveal' });
+  const r = s.round<NsecRound>();
+  s.advance(r.busyUntil - s.now() + 10);
+  return s.round<NsecRound>();
+}
+const primaryOf = (s: ReturnType<typeof setup>) => adminView(s.engine, 'admin').actions.find((a) => a.primary)!;
+const actionsOf = (s: ReturnType<typeof setup>) => adminView(s.engine, 'admin').actions.map((a) => a.label);
+const winsIn = (r: NsecRound) => (r.awards ?? []).filter((a) => a.kind === 'win').length;
+
+test('파티 경품추첨 · 정확히 N초 라운드 계획: 정한 초로 정한 횟수만큼, 라운드마다 정한 개수를 주고 끝나면 다음 상품으로', () => {
+  const s = setup();
+  s.cmd({ type: 'settings.update', patch: { edition: 'party' } });
+  const tokens = seedPlayers(s, 20);
+  s.cmd({ type: 'prize.update', id: 'p3', quantity: 7 });
+  s.cmd({
+    type: 'settings.update',
+    patch: {
+      nsecPlan: [
+        { targetMs: 3000, practice: true, winners: 9 }, // 연습은 선물 없음(값을 보내도 0)
+        { targetMs: 4000, practice: false, winners: 4 },
+        { targetMs: 9990, practice: false, winners: 3 },
+      ],
+    },
+  });
+  assert.equal(s.engine.data.settings.nsecPlan[0].winners, 0);
+  assert.ok(s.engine.recentLogs.some((l) => l.text === '정확히 N초 라운드: 연습 3초 → 4초 4개 → 9.99초 3개'));
+  s.cmd({ type: 'round.create', prizeId: 'p3' });
+  assert.equal(primaryOf(s).label, '참가 열기 (연습 · 3초)');
+  let r = playNsec(s, tokens);
+  assert.deepEqual([r.plan, r.targetMs, r.practice, winsIn(r)], [0, 3000, true, 0]);
+
+  assert.equal(primaryOf(s).label, '다음 라운드 준비: 실전 1/2 · 4초 · 선물 4개');
+  s.cmd(primaryOf(s).cmd);
+  let sv = screenView(s.engine).round as ScreenNsec;
+  assert.deepEqual([sv.realNo, sv.realTotal, sv.winners, sv.targetMs], [1, 2, 4, 4000]);
+  r = playNsec(s, tokens);
+  assert.deepEqual([r.plan, winsIn(r), s.engine.remaining('p3')], [1, 4, 3]);
+
+  s.cmd(primaryOf(s).cmd);
+  sv = screenView(s.engine).round as ScreenNsec;
+  assert.deepEqual([sv.realNo, sv.realTotal, sv.winners, sv.targetMs], [2, 2, 3, 9990]);
+  r = playNsec(s, tokens);
+  assert.deepEqual([winsIn(r), s.engine.remaining('p3')], [3, 0]);
+  // 계획한 라운드를 다 했으니 다음 상품으로
+  assert.equal(primaryOf(s).cmd.type, 'show.prize');
+  assert.ok(!actionsOf(s).some((l) => l.includes('라운드')));
+});
+
+test('파티 경품추첨 · 정확히 N초 라운드 계획: 결과를 공개하는 동안에는 마지막 라운드라도 넘어가지 않는다', () => {
+  const s = setup();
+  s.cmd({ type: 'settings.update', patch: { edition: 'party', nsecPlan: [{ targetMs: 2000, practice: false, winners: 3 }] } });
+  const tokens = seedPlayers(s, 12);
+  s.cmd({ type: 'round.create', prizeId: 'p3' });
+  s.cmd({ type: 'entry.open' });
+  const { no } = s.round<NsecRound>();
+  for (const tk of tokens) s.act(tk, { type: 'join', roundNo: no });
+  s.cmd({ type: 'entry.close' });
+  s.cmd({ type: 'nsec.start' });
+  s.advance(NSEC.countdownMs + 5000);
+  tokens.forEach((tk, i) => s.act(tk, { type: 'nsec', roundNo: no, ms: 2000 + i * 10, status: 'ok' }));
+  s.cmd({ type: 'nsec.reveal' });
+  assert.ok(primaryOf(s).disabled);
+  s.advance(s.round<NsecRound>().busyUntil - s.now() + 10);
+  assert.equal(primaryOf(s).disabled, undefined);
+});
+
+test('파티 경품추첨 · 정확히 N초 라운드 계획: 상품이 먼저 떨어지면 거기서 끝, 남으면 한 라운드 더 할 수 있다', () => {
+  // 상품 3개인데 라운드마다 2개씩 3번: 두 번째 라운드는 남은 1개만 주고 끝
+  const s = setup();
+  s.cmd({ type: 'settings.update', patch: { edition: 'party', nsecPlan: [7000, 7700, 7770].map((targetMs) => ({ targetMs, practice: false, winners: 2 })) } });
+  const tokens = seedPlayers(s, 15);
+  s.cmd({ type: 'round.create', prizeId: 'p3' });
+  assert.equal(winsIn(playNsec(s, tokens)), 2);
+  assert.equal(primaryOf(s).label, '다음 라운드 준비: 실전 2/3 · 7.7초 · 선물 1개');
+  s.cmd(primaryOf(s).cmd);
+  assert.equal(winsIn(playNsec(s, tokens)), 1);
+  assert.equal(primaryOf(s).cmd.type, 'show.prize');
+
+  // 상품 5개인데 계획은 1번 2개: 계획이 끝나면 다음 상품이 먼저, 남은 3개는 원하면 더
+  const t = setup();
+  t.cmd({ type: 'settings.update', patch: { edition: 'party', nsecPlan: [{ targetMs: 6000, practice: false, winners: 2 }] } });
+  const people = seedPlayers(t, 15);
+  t.cmd({ type: 'prize.update', id: 'p3', quantity: 5 });
+  t.cmd({ type: 'round.create', prizeId: 'p3' });
+  playNsec(t, people);
+  assert.equal(primaryOf(t).cmd.type, 'show.prize');
+  const more = adminView(t.engine, 'admin').actions.find((a) => a.label === '한 라운드 더 하기 (남은 상품 3개)')!;
+  t.cmd(more.cmd);
+  const extra = t.round<NsecRound>();
+  assert.deepEqual([extra.plan, extra.targetMs, extra.winners, extra.practice], [1, 6000, 2, false]);
+  const sv = screenView(t.engine).round as ScreenNsec;
+  assert.deepEqual([sv.realNo, sv.realTotal], [2, 2]); // 계획에 한 줄이 늘어남
+  assert.equal(winsIn(playNsec(t, people)), 2);
+  assert.equal(t.engine.remaining('p3'), 1);
+});
+
+test('파티 경품추첨 · 정확히 N초 라운드 계획: 시작 전이면 지금 라운드에 바로 적용, 시작한 라운드는 잠기고 다음 라운드만 바꿀 수 있다', () => {
+  const s = setup();
+  s.cmd({ type: 'settings.update', patch: { edition: 'party' } });
+  const tokens = seedPlayers(s, 12);
+  const row = (targetMs: number, winners: number) => ({ targetMs, practice: false, winners });
+  s.cmd({ type: 'settings.update', patch: { nsecPlan: [row(7000, 1), row(8000, 1)] } });
+  s.cmd({ type: 'round.create', prizeId: 'p3' });
+  s.cmd({ type: 'entry.open' });
+  // 참가를 받는 중에 목표 · 선물 · 다음 라운드를 바꿈
+  s.cmd({ type: 'settings.update', patch: { nsecPlan: [row(6500, 2), row(8800, 1), row(9000, 1)] } });
+  assert.deepEqual([s.round<NsecRound>().targetMs, s.round<NsecRound>().winners], [6500, 2]);
+  // 준비 중인 라운드를 빼는 계획은 거절
+  const { no } = s.round<NsecRound>();
+  for (const tk of tokens) s.act(tk, { type: 'join', roundNo: no });
+  s.cmd({ type: 'entry.close' });
+  s.cmd({ type: 'nsec.start' });
+  const tooLate = s.run({ type: 'settings.update', patch: { nsecPlan: [row(6500, 1), row(8800, 1)] } });
+  assert.equal(tooLate.ok, false);
+  s.cmd({ type: 'settings.update', patch: { nsecPlan: [row(6500, 2), row(3000, 1)] } }); // 다음 라운드는 바꿀 수 있음
+  assert.deepEqual([s.round<NsecRound>().targetMs, s.round<NsecRound>().winners], [6500, 2]);
+  s.advance(NSEC.countdownMs + 9000);
+  tokens.forEach((tk, i) => s.act(tk, { type: 'nsec', roundNo: no, ms: 6500 + i, status: 'ok' }));
+  s.cmd({ type: 'nsec.reveal' });
+  s.advance(s.round<NsecRound>().busyUntil - s.now() + 10);
+  assert.equal(winsIn(s.round<NsecRound>()), 2);
+  assert.equal(primaryOf(s).label, '다음 라운드 준비: 실전 2/2 · 3초 · 선물 1개');
+
+  // 다시 시작하면 같은 라운드를 다시(계획의 같은 줄)
+  s.cmd({ type: 'round.restart' });
+  assert.deepEqual([s.round<NsecRound>().plan, s.round<NsecRound>().targetMs, s.round<NsecRound>().winners, s.engine.remaining('p3')], [0, 6500, 2, 3]);
+  // 진행 탭의 목표 초 명령으로 바꿔도 계획의 그 줄이 함께 바뀜
+  s.cmd({ type: 'nsec.config', targetMs: 5000 });
+  assert.deepEqual([s.round<NsecRound>().targetMs, s.engine.data.settings.nsecPlan[0]], [5000, row(5000, 2)]);
+});
+
+test('파티 경품추첨 · 정확히 N초: 다른 게임을 하고 돌아와도 하던 라운드부터 이어서', () => {
+  const s = setup();
+  s.cmd({ type: 'settings.update', patch: { edition: 'party' } });
+  const tokens = seedPlayers(s, 12);
+  s.cmd({ type: 'round.create', prizeId: 'p3' });
+  playNsec(s, tokens); // 연습
+  s.cmd(primaryOf(s).cmd);
+  playNsec(s, tokens); // 실전 1
+  s.cmd({ type: 'round.create', prizeId: 'p4' });
+  s.cmd({ type: 'round.create', prizeId: 'p3', force: true });
+  assert.deepEqual([s.round<NsecRound>().plan, s.round<NsecRound>().targetMs], [2, 7700]);
 });

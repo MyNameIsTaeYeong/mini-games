@@ -17,7 +17,7 @@ export default function NsecLive({ live, tally, round, my }: Props) {
   const waiting = round.stage === 'entry' || round.stage === 'ready';
   const title = (
     <>
-      정확히 {formatTarget(round.targetMs)}초<small> {round.practice ? '연습' : '실전'}</small>
+      정확히 {formatTarget(round.targetMs)}초<small> {round.practice ? '연습' : round.realTotal > 1 ? `실전 ${round.realNo}/${round.realTotal}` : '실전'}</small>
     </>
   );
   return (

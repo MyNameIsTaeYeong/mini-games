@@ -1,20 +1,13 @@
-// 정확히 N초: 목표 초 · 연습/실전 · 표시 시간 설정, 측정 상황, 순위표, 시상
+// 정확히 N초: 목표 초 · 연습/실전 · 표시 시간 설정(파티 버전은 라운드 계획), 측정 상황, 순위표, 시상
 import { useState } from 'react';
 import type { NsecRound } from '../../../shared/types.ts';
-import { NSEC_PRESETS } from '../../../shared/games.ts';
+import { NSEC_PRESETS, nsecPlace } from '../../../shared/games.ts';
 import { formatError, formatSec, formatTarget } from '../../../shared/format.ts';
 import { useAdmin } from '../context.ts';
 import type { Marks } from '../labels.ts';
 import { Badge, Card, Countdown, NameTag, Segmented } from '../ui.tsx';
 import { Awards, Entrants } from './common.tsx';
-
-/** "7.7" → 7700. 1~60초, 소수점 둘째 자리까지 */
-export function parseTarget(text: string): number | null {
-  const s = text.trim().replace(',', '.');
-  if (!/^\d{1,2}(\.\d{1,2})?$/.test(s)) return null;
-  const ms = Math.round(Number(s) * 1000);
-  return ms >= 1000 && ms <= 60_000 && ms % 10 === 0 ? ms : null;
-}
+import { NsecPlanEditor, parseTarget } from './NsecPlan.tsx';
 
 /** "2" → 2000. 0~10초, 소수점 첫째 자리까지 */
 export function parseVisible(text: string): number | null {
@@ -29,9 +22,11 @@ export function NsecPanel({ r, marks }: { r: NsecRound; marks: Marks }) {
   const records = Object.values(r.records);
   const invalid = records.filter((x) => x.status !== 'ok' || x.ms === null).length;
   const missing = r.entrants.filter((id) => !r.records[id]).length;
+  const planned = r.plan !== undefined; // 파티 버전: 라운드 계획대로 진행
   return (
     <>
-      <NsecConfig r={r} editable={editable} />
+      {!planned && <NsecConfig r={r} editable={editable} />}
+      {planned && editable && <PlanCard r={r} editable />}
       {r.stage === 'running' && (
         <div className="ad-stats">
           <div className="ad-stat is-hot">
@@ -94,8 +89,62 @@ export function NsecPanel({ r, marks }: { r: NsecRound; marks: Marks }) {
         </Card>
       )}
       {r.stage === 'reveal' && <Awards slots={r.awards} practice={r.practice} party={r.edition === 'party'} />}
+      {planned && !editable && <PlanCard r={r} editable={false} />}
       <Entrants r={r} marks={marks} />
     </>
+  );
+}
+
+/** 파티 버전: 지금 라운드와 라운드 계획 */
+function PlanCard({ r, editable }: { r: NsecRound; editable: boolean }) {
+  const { view } = useAdmin();
+  const { no, total } = nsecPlace(view.settings.nsecPlan, r.plan ?? 0);
+  return (
+    <Card title="라운드 순서" meta={editable ? '지금 라운드는 시작하기 전까지 바꿀 수 있어요' : '다음 라운드부터 바꿀 수 있어요'} className="ad-nsec-cfg">
+      <div className="ad-nsec-now">
+        <span className="ad-nsec-target">
+          {formatTarget(r.targetMs)}
+          <small>초</small>
+        </span>
+        <Badge tone={r.practice ? 'info' : 'win'}>{r.practice ? '연습 — 당첨 없음' : `실전 ${no}/${total} — 상위 ${r.winners ?? 1}명에게 선물`}</Badge>
+      </div>
+      <NsecPlanEditor />
+      {editable && <VisibleField r={r} />}
+    </Card>
+  );
+}
+
+/** 시작하고 진행 시간을 보여 주는 시간 */
+function VisibleField({ r }: { r: NsecRound }) {
+  const { send, pending } = useAdmin();
+  const [visible, setVisible] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    if (visible === null) return;
+    const ms = parseVisible(visible);
+    if (ms === null) return setError('진행 시간 표시는 0~10초 사이로 입력해 주세요.');
+    setError(null);
+    const ack = await send({ type: 'nsec.config', visibleMs: ms });
+    if (ack?.ok) setVisible(null);
+  };
+  return (
+    <div className="ad-field-row">
+      <span className="ad-field-k">진행 시간 표시</span>
+      <form
+        className="ad-inline-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <input className="ad-input ad-input--num" inputMode="decimal" aria-label="진행 시간 표시(초)" value={visible ?? String(r.visibleMs / 1000)} onChange={(e) => setVisible(e.target.value)} />
+        <span className="ad-unit">초 동안 보여 주고 숨김</span>
+        <button type="submit" className="ad-btn" disabled={pending('nsec.config') || visible === null}>
+          적용
+        </button>
+      </form>
+      {error && <p className="ad-field-error">{error}</p>}
+    </div>
   );
 }
 

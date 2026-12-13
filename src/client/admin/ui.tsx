@@ -241,6 +241,7 @@ export function InlineNumber({
   max,
   className = '',
   label,
+  disabled,
 }: {
   value: number;
   onCommit: (next: number) => Promise<unknown>;
@@ -248,6 +249,7 @@ export function InlineNumber({
   max: number;
   className?: string;
   label: string;
+  disabled?: boolean;
 }) {
   const { toast } = useAdmin();
   const [draft, setDraft] = useState<string | null>(null);
@@ -267,6 +269,7 @@ export function InlineNumber({
       inputMode="numeric"
       value={draft ?? String(value)}
       aria-label={label}
+      disabled={disabled}
       onFocus={() => setDraft(String(value))}
       onChange={(e) => setDraft(e.target.value.replace(/[^\d]/g, ''))}
       onBlur={() => {
@@ -285,6 +288,21 @@ export function InlineNumber({
         }
       }}
     />
+  );
+}
+
+/** 개수 정하기: − 숫자 +. 가운데를 눌러 직접 적을 수도 있음 */
+export function Stepper({ value, min, max, onChange, disabled = false, label }: { value: number; min: number; max: number; onChange: (next: number) => void; disabled?: boolean; label: string }) {
+  return (
+    <span className="ad-stepper" role="group" aria-label={label}>
+      <button type="button" aria-label={`${label} 줄이기`} disabled={disabled || value <= min} onClick={() => onChange(value - 1)}>
+        −
+      </button>
+      <InlineNumber value={value} min={min} max={max} label={label} disabled={disabled} onCommit={async (n) => onChange(n)} />
+      <button type="button" aria-label={`${label} 늘리기`} disabled={disabled || value >= max} onClick={() => onChange(value + 1)}>
+        +
+      </button>
+    </span>
   );
 }
 

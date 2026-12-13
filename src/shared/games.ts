@@ -1,4 +1,4 @@
-import type { GameKind } from './types.ts';
+import type { GameKind, NsecPlanRound } from './types.ts';
 
 export const GAME_KINDS: GameKind[] = ['marathon', 'door', 'nsec', 'lupi', 'plane'];
 
@@ -45,10 +45,30 @@ export function lupiRuleLine(winners: number, party: boolean): string {
 /** 전체 초기화 확인 문구(관리자가 직접 입력해야 실행) */
 export const RESET_PHRASE = '전체 초기화';
 
-/** 정확히 N초 진행 계획(관리자 화면 프리셋): 연습 5초 → 실전 7초 → 7.7초 → 7.77초 */
+/** 정확히 N초 기본 진행 순서(송년회 버전 관리자 화면 프리셋 · 파티 버전 처음 라운드 계획): 연습 5초 → 실전 7초 → 7.7초 → 7.77초 */
 export const NSEC_PRESETS: { targetMs: number; practice: boolean }[] = [
   { targetMs: 5000, practice: true },
   { targetMs: 7000, practice: false },
   { targetMs: 7700, practice: false },
   { targetMs: 7770, practice: false },
 ];
+
+// ── 정확히 N초 라운드 계획(파티 경품추첨 버전)
+
+export const NSEC_PLAN_MAX = 20; // 계획에 넣을 수 있는 라운드 수
+
+/** 처음 라운드 계획: 기본 순서대로, 실전마다 상품 perRound개 */
+export function defaultNsecPlan(perRound = 1): NsecPlanRound[] {
+  return NSEC_PRESETS.map((p) => ({ ...p, winners: p.practice ? 0 : perRound }));
+}
+
+/** 계획의 index번째 줄이 실전 몇 번째인지(연습이면 0)와 실전이 모두 몇 번인지 */
+export function nsecPlace(plan: readonly NsecPlanRound[], index: number): { no: number; total: number } {
+  const real = (rows: readonly NsecPlanRound[]) => rows.filter((r) => !r.practice).length;
+  return { no: plan[index]?.practice === false ? real(plan.slice(0, index + 1)) : 0, total: real(plan) };
+}
+
+/** 상품 total개를 rounds번에 고르게 나눔. 나누어떨어지지 않으면 앞 라운드부터 하나씩 더: 7개 3번 → [3, 2, 2] */
+export function splitPrizes(total: number, rounds: number): number[] {
+  return Array.from({ length: rounds }, (_, i) => Math.floor(total / rounds) + (i < total % rounds ? 1 : 0));
+}

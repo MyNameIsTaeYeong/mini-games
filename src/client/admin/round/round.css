@@ -533,6 +533,158 @@
   vertical-align: 1px;
 }
 
+/* 라운드 계획(파티 버전): 라운드 · 목표 초 · 선물 개수 · 상태/빼기 */
+.ad-plan-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ad-plan-head,
+.ad-plan-row {
+  display: grid;
+  grid-template-columns: 74px 116px 172px minmax(64px, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.ad-plan-head {
+  padding: 0 12px;
+  margin-bottom: -4px;
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--muted);
+}
+
+.ad-plan {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ad-plan-row {
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.ad-plan-row.is-now {
+  border-color: rgba(var(--pc-232-198-111, 232, 198, 111), 0.5);
+  background: rgba(var(--pc-232-198-111, 232, 198, 111), 0.08);
+}
+
+.ad-plan-row.is-done {
+  opacity: 0.6;
+}
+
+.ad-plan-name {
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.ad-plan-target,
+.ad-plan-gift {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ad-plan-input {
+  width: 76px;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-plan-end {
+  justify-self: end;
+}
+
+.ad-plan-tools,
+.ad-plan-fix {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ad-plan-tools .ad-link {
+  margin-left: auto;
+}
+
+.ad-plan-check {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.ad-plan-check b {
+  color: var(--ink);
+}
+
+.ad-plan-check.is-ok {
+  border-color: rgba(47, 211, 154, 0.32);
+  background: rgba(47, 211, 154, 0.06);
+}
+
+.ad-plan-check.is-off {
+  border-color: rgba(var(--pc-255-176-32, 255, 176, 32), 0.4);
+  background: rgba(var(--pc-255-176-32, 255, 176, 32), 0.08);
+}
+
+/* − 숫자 + */
+.ad-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--ad-line-2);
+  border-radius: 9px;
+  background: var(--ad-input);
+}
+
+.ad-stepper button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ad-stepper button:hover:not(:disabled) {
+  color: var(--gold);
+}
+
+.ad-stepper button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.ad-stepper .ad-inline-num {
+  width: 38px;
+  height: 32px;
+  padding: 0 2px;
+  border-color: transparent;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+}
+
 /* 시상 결과 */
 .ad-awards {
   list-style: none;
@@ -1007,6 +1159,79 @@
     width: 88px;
   }
 
+  .ad-plan-row {
+    grid-template-columns: 30px minmax(0, 1fr) 116px 46px;
+    gap: 6px;
+  }
+
+  .ad-plan-head {
+    display: none;
+  }
+
+  .ad-plan-row {
+    min-height: 58px;
+    padding: 7px 8px 7px 10px;
+  }
+
+  .ad-plan-name {
+    font-size: 14px;
+  }
+
+  /* 좁은 화면에서는 “1라운드” 대신 동그란 번호 */
+  .ad-plan-name.is-real {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--ad-gold-soft);
+    color: var(--gold);
+    font-weight: 800;
+  }
+
+  .ad-plan-target,
+  .ad-plan-gift {
+    gap: 4px;
+  }
+
+  .ad-plan-row .ad-plan-input {
+    width: 100%;
+    max-width: 92px;
+    padding: 0 7px;
+  }
+
+  .ad-plan-target {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .ad-plan-tools .ad-btn {
+    flex: 1;
+    padding: 0 8px;
+  }
+
+  .ad-plan-tools .ad-link {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+
+  .ad-plan-fix .ad-btn {
+    flex: 1 1 100%;
+    height: 40px;
+  }
+
+  .ad-stepper button {
+    width: 34px;
+    height: 42px;
+    font-size: 20px;
+  }
+
+  .ad-stepper .ad-inline-num {
+    width: 32px;
+    height: 42px;
+    font-size: 16px;
+  }
+
   /* 순위 · 시상 */
   .ad-awards {
     grid-template-columns: 1fr;
@@ -1049,5 +1274,32 @@
 
   .ad-draw-who {
     grid-column: 2;
+  }
+}
+
+/* 아주 좁은 휴대폰: 라운드 한 줄을 두 줄로 */
+@media (max-width: 345px) {
+  .ad-plan-row {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name target end'
+      'name gift gift';
+  }
+
+  .ad-plan-name {
+    grid-area: name;
+  }
+
+  .ad-plan-target {
+    grid-area: target;
+    justify-content: flex-start;
+  }
+
+  .ad-plan-gift {
+    grid-area: gift;
+  }
+
+  .ad-plan-end {
+    grid-area: end;
   }
 }

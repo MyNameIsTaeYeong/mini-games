@@ -19,6 +19,13 @@ export interface NsecSettings {
   visibleMs: number; // 시작 후 진행 시간을 보여 주는 시간(기본 2초)
 }
 
+/** 정확히 N초 라운드 계획의 한 줄(파티 경품추첨 버전) */
+export interface NsecPlanRound {
+  targetMs: number; // 목표(1/1000초)
+  practice: boolean; // 연습(상품 없음)
+  winners: number; // 이 라운드에 주는 상품 개수(= 수상 인원, 오차가 작은 순). 연습이면 0
+}
+
 export interface Settings {
   title: string;
   subtitle: string;
@@ -30,7 +37,7 @@ export interface Settings {
   lupiRevealMode: 'auto' | 'manual';
   edition: Edition; // 행사 버전(송년회 · 파티 경품추첨)
   marathonPlaces: number; // 매스 마라톤 한 경기에서 상품을 주는 순위(1위부터 이 순위까지)
-  nsecWinners: number; // 정확히 N초 한 라운드에서 상품을 주는 인원(오차가 작은 순)
+  nsecPlan: NsecPlanRound[]; // 정확히 N초를 몇 초로 몇 번 하고 라운드마다 상품을 몇 개 줄지(파티 경품추첨 버전)
   lupiWinners: number; // 숫자 심리전 한 라운드 당첨 인원(겹치지 않은 작은 숫자부터 1명씩, 모자라면 나머지는 랜덤 추첨)
 }
 
@@ -255,6 +262,7 @@ export interface NsecRound extends RoundCommon {
   revealAt: number;
   awards: AwardSlot[] | null;
   winners?: number; // 수상 인원(회차를 만들 때 설정값을 옮겨 둠. 없으면 1명)
+  plan?: number; // 라운드 계획(settings.nsecPlan)의 몇 번째 줄인지(0부터, 파티 경품추첨 버전에서만)
 }
 
 // ── 4. 숫자 심리전
@@ -602,6 +610,7 @@ export interface ScreenNsec {
   practice: boolean;
   winners: number; // 한 라운드 수상 인원
   realNo: number; // 실전 몇 번째 라운드인지(연습이면 0)
+  realTotal: number; // 실전이 모두 몇 라운드인지(라운드 계획이 없는 송년회 버전은 0)
   visibleMs: number;
   countdownMs: number;
   entrants: number;
@@ -845,7 +854,7 @@ export type FlowCommand =
 
 /** 설정 명령: 단계 번호와 상관없이 실행됩니다 */
 export type SetupCommand =
-  | { type: 'settings.update'; patch: Partial<Pick<Settings, 'title' | 'subtitle' | 'dateText' | 'doorTimeLimitSec' | 'lupiTimeLimitSec' | 'lupiRevealMode' | 'marathonPlaces' | 'nsecWinners' | 'lupiWinners' | 'edition'>> }
+  | { type: 'settings.update'; patch: Partial<Pick<Settings, 'title' | 'subtitle' | 'dateText' | 'doorTimeLimitSec' | 'lupiTimeLimitSec' | 'lupiRevealMode' | 'marathonPlaces' | 'nsecPlan' | 'lupiWinners' | 'edition'>> }
   | { type: 'sound.update'; volume?: number; muted?: boolean }
   | { type: 'sound.test' }
   | { type: 'prize.add'; name: string; quantity: number; game: GameKind }

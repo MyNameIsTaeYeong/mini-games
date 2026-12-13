@@ -143,7 +143,7 @@ export function IntroLive({ me, live, onRename }: Renamable) {
   const series = live.prize?.series;
   return (
     <section className="lv-intro">
-      <p className="pl-eyebrow pl-eyebrow--center">다음 게임</p>
+      <p className="pl-eyebrow pl-eyebrow--center">{round.game === 'nsec' && !round.practice && round.realTotal > 1 ? `실전 ${round.realNo} / ${round.realTotal}라운드` : '다음 게임'}</p>
       <h1 className="lv-intro-title">
         {round.game === 'nsec' ? `정확히 ${formatTarget(round.targetMs)}초` : GAME_NAMES[round.game]}
         {series && <small> {series}</small>}

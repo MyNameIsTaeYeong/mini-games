@@ -27,7 +27,8 @@ type Reveal = NonNullable<ScreenNsec['reveal']>;
 
 export default function NsecScene({ view, round }: SceneProps<ScreenNsec>) {
   const prize = round.practice ? null : view.prize;
-  const label = round.practice ? '연습 라운드' : round.realNo > 0 ? `실전 ${round.realNo}라운드` : '실전 라운드';
+  // 라운드 계획이 있으면(파티 버전) 모두 몇 라운드인지도
+  const label = round.practice ? '연습 라운드' : round.realNo > 0 ? `실전 ${round.realNo}${round.realTotal > 1 ? ` / ${round.realTotal}` : ''}라운드` : '실전 라운드';
   let body: ReactNode = null;
   switch (round.stage) {
     case 'setup':

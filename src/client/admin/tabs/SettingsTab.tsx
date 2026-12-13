@@ -5,6 +5,7 @@ import { EDITIONS, type Edition } from '../../../shared/editions.ts';
 import { formatTarget } from '../../../shared/format.ts';
 import { useAdmin } from '../context.ts';
 import { parseVisible } from '../round/NsecPanel.tsx';
+import { NsecPlanEditor } from '../round/NsecPlan.tsx';
 import { Card, Segmented } from '../ui.tsx';
 
 import './tabs.css';
@@ -22,6 +23,7 @@ export default function SettingsTab() {
         <Sound />
         <GameTimes />
         <WinnerCounts />
+        <NsecRounds />
         <NsecVisible />
       </div>
     </fieldset>
@@ -188,7 +190,7 @@ function GameTimes() {
 function WinnerCounts() {
   const { view, send } = useAdmin();
   const s = view.settings;
-  // 송년회 버전은 원래 규칙(마라톤 남은 수량만큼 · N초 1명 · 숫자 심리전 1명)이라 이 설정을 쓰지 않음
+  // 송년회 버전은 원래 규칙(마라톤 남은 수량만큼 · N초 1명 · 숫자 심리전 1명)이라 이 설정을 쓰지 않음. 정확히 N초는 라운드마다 정함(NsecRounds)
   if (s.edition !== 'party') return null;
   return (
     <Card title="수상 인원" meta="상품 수량이 더 적으면 수량만큼만 · 결과가 나오기 전 회차에 바로 적용돼요 · 먼저 당첨된 분은 다음 게임에 참여해도 상품에서 제외돼요">
@@ -201,15 +203,6 @@ function WinnerCounts() {
           max={50}
           hint="한 경기에서 1위부터 이 순위까지"
           onSave={(n) => send({ type: 'settings.update', patch: { marathonPlaces: n } }, { key: 'settings.marathonPlaces', done: `매스 마라톤은 ${n}위까지 수상해요.` })}
-        />
-        <SecondsField
-          label="정확히 N초 수상 인원"
-          unit="명"
-          value={s.nsecWinners}
-          min={1}
-          max={50}
-          hint="한 라운드에서 오차가 작은 순"
-          onSave={(n) => send({ type: 'settings.update', patch: { nsecWinners: n } }, { key: 'settings.nsecWinners', done: `정확히 N초는 상위 ${n}명이 수상해요.` })}
         />
         <SecondsField
           label="숫자 심리전 당첨 인원"
@@ -225,6 +218,17 @@ function WinnerCounts() {
   );
 }
 
+/** 정확히 N초를 몇 초로 몇 번 하고 라운드마다 선물을 몇 개 줄지(파티 버전) */
+function NsecRounds() {
+  const { view } = useAdmin();
+  if (view.settings.edition !== 'party') return null;
+  return (
+    <Card title="정확히 N초 라운드" meta="위에서부터 차례로 진행해요 · 선물은 오차가 작은 순서로 그 개수만큼">
+      <NsecPlanEditor />
+    </Card>
+  );
+}
+
 function NsecVisible() {
   const { view, send, toast } = useAdmin();
   const n = view.settings.nsec;
@@ -232,17 +236,18 @@ function NsecVisible() {
   // 준비 중인 N초 라운드가 있으면 그 라운드 값이 기준(설정을 바꾸면 그 라운드에도 적용됨)
   const live = r?.game === 'nsec' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready') ? r : null;
   const cfg = live ? { targetMs: live.targetMs, practice: live.practice, visibleMs: live.visibleMs } : n;
+  const party = view.settings.edition === 'party'; // 목표 초는 라운드 계획에서
   const [draft, setDraft] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (draft === null) return;
     const ms = parseVisible(draft);
     if (ms === null) return toast('진행 시간 표시는 0~10초 사이로 입력해 주세요.', 'error');
-    const ack = await send({ type: 'nsec.config', targetMs: cfg.targetMs, practice: cfg.practice, visibleMs: ms }, { key: 'nsec.config', done: '진행 시간 표시를 바꿨어요.' });
+    const ack = await send({ type: 'nsec.config', ...(party ? {} : { targetMs: cfg.targetMs, practice: cfg.practice }), visibleMs: ms }, { key: 'nsec.config', done: '진행 시간 표시를 바꿨어요.' });
     if (ack?.ok) setDraft(null);
   };
   return (
-    <Card title="정확히 N초" meta={`다음 라운드: ${formatTarget(cfg.targetMs)}초 ${cfg.practice ? '연습' : '실전'} · 목표 초는 진행 탭에서`}>
+    <Card title={party ? '정확히 N초 시간 표시' : '정확히 N초'} meta={party ? '시작하고 처음 잠깐만 시간을 보여 줘요' : `다음 라운드: ${formatTarget(cfg.targetMs)}초 ${cfg.practice ? '연습' : '실전'} · 목표 초는 진행 탭에서`}>
       <form className="ad-form" onSubmit={submit}>
         <div className="ad-form-row">
           <span>진행 시간 표시</span>

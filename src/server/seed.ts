@@ -1,6 +1,7 @@
 // 처음 켰을 때의 기본값: 행사 설정, 초기 상품 목록, 소수의 문 예시 문항
 import type { DoorQuestion, EventData, Prize, Settings } from '../shared/types.ts';
 import { EDITIONS, isEdition, type Edition } from '../shared/editions.ts';
+import { defaultNsecPlan } from '../shared/games.ts';
 import { newEpoch } from './random.ts';
 
 /** 처음 켤 때의 행사 버전. 환경 변수 EVENT_EDITION=party면 파티 경품추첨, 아니면 송년회(원래 버전) */
@@ -22,7 +23,7 @@ export function defaultSettings(edition: Edition = defaultEdition()): Settings {
     lupiTimeLimitSec: 60,
     lupiRevealMode: 'auto',
     marathonPlaces: 3,
-    nsecWinners: 1,
+    nsecPlan: defaultNsecPlan(),
     lupiWinners: 1,
   };
 }

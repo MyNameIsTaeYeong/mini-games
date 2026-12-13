@@ -133,10 +133,9 @@ test('마라톤 중계: 내 줄과 옆 선수, 출발해야 받을 수 있는 �
 
 test('정확히 N초 중계: 순위표에 든 사람의 순위 · 당첨은 앞 화면에 그 줄이 나올 때까지 비밀', () => {
   const s = setup();
-  s.cmd({ type: 'settings.update', patch: { nsecWinners: 2 } });
+  s.cmd({ type: 'settings.update', patch: { nsecPlan: [{ targetMs: 5000, practice: false, winners: 2 }] } });
   const tokens = s.enter(14);
   s.cmd({ type: 'round.create', prizeId: 'p3' });
-  s.cmd({ type: 'nsec.config', targetMs: 5000, practice: false });
   s.cmd({ type: 'entry.open' });
   joinAll(s, tokens);
   s.cmd({ type: 'entry.close' });

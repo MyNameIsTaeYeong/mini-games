@@ -17,6 +17,7 @@ import type {
   LupiSub,
   MarathonRace,
   MarathonRound,
+  NsecPlanRound,
   NsecRound,
   Participant,
   PlayerAction,
@@ -26,7 +27,7 @@ import type {
   ShowView,
   Win,
 } from '../shared/types.ts';
-import { GAME_KINDS, GAME_NAMES, NSEC_PRESETS, RESET_PHRASE } from '../shared/games.ts';
+import { GAME_KINDS, GAME_NAMES, NSEC_PLAN_MAX, NSEC_PRESETS, RESET_PHRASE, defaultNsecPlan } from '../shared/games.ts';
 import { formatTarget } from '../shared/format.ts';
 import { parseLupi } from '../shared/lupi.ts';
 import { NAME_MAX, normalizeName } from '../shared/names.ts';
@@ -42,6 +43,15 @@ import { drawMessage } from './games/plane.ts';
 import { newSeed, newToken, shuffled } from './random.ts';
 import { defaultPrizes, defaultSettings, freshData } from './seed.ts';
 import { EDITIONS, isEdition } from '../shared/editions.ts';
+
+/** 정확히 N초 한 라운드의 설정. winners · plan은 파티 경품추첨 버전에서만 */
+interface NsecConfig {
+  targetMs: number;
+  practice: boolean;
+  visibleMs: number;
+  winners?: number;
+  plan?: number;
+}
 
 /** 검사에서 걸린 명령. 상태를 바꾸기 전에만 던집니다 */
 export class Rejection extends Error {}
@@ -195,6 +205,26 @@ export class Engine {
   /** 정확히 N초 한 라운드의 수상 자리 */
   nsecSlots(r: NsecRound): number {
     return Math.min(r.winners ?? 1, this.remaining(r.prizeId));
+  }
+
+  /**
+   * 파티 버전 정확히 N초: 이 상품으로 다음에 할 라운드 계획의 줄(결과까지 공개한 라운드 다음).
+   * 계획을 다 했으면 계획의 길이를 돌려줍니다.
+   */
+  nsecNextIndex(prizeId: Id): number {
+    let next = 0;
+    for (const r of this.data.rounds) {
+      if (r.game !== 'nsec' || r.edition !== 'party' || r.prizeId !== prizeId || r.voided || r.stage !== 'reveal') continue;
+      next = r.plan === undefined ? next + 1 : Math.max(next, r.plan + 1); // 계획이 생기기 전 기록은 한 줄씩 센 것으로
+    }
+    return Math.min(next, this.data.settings.nsecPlan.length);
+  }
+
+  /** 파티 버전 정확히 N초: 다음 라운드가 남아 있으면 그 줄. 계획을 다 했거나 줄 상품이 없으면 null */
+  nsecNextRow(prizeId: Id): { row: NsecPlanRound; index: number } | null {
+    const index = this.nsecNextIndex(prizeId);
+    const row = this.data.settings.nsecPlan[index];
+    return row && this.remaining(prizeId) > 0 ? { row, index } : null;
   }
 
   remaining(prizeId: Id): number {
@@ -706,7 +736,7 @@ export class Engine {
       return v as number;
     };
     if ('marathonPlaces' in patch) next.marathonPlaces = people(patch.marathonPlaces, '매스 마라톤 수상 순위', 1, MAX_PLACES, '위');
-    if ('nsecWinners' in patch) next.nsecWinners = people(patch.nsecWinners, '정확히 N초 수상 인원', 1, MAX_PLACES, '명');
+    if ('nsecPlan' in patch) next.nsecPlan = this.cleanPlan(patch.nsecPlan);
     if ('edition' in patch) {
       if (!isEdition(patch.edition)) reject('행사 버전은 송년회 또는 파티 경품추첨이에요.');
       const before = EDITIONS[s.edition];
@@ -728,7 +758,7 @@ export class Engine {
     if (r?.game === 'lupi' && r.edition === 'party' && (r.stage === 'setup' || r.stage === 'entry')) r.winners = next.lupiWinners;
     // 수상 인원도 아직 결과가 나오지 않은 회차에 바로 적용합니다.
     if (r?.game === 'marathon' && r.edition === 'party' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready')) r.places = next.marathonPlaces;
-    if (r?.game === 'nsec' && r.edition === 'party' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready')) r.winners = next.nsecWinners;
+    if (r?.game === 'nsec' && r.plan !== undefined && nsecOpen(r) && 'nsecPlan' in patch) applyPlanRow(r, next.nsecPlan[r.plan]);
     // 상품 목록이 이전 버전 처음 목록 그대로이고 아직 진행한 게임이 없으면 새 버전의 처음 목록으로 바꿉니다.
     if (next.edition !== s.edition && this.data.rounds.every((x) => x.voided) && samePrizes(this.data.prizes, defaultPrizes(s.edition))) {
       this.data.prizes = defaultPrizes(next.edition);
@@ -736,8 +766,32 @@ export class Engine {
       if (this.data.show.prizeId && !this.prize(this.data.show.prizeId)) this.data.show = { view: 'idle', prizeId: null, roundId: null };
       this.data.flowRev += 1;
     }
-    this.log('settings', next.edition !== s.edition ? `행사 버전 변경: ${EDITIONS[next.edition].label}` : '행사 설정 변경');
+    this.log(
+      'settings',
+      next.edition !== s.edition ? `행사 버전 변경: ${EDITIONS[next.edition].label}` : 'nsecPlan' in patch ? `정확히 N초 라운드: ${next.nsecPlan.map(planText).join(' → ')}` : '행사 설정 변경',
+    );
     return null;
+  }
+
+  /** 관리자가 보낸 정확히 N초 라운드 계획을 검사합니다. 이미 시작한 라운드의 줄은 바꿀 수 없습니다 */
+  private cleanPlan(raw: unknown): NsecPlanRound[] {
+    if (!Array.isArray(raw) || raw.length < 1 || raw.length > NSEC_PLAN_MAX) reject(`정확히 N초 라운드는 1~${NSEC_PLAN_MAX}개로 정해 주세요.`);
+    const plan = raw.map((x: unknown, i): NsecPlanRound => {
+      const row = (x ?? {}) as Partial<NsecPlanRound>;
+      if (!isTarget(row.targetMs)) reject(TARGET_RULE);
+      const practice = row.practice === true;
+      if (!practice && (!Number.isInteger(row.winners) || row.winners! < 1 || row.winners! > MAX_PLACES)) reject(`${i + 1}번째 라운드의 선물은 1~${MAX_PLACES}개 사이로 정해 주세요.`);
+      return { targetMs: row.targetMs!, practice, winners: practice ? 0 : row.winners! };
+    });
+    if (plan.every((row) => row.practice)) reject('상품을 주는 실전 라운드가 하나는 있어야 해요.');
+    const r = this.current();
+    if (r?.game === 'nsec' && r.plan !== undefined) {
+      const locked = r.plan + (nsecOpen(r) ? 0 : 1);
+      const before = this.data.settings.nsecPlan.slice(0, locked);
+      if (JSON.stringify(plan.slice(0, locked)) !== JSON.stringify(before)) reject('이미 진행한 라운드는 바꿀 수 없어요.');
+      if (nsecOpen(r) && !plan[r.plan]) reject('지금 준비 중인 라운드는 뺄 수 없어요.');
+    }
+    return plan;
   }
 
   private addPrize(name: unknown, quantity: unknown, game: unknown): Id {
@@ -828,11 +882,8 @@ export class Engine {
   private configNsec(cmd: { targetMs?: unknown; practice?: unknown; visibleMs?: unknown }): null {
     const next = { ...this.data.settings.nsec };
     if (cmd.targetMs !== undefined) {
-      const t = cmd.targetMs;
-      if (!Number.isInteger(t) || (t as number) < 1000 || (t as number) > 60_000 || (t as number) % 10 !== 0) {
-        reject('목표 초는 1~60초, 소수점 둘째 자리까지 입력해 주세요.');
-      }
-      next.targetMs = t as number;
+      if (!isTarget(cmd.targetMs)) reject(TARGET_RULE);
+      next.targetMs = cmd.targetMs;
     }
     if (cmd.practice !== undefined) next.practice = Boolean(cmd.practice);
     if (cmd.visibleMs !== undefined) {
@@ -842,10 +893,21 @@ export class Engine {
     }
     this.data.settings.nsec = next;
     const r = this.current();
-    if (r?.game === 'nsec' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready')) {
-      r.targetMs = next.targetMs;
-      r.practice = next.practice;
+    if (r?.game === 'nsec' && nsecOpen(r)) {
       r.visibleMs = next.visibleMs;
+      const { nsecPlan } = this.data.settings;
+      const row = r.plan === undefined ? undefined : nsecPlan[r.plan];
+      if (r.plan === undefined) {
+        r.targetMs = next.targetMs;
+        r.practice = next.practice;
+      } else if (row) {
+        // 파티 버전은 라운드 계획이 기준이라, 지금 라운드를 바꾸면 계획의 그 줄도 함께 바꿉니다.
+        const targetMs = cmd.targetMs === undefined ? row.targetMs : next.targetMs;
+        const practice = cmd.practice === undefined ? row.practice : next.practice;
+        const changed: NsecPlanRound = { targetMs, practice, winners: practice ? 0 : row.winners || 1 };
+        this.data.settings.nsecPlan = nsecPlan.map((x, i) => (i === r.plan ? changed : x));
+        applyPlanRow(r, changed);
+      }
     }
     this.log('settings', `정확히 N초 설정: ${formatTarget(next.targetMs)}초 ${next.practice ? '연습' : '실전'}, 시간 표시 ${next.visibleMs / 1000}초`);
     return null;
@@ -867,7 +929,7 @@ export class Engine {
         this.voidRound(cur, '취소');
       }
     }
-    const round = this.newRound(prize, this.nsecDefaults(prize.id));
+    const round = this.newRound(prize, prize.game === 'nsec' ? this.nsecNextConfig(prize.id) : undefined);
     this.data.rounds.push(round);
     this.data.show = { view: 'round', prizeId: prize.id, roundId: round.id };
     this.data.flowRev += 1;
@@ -879,7 +941,10 @@ export class Engine {
     const cur = this.current() ?? reject('다시 시작할 게임이 없어요.');
     const prize = this.prize(cur.prizeId) ?? reject('상품을 찾을 수 없어요.');
     const voided = this.voidRound(cur, '다시 시작');
-    const config = cur.game === 'nsec' ? { targetMs: cur.targetMs, practice: cur.practice, visibleMs: cur.visibleMs } : undefined;
+    // 정확히 N초는 같은 라운드를 다시 합니다(그사이 버전을 바꿨으면 그 버전의 다음 라운드).
+    const sameRule = cur.game === 'nsec' && (this.data.settings.edition === 'party') === (cur.plan !== undefined);
+    const config: NsecConfig | undefined =
+      cur.game !== 'nsec' ? undefined : sameRule ? { targetMs: cur.targetMs, practice: cur.practice, visibleMs: cur.visibleMs, winners: cur.winners, plan: cur.plan } : this.nsecNextConfig(prize.id);
     const round = this.newRound(prize, config);
     this.data.rounds.push(round);
     this.data.show = { view: 'round', prizeId: prize.id, roundId: round.id };
@@ -907,8 +972,23 @@ export class Engine {
     return { wins, gifts };
   }
 
-  /** 정확히 N초 다음 라운드 기본값: 앞 라운드가 프리셋이면 그다음 프리셋 */
-  private nsecDefaults(prizeId: Id): { targetMs: number; practice: boolean; visibleMs: number } {
+  /** 정확히 N초 다음 라운드의 설정. 파티 버전은 라운드 계획의 다음 줄, 송년회 버전은 앞 라운드 다음 프리셋 */
+  private nsecNextConfig(prizeId: Id): NsecConfig {
+    const s = this.data.settings;
+    if (s.edition !== 'party') return this.nsecDefaults(prizeId);
+    const index = this.nsecNextIndex(prizeId);
+    if (index >= s.nsecPlan.length) {
+      // 계획한 라운드를 다 했는데 더 하려는 것: 마지막 실전과 같은 목표로 한 줄을 늘립니다(선물은 남은 상품까지만).
+      if (s.nsecPlan.length >= NSEC_PLAN_MAX) reject(`정확히 N초 라운드는 ${NSEC_PLAN_MAX}개까지 할 수 있어요.`);
+      const last = [...s.nsecPlan].reverse().find((row) => !row.practice)!;
+      s.nsecPlan = [...s.nsecPlan, { ...last, winners: Math.max(1, Math.min(last.winners, this.remaining(prizeId))) }];
+    }
+    const row = s.nsecPlan[index];
+    return { targetMs: row.targetMs, practice: row.practice, visibleMs: s.nsec.visibleMs, winners: Math.max(1, row.winners), plan: index };
+  }
+
+  /** 송년회 버전 정확히 N초 다음 라운드 기본값: 앞 라운드가 프리셋이면 그다음 프리셋 */
+  private nsecDefaults(prizeId: Id): NsecConfig {
     const s = this.data.settings.nsec;
     const last = [...this.data.rounds].reverse().find((r): r is NsecRound => r.game === 'nsec' && r.prizeId === prizeId && !r.voided && r.stage === 'reveal');
     if (last) {
@@ -922,7 +1002,7 @@ export class Engine {
     return { targetMs: s.targetMs, practice: s.practice, visibleMs: s.visibleMs };
   }
 
-  private newRound(prize: Prize, nsec?: { targetMs: number; practice: boolean; visibleMs: number }): Round {
+  private newRound(prize: Prize, nsec?: NsecConfig): Round {
     const now = this.now();
     this.data.seq.round += 1;
     const base = {
@@ -958,7 +1038,7 @@ export class Engine {
           ranking: null,
           revealAt: 0,
           awards: null,
-          ...(party ? { winners: this.data.settings.nsecWinners } : {}),
+          ...(party && nsec ? { winners: nsec.winners, plan: nsec.plan } : {}),
         };
       }
       case 'lupi':
@@ -1377,8 +1457,36 @@ function samePrizes(a: readonly Prize[], b: readonly Prize[]): boolean {
 }
 
 /** 예전 저장 파일 · 백업에 없는 설정은 기본값으로 채웁니다 */
-function withDefaults(s: Settings): Settings {
-  return { ...defaultSettings(), ...s, sound: { ...defaultSettings().sound, ...s.sound }, nsec: { ...defaultSettings().nsec, ...s.nsec } };
+function withDefaults(saved: Settings): Settings {
+  const d = defaultSettings();
+  // 라운드 계획이 생기기 전에는 모든 라운드의 수상 인원이 nsecWinners 하나였습니다 → 기본 계획에 그 인원을 옮김
+  const { nsecWinners, ...s } = saved as Settings & { nsecWinners?: number };
+  return { ...d, ...s, sound: { ...d.sound, ...s.sound }, nsec: { ...d.nsec, ...s.nsec }, nsecPlan: s.nsecPlan ?? defaultNsecPlan(nsecWinners ?? 1) };
+}
+
+// ── 정확히 N초 라운드
+
+const TARGET_RULE = '목표 초는 1~60초, 소수점 둘째 자리까지 입력해 주세요.';
+
+function isTarget(t: unknown): t is number {
+  return Number.isInteger(t) && (t as number) >= 1000 && (t as number) <= 60_000 && (t as number) % 10 === 0;
+}
+
+/** 아직 시작하지 않아 목표 초 · 선물 개수를 바꿀 수 있는 라운드인지 */
+function nsecOpen(r: NsecRound): boolean {
+  return r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready';
+}
+
+/** 라운드 계획의 한 줄을 지금 라운드에 옮깁니다 */
+function applyPlanRow(r: NsecRound, row: NsecPlanRound): void {
+  r.targetMs = row.targetMs;
+  r.practice = row.practice;
+  r.winners = Math.max(1, row.winners);
+}
+
+/** 기록에 남기는 한 줄: "연습 5초", "7초 3개" */
+function planText(row: NsecPlanRound): string {
+  return row.practice ? `연습 ${formatTarget(row.targetMs)}초` : `${formatTarget(row.targetMs)}초 ${row.winners}개`;
 }
 
 /** 당첨 칸(예전 기록은 winnerCell 하나) */

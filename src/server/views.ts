@@ -23,7 +23,7 @@ import type {
   ScreenRound,
   ScreenView,
 } from '../shared/types.ts';
-import { GAME_NAMES, NSEC_PRESETS } from '../shared/games.ts';
+import { GAME_NAMES, NSEC_PRESETS, nsecPlace } from '../shared/games.ts';
 import { EDITIONS } from '../shared/editions.ts';
 import { formatTarget } from '../shared/format.ts';
 import { compareDecimal } from '../shared/lupi.ts';
@@ -316,6 +316,7 @@ function screenDoor(engine: Engine, r: DoorRound): ScreenRound {
 function screenNsec(engine: Engine, r: NsecRound): ScreenRound {
   const now = engine.now();
   const prev = prevBefore(engine, r);
+  const place = r.plan === undefined ? null : nsecPlace(engine.data.settings.nsecPlan, r.plan);
   const realRounds = engine.data.rounds.filter((x): x is NsecRound => x.game === 'nsec' && x.prizeId === r.prizeId && !x.voided && !x.practice);
   let reveal = null;
   if (r.stage === 'reveal' && r.ranking) {
@@ -348,7 +349,8 @@ function screenNsec(engine: Engine, r: NsecRound): ScreenRound {
     targetMs: r.targetMs,
     winners: Math.min(r.winners ?? 1, engine.remaining(r.prizeId) + (r.awards ?? []).filter((a) => a.kind === 'win').length),
     practice: r.practice,
-    realNo: r.practice ? 0 : realRounds.findIndex((x) => x.id === r.id) + 1,
+    realNo: place ? place.no : r.practice ? 0 : realRounds.findIndex((x) => x.id === r.id) + 1,
+    realTotal: place?.total ?? 0,
     visibleMs: r.visibleMs,
     countdownMs: NSEC.countdownMs,
     entrants: r.entrants.length,
@@ -643,15 +645,15 @@ function adminActions(engine: Engine): AdminAction[] {
   const nextPrize = (): Prize | undefined =>
     d.prizes.find((p) => {
       if (engine.remaining(p.id) <= 0 || p.id === r?.prizeId) return false;
-      // 이미 끝까지 진행한 게임의 상품은 건너뜁니다(정확히 N초는 라운드가 남아 있으면 그 상품).
+      // 이미 끝까지 진행한 게임의 상품은 건너뜁니다(정확히 N초는 라운드가 남아 있으면 그 상품. 파티 버전은 라운드 계획을 다 할 때까지).
       const rounds = d.rounds.filter((x) => x.prizeId === p.id && !x.voided);
-      if (p.game === 'nsec') return true;
+      if (p.game === 'nsec') return d.settings.edition !== 'party' || engine.nsecNextRow(p.id) !== null;
       return !rounds.some((x) => engine.isFinished(x));
     });
-  const nextStep = (primary = true) => {
+  const nextStep = (primary = true, disabled?: string) => {
     const next = nextPrize();
-    if (next) add({ type: 'show.prize', prizeId: next.id }, `다음 상품 소개: ${next.name}`, { primary });
-    else add({ type: 'show.finale' }, '최종 수상자 발표', { primary });
+    if (next) add({ type: 'show.prize', prizeId: next.id }, `다음 상품 소개: ${next.name}`, { primary, disabled });
+    else add({ type: 'show.finale' }, '최종 수상자 발표', { primary, disabled });
   };
 
   if (!r) {
@@ -698,7 +700,7 @@ function roundActions(
   r: Round,
   add: (cmd: FlowCommand, label: string, extra?: Partial<AdminAction>) => void,
   busy: string | undefined,
-  nextStep: (primary?: boolean) => void,
+  nextStep: (primary?: boolean, disabled?: string) => void,
   prize: Prize | undefined,
 ): void {
   switch (r.game) {
@@ -762,7 +764,7 @@ function roundActions(
     case 'nsec':
       switch (r.stage) {
         case 'setup':
-          return add({ type: 'entry.open' }, `참가 열기 (${formatTarget(r.targetMs)}초 ${r.practice ? '연습' : '실전'})`, { primary: true });
+          return add({ type: 'entry.open' }, `참가 열기 (${nsecName(engine, r.prizeId, r.plan, r)})`, { primary: true });
         case 'entry':
           return add({ type: 'entry.close' }, `참가 마감 (${r.entrants.length}명)`, { primary: true, disabled: r.entrants.length ? undefined : '아직 참가자가 없어요' });
         case 'ready':
@@ -773,6 +775,19 @@ function roundActions(
         case 'closed':
           return add({ type: 'nsec.reveal' }, r.practice ? '결과 공개 (연습)' : '결과 공개 (당첨 확정)', { primary: true });
         case 'reveal': {
+          if (r.plan !== undefined) {
+            // 파티 버전: 라운드 계획대로. 다 했거나 상품이 떨어지면 다음 상품으로(남은 상품이 있으면 한 라운드 더 할 수 있게 둠)
+            const next = engine.nsecNextRow(r.prizeId);
+            const left = engine.remaining(r.prizeId);
+            const create: FlowCommand = { type: 'round.create', prizeId: r.prizeId };
+            if (!next) {
+              nextStep(true, busy);
+              if (!busy && left > 0) add(create, `한 라운드 더 하기 (남은 상품 ${left}개)`);
+              return;
+            }
+            add(create, `다음 라운드 준비: ${nsecName(engine, r.prizeId, next.index, next.row)}`, { primary: true, disabled: busy });
+            return busy ? undefined : nextStep(false);
+          }
           if (busy) return add({ type: 'round.create', prizeId: r.prizeId }, '다음 라운드 준비', { primary: true, disabled: busy });
           if (prize && engine.remaining(prize.id) > 0) {
             const next = nextPresetLabel(r);
@@ -830,6 +845,15 @@ function roundActions(
       }
       return;
   }
+}
+
+/** 정확히 N초 라운드 이름. 파티 버전(라운드 계획)은 "실전 2/3 · 7.7초 · 선물 2개", 송년회 버전은 "7.7초 실전" */
+function nsecName(engine: Engine, prizeId: Id, index: number | undefined, r: { targetMs: number; practice: boolean; winners?: number }): string {
+  const target = `${formatTarget(r.targetMs)}초`;
+  if (index === undefined) return `${target} ${r.practice ? '연습' : '실전'}`;
+  if (r.practice) return `연습 · ${target}`;
+  const { no, total } = nsecPlace(engine.data.settings.nsecPlan, index);
+  return `실전 ${no}/${total} · ${target} · 선물 ${Math.min(r.winners ?? 1, engine.remaining(prizeId))}개`;
 }
 
 function nextPresetLabel(r: NsecRound): string | null {
