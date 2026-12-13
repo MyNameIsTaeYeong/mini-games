@@ -684,8 +684,13 @@
   min-width: 0;
 }
 
-.nsec-table.is-two {
-  --tpl: 92px minmax(0, 1fr) 150px 128px;
+/* 선물이 많은 라운드: 두 단 · 세 단. 오차 칸을 빼고 이름과 당첨 표시에 자리를 줌 */
+.nsec-table.is-2 {
+  --tpl: 84px minmax(0, 1fr) 124px;
+}
+
+.nsec-table.is-3 {
+  --tpl: 58px minmax(0, 1fr) 84px;
 }
 
 .nsec-thead {
@@ -703,7 +708,7 @@
   text-align: right;
 }
 
-.nsec-table.is-two .nsec-thead {
+.nsec-table.is-cols .nsec-thead {
   display: none;
 }
 
@@ -842,8 +847,40 @@
   white-space: nowrap;
 }
 
-.nsec-table.is-two .nsec-row-note.is-win {
-  font-size: 22px;
+.nsec-table.is-cols .nsec-row {
+  column-gap: 10px;
+  padding: 0 16px;
+  border-radius: 14px;
+}
+
+.nsec-table.is-cols .nsec-name {
+  gap: 10px;
+}
+
+.nsec-table.is-cols .nsec-row-glow {
+  border-radius: 16px;
+}
+
+.nsec-table.is-cols .nsec-row-note.is-win {
+  padding: 0.12em 0.6em 0.2em;
+  border-radius: 999px;
+  font-size: calc(var(--row-h) * 0.31);
+}
+
+.nsec .nsec-table.is-cols .nsec-row-note .gift-note {
+  font-size: calc(var(--row-h) * 0.31);
+}
+
+.nsec-table.is-cols .nsec-tie {
+  font-size: calc(var(--row-h) * 0.28);
+}
+
+.nsec-table.is-cols .nsec-rec {
+  font-size: calc(var(--row-h) * 0.46);
+}
+
+.nsec-hero-pass b span {
+  font-weight: inherit;
 }
 
 .nsec-rec,

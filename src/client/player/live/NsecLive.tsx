@@ -2,10 +2,11 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type { LiveNsec, MyRound, NsecRow } from '../../../shared/types.ts';
 import { formatError, formatSec, formatTarget } from '../../../shared/format.ts';
+import { NSEC } from '../../../shared/timing.ts';
 import { serverNow, useServerTime } from '../../lib/realtime.ts';
 import { NSEC_NOTES } from '../NsecPanel.tsx';
 import type { GameProps } from './LiveScreen.tsx';
-import { AwardCard, LiveTop, Watching } from './parts.tsx';
+import { AwardCard, LiveTop, usePast, Watching } from './parts.tsx';
 
 type My = Extract<MyRound, { game: 'nsec' }>;
 type Props = GameProps<LiveNsec, My>;
@@ -195,21 +196,26 @@ function Board({ round, my }: { round: LiveNsec; my: My }) {
   useEffect(() => {
     if (opened > 0) list.current?.querySelector('.is-shown')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [opened]);
+  // 당첨 · 제외 표시는 앞 화면과 같은 순간에: 1위가 이미 받은 사람이면 상품이 다음 순위로 넘어갈 때
+  const doneAt = reveal?.doneAt ?? 0;
+  const passes = rows.length > 0 && rows[0]?.win === false && rows.some((row) => row?.win);
+  const wonShown = usePast(doneAt + (passes ? NSEC.passMs : 0));
+  const againShown = usePast(doneAt + NSEC.giftMs);
   if (!reveal) return null;
   if (rows.length === 0) return <p className="lv-note">유효한 기록이 없었어요</p>;
-  const settled = rows[0] !== null;
+  const settled = rows[0] !== null && !round.practice;
   return (
     <section className="lv-board is-tight">
       <h2 className="lv-h2">{rows.length > 1 ? `상위 ${rows.length}명` : '순위'}</h2>
       <ol ref={list}>
         {rows.map((row, pos) =>
           row ? (
-            <li key={pos} className={`is-shown${pos === 0 ? ' is-first' : ''}${pos === my.pos ? ' is-me' : ''}${settled && row.win && !round.practice ? ' is-win' : ''}`}>
+            <li key={pos} className={`is-shown${pos === 0 ? ' is-first' : ''}${pos === my.pos ? ' is-me' : ''}${settled && wonShown && row.win ? ' is-win' : ''}`}>
               <span className="lv-near-rank">{row.rank}</span>
               <span className="lv-near-name">
                 {row.name}
-                {settled && row.win && !round.practice && <em className="lv-tag is-win">당첨</em>}
-                {settled && row.again && !row.win && !round.practice && <em className="lv-tag">이미 당첨</em>}
+                {settled && wonShown && row.win && <em className="lv-tag is-win">당첨</em>}
+                {settled && againShown && row.again && !row.win && <em className="lv-tag">이미 당첨</em>}
               </span>
               <span className="lv-near-gap">
                 {formatSec(row.ms)} <small>{formatError(row.error)}</small>

@@ -67,7 +67,7 @@ function Waiting({ round, n, of }: { round: LiveLupi; n: number; of: number | nu
 
 // ───────────── 한 칸씩 공개 ─────────────
 
-function Reveal({ round, my, live }: Props) {
+function Reveal({ round, my, live, mine }: Props) {
   const cells = round.cells;
   const cur = cells.length ? cells[cells.length - 1] : null;
   const total = cur ? lupiCellTiming(cur.count, cur.win, cur.again).total : 0;
@@ -86,11 +86,13 @@ function Reveal({ round, my, live }: Props) {
   const nobody = round.stage === 'nowinner' && cellDone;
   const mineNow = cur !== null && my.value !== null && cur.from === my.value && cur.to === my.value;
   const prize = live.prize?.name ?? '상품';
+  const drawnWin = my.award === 'win' && my.result?.kind !== 'win'; // 랜덤 추첨으로 뽑힘
+  const had = mine.prizes.length > 0 && my.award !== 'win'; // 이미 받은 사람은 랜덤 추첨에서도 빠짐
 
   return (
     <>
       {my.award && <AwardCard award={my.award} prize={prize} at={draw?.names ? drawEnd : (cur?.nameAt ?? 0)} lose={null} />}
-      <MyNumber my={my} note={statusOf(round, my, cur, phase, mineNow, over, drawing)} tone={my.result ? (my.result.kind === 'win' ? 'win' : my.result.kind === 'dup' ? 'out' : '') : mineNow ? 'now' : ''} />
+      <MyNumber my={my} note={drawnWin ? '랜덤 추첨으로 뽑혔어요!' : statusOf(round, my, cur, phase, mineNow, over, drawing, had)} tone={drawnWin ? 'win' : my.result ? (my.result.kind === 'win' ? 'win' : my.result.kind === 'dup' ? 'out' : '') : mineNow ? 'now' : ''} />
       {nobody ? (
         <p className="lv-note">아무도 숫자를 내지 않았어요. 곧 다시 제출을 받아요</p>
       ) : over ? (
@@ -106,14 +108,15 @@ function Reveal({ round, my, live }: Props) {
 }
 
 /** 내 숫자의 지금 형편 한 줄 */
-function statusOf(round: LiveLupi, my: My, cur: ScreenLupiCell | null, phase: Phase | null, mineNow: boolean, over: boolean, drawing: boolean): string {
+function statusOf(round: LiveLupi, my: My, cur: ScreenLupiCell | null, phase: Phase | null, mineNow: boolean, over: boolean, drawing: boolean, had: boolean): string {
   if (my.value === null) return '';
   const r = my.result;
   if (r) {
     if (r.kind === 'win') return '나 혼자 썼어요!';
     if (r.kind === 'again') return '나 혼자 썼지만, 이미 상품을 받아 제외돼요';
     if (r.kind === 'unique') return '나 혼자 쓴 숫자였어요. 아깝다!';
-    return drawing && !over ? `${r.count}명이 같은 숫자 · 랜덤 추첨은 아직 남았어요` : `${r.count}명이 같은 숫자를 썼어요`;
+    if (!drawing || over) return `${r.count}명이 같은 숫자를 썼어요`;
+    return had ? `${r.count}명이 같은 숫자 · 이미 받아 추첨에선 빠져요` : `${r.count}명이 같은 숫자 · 랜덤 추첨은 아직 남았어요`;
   }
   if (mineNow && phase !== 'intro') return '내 숫자예요! 나 혼자일까요…';
   if (mineNow) return '내 숫자 차례예요!';
@@ -193,7 +196,7 @@ function Draw({ round, now }: { round: LiveLupi; now: number }) {
       <p className="lv-draw-name" key={draw.at ? step : 'wait'}>
         {draw.at && draw.sample.length ? draw.sample[step % draw.sample.length] : '두근두근'}
       </p>
-      <p className="lv-spot-text">숫자를 낸 {draw.pool}명 중에서 뽑아요</p>
+      <p className="lv-spot-text">{draw.excluded > 0 ? `이미 당첨된 ${draw.excluded}명을 뺀 ${draw.pool}명 중에서 뽑아요` : `숫자를 낸 ${draw.pool}명 중에서 뽑아요`}</p>
     </section>
   );
 }
@@ -221,11 +224,11 @@ function Board({ round, my, live }: Props) {
   const board = round.board!;
   const settled = usePast(board.at + 400);
   const r = my.result;
-  const note = !r ? '' : r.kind === 'win' ? '나 혼자 쓴 당첨 숫자!' : r.kind === 'dup' ? `${r.count}명이 같은 숫자를 썼어요` : r.kind === 'again' ? '나 혼자 썼지만, 이미 상품을 받아 제외됐어요' : '나 혼자 쓴 숫자였어요. 더 작은 숫자가 있었네요. 아까비!';
+  const note = my.award === 'win' && r?.kind !== 'win' ? '랜덤 추첨으로 당첨됐어요!' : !r ? '' : r.kind === 'win' ? '나 혼자 쓴 당첨 숫자!' : r.kind === 'dup' ? `${r.count}명이 같은 숫자를 썼어요` : r.kind === 'again' ? '나 혼자 썼지만, 이미 상품을 받아 제외됐어요' : '나 혼자 쓴 숫자였어요. 더 작은 숫자가 있었네요. 아까비!';
   return (
     <>
       {my.award && <AwardCard award={my.award} prize={live.prize?.name ?? '상품'} at={0} lose={null} />}
-      <MyNumber my={my} note={note} tone={r?.kind === 'win' ? 'win' : r?.kind === 'dup' ? 'out' : ''} />
+      <MyNumber my={my} note={note} tone={my.award === 'win' ? 'win' : r?.kind === 'dup' ? 'out' : ''} />
       <section className={`lv-all${settled ? ' is-in' : ''}`}>
         <h2 className="lv-h2">
           누가 어떤 숫자를 썼을까? <small>{board.total}명</small>

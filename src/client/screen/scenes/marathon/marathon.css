@@ -722,6 +722,20 @@
   color: var(--ink);
 }
 
+/* 파티 버전: 이미 받은 사람이 빠지고 상품이 다음 순위로 넘어갔다는 안내 */
+.mara-podium-pass {
+  margin-top: 4px;
+  font-size: 34px;
+  font-weight: 800;
+  color: #ffc2da;
+  animation: mara-fade-in 600ms 2100ms ease-out both;
+}
+
+.mara-fit {
+  display: inline-block;
+  white-space: nowrap;
+}
+
 .mara-stands {
   position: absolute;
   left: 740px;
@@ -831,6 +845,9 @@
 }
 
 .mara-winner-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-top: 4px;
   font-size: 24px;
   font-weight: 700;
@@ -848,9 +865,23 @@
   gap: 26px;
 }
 
+/* 상품이 넘어갔을 때는 당첨 · 제외 표시가 붙으므로 넓게, 여러 단이면 더 넓게 */
+.mara-podium.is-passed .mara-side {
+  left: 1296px;
+  width: 572px;
+}
+
+.mara-podium .mara-side.is-cols {
+  left: 1262px;
+  width: 634px;
+}
+
 .mara-rest {
   display: grid;
-  gap: 12px;
+  grid-template-rows: repeat(var(--per-col), var(--rh));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--gap) 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -858,22 +889,32 @@
 
 .mara-rest li {
   display: grid;
-  grid-template-columns: 82px minmax(0, 1fr) auto;
+  grid-template-columns: var(--rank) minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
-  padding: 13px 22px;
+  padding: 0 22px;
   border-radius: 18px;
   background: rgba(var(--pc-23-31-54, 23, 31, 54), 0.9);
   border: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.22);
   animation: mara-slide 560ms var(--d) cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
+.is-cols .mara-rest li {
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 13px;
+}
+
 .mara-rest li.is-again {
   border-color: rgba(255, 61, 139, 0.45);
 }
 
+.mara-rest li.is-win {
+  border-color: rgba(var(--pc-240-210-130, 240, 210, 130), 0.85);
+}
+
 .mara-rest-rank {
-  font-size: 30px;
+  font-size: calc(var(--rh) * 0.35);
   font-weight: 800;
   color: var(--gold);
 }
@@ -882,17 +923,33 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  font-size: 40px;
+  font-size: calc(var(--rh) * 0.465);
   font-weight: 800;
   color: var(--ink);
   white-space: nowrap;
 }
 
 .mara-rest-meta {
-  font-size: 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: calc(var(--rh) * 0.256);
   font-weight: 700;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
+}
+
+/* 파티 버전 시상대에서는 멀리서도 읽히게 크게 */
+.mara-winner-meta .gift-note.is-excluded {
+  font-size: 23px;
+}
+
+.mara-rest-meta .gift-note.is-excluded {
+  font-size: 0.86em;
+}
+
+.is-cols .mara-rest-meta .win-note {
+  font-size: 1.35em;
 }
 
 .mara-finishers {

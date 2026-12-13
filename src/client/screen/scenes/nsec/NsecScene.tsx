@@ -16,12 +16,15 @@ import type { SceneProps } from '../types.ts';
 import { Fit, Since, useClock, useCues, useSince, type Cue } from './helpers.tsx';
 import './nsec.css';
 
-/** 1위 공개 뒤: 1위가 기당첨자면 작은 선물 안내 → 상품이 다음 사람에게 넘어가는 장면 */
-const GIFT_MS = 700;
-const PASS_MS = 1600;
-/** 순위표 줄 높이를 정할 때 쓰는 영역 높이(무대 px) */
+/** 1위 공개 뒤: 1위가 기당첨자면 작은 선물 안내 → 상품이 다음 사람에게 넘어가는 장면(휴대폰 당첨 표시와 같은 시각) */
+const GIFT_MS = NSEC.giftMs;
+const PASS_MS = NSEC.passMs;
+/** 순위표 줄 높이를 정할 때 쓰는 영역 높이(무대 px). 여러 단이면 머리글이 없어 더 높음 */
 const ROWS_H = 806;
+const ROWS_H_COLS = 870;
 const ROW_GAP = 8;
+/** 단 수에 따라 이름 칸(이름 · 뱃지 · 안내)이 쓸 수 있는 너비 */
+const NAME_W = [0, 560, 300, 178];
 
 type Reveal = NonNullable<ScreenNsec['reveal']>;
 
@@ -264,9 +267,9 @@ function Board({ round, reveal, prize }: { round: ScreenNsec; reveal: Reveal; pr
   }
 
   const rest = total - 1; // 1위를 뺀 줄 수
-  const cols = rest > 14 ? 2 : 1;
+  const cols = rest > 36 ? 3 : rest > 14 ? 2 : 1;
   const perCol = Math.max(1, Math.ceil(rest / cols));
-  const rowH = Math.max(46, Math.min(92, Math.floor((ROWS_H - ROW_GAP * (perCol - 1)) / perCol)));
+  const rowH = Math.max(30, Math.min(92, Math.floor(((cols > 1 ? ROWS_H_COLS : ROWS_H) - ROW_GAP * (perCol - 1)) / perCol)));
   const tableStyle = { '--row-h': `${rowH}px`, '--per-col': perCol, '--cols': cols } as CSSProperties;
 
   return (
@@ -281,7 +284,7 @@ function Board({ round, reveal, prize }: { round: ScreenNsec; reveal: Reveal; pr
         </section>
       )}
       {rest > 0 && (
-        <section className={`nsec-table${cols > 1 ? ' is-two' : ''}`} style={tableStyle}>
+        <section className={`nsec-table${cols > 1 ? ` is-cols is-${cols}` : ''}`} style={tableStyle}>
           <div className="nsec-thead">
             <span>순위</span>
             <span>이름</span>
@@ -295,7 +298,7 @@ function Board({ round, reveal, prize }: { round: ScreenNsec; reveal: Reveal; pr
                 <RankRow
                   key={pos}
                   row={row}
-                  narrow={cols > 1}
+                  cols={cols}
                   size={Math.round(rowH * 0.5)}
                   gift={pos < lastWinPos && row.again}
                   win={row.win && lastWinPos >= 0}
@@ -363,7 +366,7 @@ function HeroShown({
           <Since at={doneAt + PASS_MS} className="nsec-hero-pass">
             <span>🏆 {prizeName}</span>
             <b>
-              → {passTo.rank}위 {passTo.name}
+              <Fit text={`→ ${passTo.rank}위 ${passTo.name}`} max={420} size={54} />
             </b>
           </Since>
         </>
@@ -377,7 +380,7 @@ function HeroShown({
 
 function RankRow({
   row,
-  narrow,
+  cols,
   size,
   gift,
   win,
@@ -386,7 +389,7 @@ function RankRow({
   prizeName,
 }: {
   row: NsecRow;
-  narrow: boolean;
+  cols: number; // 순위표 단 수. 선물이 많아 여러 단이면 좁으므로 오차를 빼고 안내도 짧게
   size: number;
   gift: boolean;
   win: boolean;
@@ -396,8 +399,10 @@ function RankRow({
 }) {
   const since = useSince(row.revealAt);
   const live = since > -1200;
+  const narrow = cols > 1;
+  const note = narrow ? 2.6 * size * 0.62 + 14 : 0; // 짧은 안내(당첨 · 제외)의 너비
   // 이름 칸 너비(px)에서 뱃지 · 안내가 차지하는 만큼 빼고 이름을 맞춥니다.
-  const nameMax = (narrow ? 250 : 560) - (row.again ? 92 : 0) - (gift ? 190 : 0) - (win ? (narrow ? 140 : 330) : 0);
+  const nameMax = NAME_W[cols] - (row.again ? (narrow ? size * 2.1 + 8 : 92) : 0) - (gift ? (narrow ? (cols > 2 ? 0 : note) : 190) : 0) - (win ? (narrow ? note : 330) : 0);
   return (
     <div className={`nsec-row is-shown${row.again ? ' is-again' : ''}${win ? ' is-win' : ''}`} style={{ '--d': `${since}ms` } as CSSProperties}>
       {win && <Since at={winAt} className="nsec-row-glow" />}
@@ -406,19 +411,19 @@ function RankRow({
           {row.rank}
           <small>위</small>
         </span>
-        {row.tie && <em className="nsec-tie">동점 → 추첨</em>}
+        {row.tie && <em className="nsec-tie">{narrow ? '동점' : '동점 → 추첨'}</em>}
       </span>
       <span className="nsec-name">
-        <Fit text={row.name} max={Math.max(90, nameMax)} size={size} className="nsec-name-text" />
+        <Fit text={row.name} max={Math.max(narrow ? 50 : 90, nameMax)} size={size} className="nsec-name-text" />
         {row.again && <AgainBadge size="md" sound={live} delay={250} />}
-        {gift && (
+        {gift && cols < 3 && (
           <Since at={giftAt} className="nsec-row-note">
-            <GiftNote />
+            <GiftNote short={narrow} />
           </Since>
         )}
         {win && (
           <Since at={winAt} className="nsec-row-note is-win">
-            🏆 {narrow ? '당첨' : prizeName}
+            {narrow ? '당첨' : `🏆 ${prizeName}`}
           </Since>
         )}
       </span>
@@ -426,7 +431,7 @@ function RankRow({
         {formatSec(row.ms)}
         <small>초</small>
       </span>
-      <span className="nsec-err">{formatError(row.error)}</span>
+      {!narrow && <span className="nsec-err">{formatError(row.error)}</span>}
     </div>
   );
 }

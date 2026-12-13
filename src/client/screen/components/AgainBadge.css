@@ -111,6 +111,25 @@
   flex: none;
 }
 
+/* 파티 버전의 “이미 당첨 · 제외”는 아이콘이 없어 양쪽 여백을 같게 */
+.gift-note.is-excluded {
+  padding-inline: 0.6em;
+}
+
+/* 상품을 받은 사람 */
+.win-note {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12em 0.62em 0.18em;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--pc-f6dd96, #f6dd96), var(--pc-c9a24a, #c9a24a));
+  color: var(--gold-ink);
+  font-weight: 900;
+  line-height: 1.15;
+  white-space: nowrap;
+  animation: gift-note-in 420ms ease-out both;
+}
+
 @keyframes gift-note-in {
   from {
     opacity: 0;

@@ -10,7 +10,7 @@ import { createApp } from './app.ts';
 import { Store } from './db.ts';
 import { Engine } from './engine.ts';
 import { isLiveOn, liveTally, liveView, raceFile, warmRaceFile } from './live.ts';
-import { playerView, screenView } from './views.ts';
+import { nextScreenGate, playerView, screenView } from './views.ts';
 
 type My<G extends MyRound['game']> = Extract<MyRound, { game: G }>;
 
@@ -174,6 +174,54 @@ test('정확히 N초 중계: 순위표에 든 사람의 순위 · 당첨은 앞 
   s.cmd({ type: 'show.idle' });
   assert.equal(s.mine(tokens[2]).records![0].main, '5.040초');
   assert.equal(s.mine(tokens[13]).records![0].main, '무효');
+});
+
+test('정확히 N초 중계: 1위가 이미 받은 사람이면 다음 순위의 당첨은 앞 화면에서 상품이 넘어가는 순간에', () => {
+  const s = setup();
+  s.cmd({ type: 'prize.update', id: 'p3', quantity: 5 });
+  s.cmd({ type: 'settings.update', patch: { nsecPlan: [1, 2, 2].map((winners) => ({ targetMs: 5000, practice: false, winners })) } });
+  const tokens = s.enter(8);
+  // order: 오차가 작은 순서(참가자 번호 - 1). 공개를 시작하고 1위가 나온 순간까지 진행
+  const play = (order: number[]) => {
+    s.cmd({ type: 'round.create', prizeId: 'p3' });
+    s.cmd({ type: 'entry.open' });
+    joinAll(s, tokens);
+    s.cmd({ type: 'entry.close' });
+    s.cmd({ type: 'nsec.start' });
+    const no = s.round<NsecRound>().no;
+    s.advance(NSEC.countdownMs + 8000);
+    order.forEach((who, i) => s.act(tokens[who], { type: 'nsec', roundNo: no, ms: 5000 + i * 20, status: 'ok' }));
+    s.cmd({ type: 'nsec.reveal' });
+    s.advance(nsecRowOffset(7, 8));
+    return s.now();
+  };
+  const awards = () => tokens.map((tk) => s.my<'nsec'>(tk).award);
+  play([0, 1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(awards(), ['win', null, null, null, null, null, null, null]); // 1위가 처음 받으면 바로
+  s.advance(5000);
+
+  // 2라운드: 참가자 1이 또 1위 → 상품은 2위 · 3위에게
+  let doneAt = play([0, 1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(s.round<NsecRound>().awards!.map((a) => a.kind), ['again', 'win', 'win']);
+  assert.ok(awards().every((a) => a === null));
+  assert.deepEqual(s.mine(tokens[1]).prizes, []);
+  assert.equal(nextScreenGate(s.engine), doneAt + NSEC.giftMs); // 그 순간마다 휴대폰으로 다시 보냄
+  s.advance(NSEC.giftMs);
+  assert.deepEqual(awards().slice(0, 4), ['again', null, null, null]);
+  assert.equal(nextScreenGate(s.engine), doneAt + NSEC.passMs);
+  s.advance(NSEC.passMs - NSEC.giftMs - 1);
+  assert.equal(s.my<'nsec'>(tokens[1]).award, null);
+  s.advance(1);
+  assert.deepEqual(awards().slice(0, 4), ['again', 'win', 'win', null]);
+  assert.deepEqual([s.mine(tokens[0]).prizes.length, s.mine(tokens[1]).prizes.length], [1, 1]);
+  s.advance(5000);
+
+  // 3라운드: 1위는 처음 받고, 이미 받은 사람은 2위 → 1위 · 3위는 바로 당첨
+  doneAt = play([5, 0, 6, 1, 2, 3, 4, 7]);
+  assert.deepEqual([s.my<'nsec'>(tokens[5]).award, s.my<'nsec'>(tokens[0]).award, s.my<'nsec'>(tokens[6]).award], ['win', null, 'win']);
+  s.advance(NSEC.giftMs);
+  assert.equal(s.my<'nsec'>(tokens[0]).award, 'again');
+  assert.equal(new Set(s.engine.data.wins.map((w) => w.participantId)).size, 5);
 });
 
 test('숫자 심리전 중계: 두근두근이 끝나기 전에는 인원 · 당첨이 장면에도 내 것에도 없고, 못 간 숫자는 전체 공개 뒤에', () => {
@@ -343,7 +391,7 @@ test('휴대폰 중계 통신: 파티 버전이면 장면을 함께 보내고 �
     void p.socket.emitWithAck('act', { type: 'join', roundNo: p.got.live!.round!.no });
     await sleep(25);
   }
-  await sleep(900);
+  for (let i = 0; i < 80 && players[0].got.tally?.n !== 40; i++) await sleep(25); // 마지막 묶음은 늦어도 1초 뒤
   assert.deepEqual(players[0].got.tally, { n: 40, of: null });
   assert.ok(players[0].got.tallies - before <= 5, `인원을 ${players[0].got.tallies - before}번 보냄`);
 

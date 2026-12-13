@@ -388,6 +388,10 @@
   color: #ff9cc4;
 }
 
+.lv-stand .lv-tag {
+  margin-bottom: 6px;
+}
+
 .lv-stand-block {
   display: grid;
   place-content: center;

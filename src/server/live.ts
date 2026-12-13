@@ -28,7 +28,7 @@ import { GAME_NAMES } from '../shared/games.ts';
 import { formatError, formatSec, formatTarget } from '../shared/format.ts';
 import { formatDecimal } from '../shared/lupi.ts';
 import { formatKm, formatRaceTime, positionAt } from '../shared/marathon.ts';
-import { LUPI, lupiCellTiming, nsecRowOffset } from '../shared/timing.ts';
+import { LUPI, lupiCellTiming, NSEC, nsecRowOffset } from '../shared/timing.ts';
 import { lupiWinCells, nsecRevealRows, type Engine } from './engine.ts';
 
 const NEAR = 3; // 출발선에서 보여 줄 내 앞뒤 줄 수
@@ -291,9 +291,13 @@ function shownAwards(r: Round, now: number): Map<Id, MyAward> {
       if (r.stage === 'result') for (const a of r.awards ?? []) out.set(a.participantId, a.kind);
       break;
     case 'nsec': {
-      // 앞 화면처럼 1위까지 모두 공개된 뒤에만(먼저 보이면 1위가 기당첨자라는 걸 미리 알려 줌)
+      // 앞 화면처럼 1위까지 모두 공개된 뒤에만(먼저 보이면 1위가 기당첨자라는 걸 미리 알려 줌).
+      // 1위가 기당첨자면 앞 화면에서 상품이 다음 순위로 넘어가는 순간에 맞춰 당첨을 알립니다.
       const total = r.stage === 'reveal' ? nsecRevealRows(r).length : 0;
-      if (total && now >= r.revealAt + nsecRowOffset(total - 1, total)) for (const a of r.awards ?? []) out.set(a.participantId, a.kind);
+      if (!total) break;
+      const since = now - (r.revealAt + nsecRowOffset(total - 1, total));
+      const winMs = r.awards?.[0]?.kind === 'again' ? NSEC.passMs : 0;
+      for (const a of r.awards ?? []) if (since >= (a.kind === 'again' ? NSEC.giftMs : winMs)) out.set(a.participantId, a.kind);
       break;
     }
     case 'lupi': {

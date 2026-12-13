@@ -1,15 +1,18 @@
 // 리허설용 가짜 참가자. 서버를 켠 상태에서 실행하세요(끝내려면 Ctrl+C).
 //   npm run bots                                   → localhost에 90명
 //   npm run bots -- 100 https://내-주소.onrender.com → 그 주소에 100명
+//   npm run bots -- 180 주소 --scenario            → 평소에는 드문 두 상황이 꼭 일어나게(파티 버전, 아래 “시나리오”)
 // QR을 찍고 들어오듯 20초에 걸쳐 입장하고, 진행자가 참가를 열면 사람처럼 시간을 두고 참가하고, 고르고, 누르고, 숫자와 메시지를 냅니다.
 // 이름은 실제 같은 세 글자 한글 이름(서로 겹치지 않음)이고, 종이비행기 메시지도 사람마다 다릅니다.
 import { io } from 'socket.io-client';
 import { GAME_NAMES } from '../src/shared/games.ts';
-import type { Ack, Envelope, PlayerView } from '../src/shared/types.ts';
+import type { Ack, Envelope, LiveView, PlayerView } from '../src/shared/types.ts';
 import { serverUrl } from './_connect.ts';
 
-const count = Number(process.argv[2]) || 90;
-const url = serverUrl(process.argv[3]);
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const scenario = process.argv.includes('--scenario');
+const count = Number(args[0]) || 90;
+const url = serverUrl(args[1]);
 const ARRIVE_MS = 20_000; // 모두 들어오기까지
 
 // 성은 실제 비율처럼 김 · 이 · 박이 많게(100명 기준), 이름은 직장인 또래에 흔한 이름으로
@@ -152,7 +155,82 @@ setInterval(() => {
   dirty.clear();
 }, 3000);
 
+// ── 시나리오(--scenario, 파티 버전): 두 상황이 꼭 일어나게 서로 짜고 움직입니다.
+//   1) 이미 상품을 받은 사람이 또 당첨 자리에 옴 → 빼고 다음 순위로
+//      정확히 N초: 받은 사람이 1위 · 3위, 안 받은 사람이 2위 · 4위 / 숫자 심리전: 받은 사람이 혼자 쓴 가장 작은 숫자(3)
+//      매스 마라톤: 경기는 서버가 정하므로, 받은 사람과 새 사람 4명만 달려 받은 사람이 앞 순위에 올 가능성을 높임
+//   2) 숫자 심리전에서 혼자 쓴 숫자가 당첨 인원의 절반 이하 → 끝까지 공개한 뒤 나머지는 랜덤 추첨
+const prized = new Set<number>(); // 이미 상품을 받은 참가자(자기 휴대폰에 공개된 것)
+const joined = new Map<number, Set<number>>(); // 회차 번호 → 참가한 사람
+const roles = new Map<string, Map<number, number>>(); // 회차 → 사람 → 맡은 역할(누를 오차 · 낼 숫자 등)
+let remaining = Infinity; // 지금 상품의 남은 수량
+const say = (text: string) => console.log(`[${stamp()}] [시나리오] ${text}`);
+const called = (list: number[]) => list.map((x) => names[x]).join(' · ');
+
+/** 그 회차의 역할을 처음 한 번만 나눕니다(모두가 같은 표를 봄) */
+function roleOf(key: string, i: number, assign: (set: (who: number, role: number) => void) => void): number | undefined {
+  let table = roles.get(key);
+  if (!table) {
+    const made = new Map<number, number>();
+    assign((who, role) => made.set(who, role));
+    roles.set(key, (table = made));
+  }
+  return table.get(i);
+}
+
+const everyone = () => Array.from({ length: count }, (_, i) => i);
+const mixed = (list: number[]) => shuffle([...list], Math.random);
+
+/** 마라톤: 받은 사람이 있으면 그 사람들(10명까지)과 새 사람 4명만 참가. 없으면 모두 */
+function runs(roundNo: number, i: number): boolean {
+  if (prized.size === 0 && !roles.has(`run-${roundNo}`)) return true;
+  return (
+    roleOf(`run-${roundNo}`, i, (set) => {
+      const again = mixed([...prized]).slice(0, 10);
+      const fresh = mixed(everyone().filter((x) => !prized.has(x))).slice(0, 4);
+      for (const x of [...again, ...fresh]) set(x, 1);
+      say(`마라톤 #${roundNo}: 이미 받은 ${again.length}명 + 새 사람 ${fresh.length}명(${called(fresh)})만 참가`);
+    }) === 1
+  );
+}
+
+/** 정확히 N초: 앞 순위를 맡은 사람의 오차(ms). 맡지 않았으면 undefined */
+function aim(roundNo: number, i: number): number | undefined {
+  return roleOf(`nsec-${roundNo}`, i, (set) => {
+    const here = mixed([...(joined.get(roundNo) ?? [])]);
+    const again = here.filter((x) => prized.has(x)).slice(0, 2);
+    if (again.length === 0) return say(`정확히 N초 #${roundNo}: 아직 상품을 받은 참가자가 없어 평소처럼 누름`);
+    const fresh = here.filter((x) => !prized.has(x)).slice(0, 2);
+    [again[0], fresh[0], again[1], fresh[1]].forEach((x, k) => x !== undefined && set(x, [2, 6, 11, 17][k]));
+    say(`정확히 N초 #${roundNo}: 이미 받은 ${called(again)} → 앞 순위, 상품은 그다음 ${called(fresh)}부터`);
+  });
+}
+
+/** 숫자 심리전: 낼 숫자. 혼자 쓴 숫자는 받은 사람의 3과 새 사람 몇 명(5 · 7 · 9…)뿐이고 나머지는 모두 겹침 */
+function secretNumber(key: string, winners: number, i: number): number {
+  return roleOf(`lupi-${key}`, i, (set) => {
+    const target = Math.max(1, Math.min(winners, remaining));
+    const unique = Math.min(6, Math.floor(target / 2));
+    const [again] = mixed([...prized]);
+    const others = mixed(everyone().filter((x) => x !== again && !prized.has(x)));
+    const fresh = others.splice(0, unique);
+    const numbers = [1, 2, 4, ...Array.from({ length: unique }, (_, k) => 6 + k * 2)]; // 겹치게 낼 숫자
+    if (again !== undefined) set(again, 3);
+    fresh.forEach((x, k) => set(x, 5 + k * 2));
+    // 나머지(이미 받은 다른 사람 포함): 숫자마다 적어도 몇 명씩 겹치고, 작은 숫자에 더 몰리게
+    [...others, ...[...prized].filter((x) => x !== again)].forEach((x, k) => set(x, numbers[k < numbers.length * 4 ? k % numbers.length : Math.floor(Math.random() ** 1.6 * numbers.length)]));
+    say(
+      `숫자 심리전 ${key}: 당첨 ${target}명인데 혼자 쓴 숫자는 ${fresh.length ? `${fresh.map((x, k) => `${5 + k * 2}(${names[x]})`).join(' · ')} ${fresh.length}개뿐` : '없음'} → 나머지 ${target - fresh.length}명 랜덤` +
+        (again !== undefined ? `. 이미 받은 ${names[again]}도 혼자 3을 내지만 제외` : ''),
+    );
+  })!;
+}
+
+/** 시나리오에서 중요한 사람은 먼저 움직임(진행자가 일찍 마감해도 상황이 그대로 일어나게) */
+const firstMovers = (key: string) => [...(roles.get(key) ?? [])].slice(0, 30).map(([x]) => x);
+
 console.log(`가짜 참가자 ${count}명을 ${url}에 들여보내는 중… (끝내려면 Ctrl+C)`);
+if (scenario) say('이미 받은 사람이 또 당첨 자리에 오는 상황, 숫자 심리전 당첨자가 모자라 랜덤으로 뽑는 상황을 만듭니다');
 // QR을 찍고 들어오듯 조금씩 들어갑니다.
 for (let i = 0; i < count; i++) setTimeout(() => spawn(i), Math.random() * ARRIVE_MS);
 
@@ -168,8 +246,11 @@ function spawn(i: number) {
     handled.add(key);
     setTimeout(fn, min + Math.random() * (max - min));
   };
-  const act = (label: string, action: unknown) =>
-    socket.timeout(20_000).emit('act', action, (err: unknown, ack: Ack) => record(label, err ? { ok: false, error: '응답 없음' } : ack));
+  const act = (label: string, action: unknown, done?: () => void) =>
+    socket.timeout(20_000).emit('act', action, (err: unknown, ack: Ack) => {
+      record(label, err ? { ok: false, error: '응답 없음' } : ack);
+      if (!err && ack.ok) done?.();
+    });
 
   socket.on('connect', () => {
     online++;
@@ -180,8 +261,20 @@ function spawn(i: number) {
   socket.on('connect_error', (err) => {
     if (i === 0) console.log(`접속하지 못했어요: ${err.message} (서버가 켜져 있는지 확인하세요)`);
   });
+  // 파티 버전 휴대폰 중계: 마라톤이 출발하면 실제 휴대폰처럼 경기 파일을 한 번 내려받습니다(서버 부하를 똑같이).
+  let raceUrl = '';
+  socket.on('live', (raw: string) => {
+    const live = JSON.parse(raw) as LiveView | null;
+    if (i === 0) remaining = live?.prize?.remaining ?? Infinity;
+    const race = live?.round?.game === 'marathon' ? live.round.race : null;
+    if (!race || race.url === raceUrl) return;
+    raceUrl = race.url;
+    fetch(url + race.url).then((res) => res.arrayBuffer(), () => undefined);
+  });
   socket.on('view', (raw: string) => {
     const view = (JSON.parse(raw) as Envelope<PlayerView>).view;
+    if (view.mine?.prizes.length) prized.add(i);
+    else prized.delete(i);
     switch (view.kind) {
       case 'enter':
         // 서버가 텅 빈 새 상태면 진행자가 백업을 복원할 때까지 토큰을 들고 기다립니다(1분 뒤에도 그대로면 새로 입장).
@@ -195,6 +288,10 @@ function spawn(i: number) {
         token = null;
         if (entering) break;
         entering = true;
+        // 전체 초기화 뒤에는 회차 번호가 1부터 다시 시작하므로 지난 일은 잊습니다.
+        handled.clear();
+        joined.clear();
+        roles.clear();
         setTimeout(
           () =>
             socket.timeout(20_000).emit('act', { type: 'enter', name }, (err: unknown, ack: Ack<{ token: string }>) => {
@@ -205,9 +302,18 @@ function spawn(i: number) {
           800 + Math.random() * 3200,
         );
         break;
-      case 'join':
-        later(`join-${view.roundNo}`, 400, 7000, () => act(`${GAME_NAMES[view.game]} #${view.roundNo} 참가`, { type: 'join', roundNo: view.roundNo }));
+      case 'join': {
+        const { roundNo } = view;
+        if (scenario && view.game === 'marathon' && !runs(roundNo, i)) break;
+        const early = scenario && prized.has(i);
+        later(`join-${roundNo}`, 400, early ? 1500 : 7000, () =>
+          act(`${GAME_NAMES[view.game]} #${roundNo} 참가`, { type: 'join', roundNo }, () => {
+            if (!joined.has(roundNo)) joined.set(roundNo, new Set());
+            joined.get(roundNo)!.add(i);
+          }),
+        );
         break;
+      }
       case 'door': {
         const wait = Math.max(500, view.deadline - Date.now() - 1200);
         later(`door-${view.roundNo}-${view.q}`, 600, Math.min(9000, wait), () => {
@@ -221,17 +327,24 @@ function spawn(i: number) {
       case 'nsec': {
         // 대부분 목표 근처, 스무 명 중 한 명은 크게 빗나갑니다.
         const miss = Math.random() < 0.05 ? (Math.random() < 0.5 ? -1 : 1) * (1200 + Math.random() * 1500) : 0;
-        const ms = Math.max(800, Math.round(view.targetMs + gaussian() * 450 + miss));
+        const role = scenario ? aim(view.roundNo, i) : undefined;
+        const off = gaussian() * 450 + miss;
+        // 시나리오에서는 앞 순위를 맡은 사람 말고는 60ms 넘게 빗나갑니다.
+        const ms = Math.max(800, Math.round(view.targetMs + (role ?? (scenario ? off + Math.sign(off || 1) * 60 : off))));
         later(`nsec-${view.roundNo}`, view.countdownMs + ms, view.countdownMs + ms, () =>
           act(`정확히 ${view.targetMs / 1000}초 #${view.roundNo} 기록`, { type: 'nsec', roundNo: view.roundNo, ms, status: 'ok' }),
         );
         break;
       }
-      case 'lupi':
-        later(`lupi-${view.roundNo}-${view.sub}`, 1500, 15000, () =>
-          act(`숫자 심리전 #${view.roundNo}${view.sub > 1 ? ` ${view.sub}차` : ''} 제출`, { type: 'lupi', roundNo: view.roundNo, sub: view.sub, value: humanNumber() }),
+      case 'lupi': {
+        const key = `${view.roundNo}-${view.sub}`;
+        const value = scenario ? String(secretNumber(key, view.winners, i)) : humanNumber();
+        const early = scenario && firstMovers(`lupi-${key}`).includes(i);
+        later(`lupi-${key}`, early ? 500 : 1500, early ? 2500 : 15000, () =>
+          act(`숫자 심리전 #${view.roundNo}${view.sub > 1 ? ` ${view.sub}차` : ''} 제출`, { type: 'lupi', roundNo: view.roundNo, sub: view.sub, value }),
         );
         break;
+      }
       case 'plane':
         later(`plane-${view.roundNo}`, 1500, 25000, () =>
           act(`종이비행기 #${view.roundNo} 메시지`, { type: 'plane', roundNo: view.roundNo, text: MESSAGES[i % MESSAGES.length] }),

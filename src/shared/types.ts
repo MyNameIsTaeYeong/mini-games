@@ -655,6 +655,7 @@ export interface ScreenLupi {
 export interface ScreenLupiDraw {
   need: number; // 랜덤으로 뽑을 인원
   pool: number; // 추첨 대상(이번에 숫자를 낸 사람 중 아직 당첨되지 않은 사람)
+  excluded: number; // 숫자를 냈지만 이미 당첨되어 추첨에서 빠진 사람
   sample: string[]; // 돌아가는 이름(추첨 대상 중 일부)
   at: number; // 추첨 시작 시각(아직이면 0)
   names: string[] | null; // 뽑힌 사람(공개 시각 이후에만)

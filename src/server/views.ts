@@ -405,8 +405,9 @@ function screenLupi(engine: Engine, r: LupiRound): ScreenRound {
     const pool = drawn ? Object.keys(sub.entries).filter((id) => drawn.includes(id) || !prevNow.has(id)) : Object.keys(sub.entries).filter((id) => !prevNow.has(id));
     const named = drawn !== null && now >= (sub.drawAt ?? 0) + LUPI.drawSpinMs;
     draw = {
-      need: drawn ? drawn.length : Math.max(0, lupiTarget(sub) - winCells.length),
+      need: drawn ? drawn.length : Math.min(pool.length, Math.max(0, lupiTarget(sub) - winCells.length)), // 뽑을 사람이 모자라면 있는 만큼만
       pool: pool.length,
+      excluded: Object.keys(sub.entries).length - pool.length,
       sample: pool.slice(0, 40).map((id) => engine.nameOf(id)),
       at: drawn ? (sub.drawAt ?? 0) : 0,
       names: named && drawn ? drawn.map((id) => engine.nameOf(id)) : null,
@@ -524,6 +525,9 @@ export function nextScreenGate(engine: Engine): number | null {
   if (r.game === 'nsec' && r.stage === 'reveal') {
     const total = nsecRevealRows(r).length;
     for (let i = 0; i < total; i++) times.push(r.revealAt + nsecRowOffset(i, total));
+    // 1위 공개 뒤 기당첨자 안내 · 상품이 넘어가는 순간(휴대폰 당첨 표시)
+    const doneAt = total ? r.revealAt + nsecRowOffset(total - 1, total) : 0;
+    if (total && r.awards?.length) times.push(doneAt + NSEC.giftMs, doneAt + NSEC.passMs);
   }
   if (r.game === 'lupi') {
     const sub = r.subs[r.subs.length - 1];

@@ -327,10 +327,11 @@ function Draw({ draw, won, now, startAt, prizeName }: { draw: ScreenLupiDraw; wo
       <Since at={startAt} className="lupi-nowinner lupi-draw-wait">
         <p className="lupi-nowinner-big">{won > 0 ? `유일한 숫자로 ${won}명 당첨` : '유일한 숫자가 없습니다'}</p>
         <p className="lupi-nowinner-sub">나머지 {draw.need}명은 랜덤 추첨!</p>
-        <p className="lupi-draw-note">숫자를 낸 {draw.pool}명 중에서 뽑아요</p>
+        <p className="lupi-draw-note">{draw.excluded > 0 ? `이미 당첨된 ${draw.excluded}명을 뺀 ${draw.pool}명 중에서 뽑아요` : `숫자를 낸 ${draw.pool}명 중에서 뽑아요`}</p>
       </Since>
     );
   }
+  const layout = pickedLayout(draw.names?.length ?? 1);
   const u = now - draw.at;
   const spinning = u < LUPI.drawSpinMs || !draw.names;
   const sample = draw.sample.length ? draw.sample : ['?'];
@@ -344,9 +345,9 @@ function Draw({ draw, won, now, startAt, prizeName }: { draw: ScreenLupiDraw; wo
           {sample[step % sample.length]}
         </p>
       ) : (
-        <div className="lupi-draw-picked">
+        <div className="lupi-draw-picked" style={{ '--cols': layout.cols } as CSSProperties}>
           {draw.names!.map((name, i) => (
-            <Fit key={i} text={name} max={draw.names!.length > 3 ? 760 : 1400} size={draw.names!.length > 3 ? 84 : 120} className="lupi-draw-name" />
+            <Fit key={i} text={name} max={Math.floor((1640 - 56 * (layout.cols - 1)) / layout.cols)} size={layout.size} className="lupi-draw-name" />
           ))}
           <p className="lupi-name-prize">🏆 {prizeName}</p>
           <Celebrate sound originY={45} />
@@ -354,6 +355,17 @@ function Draw({ draw, won, now, startAt, prizeName }: { draw: ScreenLupiDraw; wo
       )}
     </div>
   );
+}
+
+/** 랜덤으로 뽑힌 사람 수에 맞춘 줄 수 · 글자 크기: 위 제목 줄과 아래 띠 사이(약 480px)에 모두 들어오게 */
+function pickedLayout(n: number): { cols: number; size: number } {
+  if (n <= 2) return { cols: 1, size: 130 };
+  if (n === 3) return { cols: 1, size: 106 };
+  if (n <= 6) return { cols: 2, size: 100 };
+  if (n <= 12) return { cols: 3, size: 82 };
+  if (n <= 20) return { cols: 4, size: 64 };
+  if (n <= 30) return { cols: 5, size: 52 };
+  return { cols: 7, size: 39 };
 }
 
 const DRAW_TICKS = 34;

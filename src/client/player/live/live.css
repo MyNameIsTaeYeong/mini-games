@@ -1054,6 +1054,13 @@
   color: #5a1a1d;
 }
 
+.lv-near li.is-me .lv-tag,
+.lv-board li.is-me .lv-tag {
+  border-color: rgba(58, 11, 14, 0.4);
+  color: #5a1a1d;
+}
+
+.lv-near li.is-me .lv-tag.is-win,
 .lv-board li.is-me .lv-tag.is-win {
   background: #5a1014;
   color: #ffe9d5;

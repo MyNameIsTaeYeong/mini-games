@@ -242,6 +242,7 @@ function Result({ me, my, live, round, race }: Props & { race: LoadedRace | null
   const place = i >= 0 ? race!.data.place[i] : 0;
   const finishT = i >= 0 ? race!.data.race.runners[i].finishT : null;
   const podium = [awards.find((a) => a.rank === 2), awards.find((a) => a.rank === 1), awards.find((a) => a.rank === 3)];
+  const passed = awards.some((a) => a.kind === 'again'); // 이미 받은 사람이 빠졌으면 누가 받았는지 표시
   // 4위부터: 수상자와 결승선을 통과한 선수(앞 화면의 “결승 기록”과 같음)
   const rest = useMemo(() => {
     const kind = new Map(awards.map((a) => [a.id, a.kind]));
@@ -274,7 +275,7 @@ function Result({ me, my, live, round, race }: Props & { race: LoadedRace | null
       )}
       <section className="lv-podium" aria-label="시상대">
         {podium.map((a, k) => (
-          <Stand key={k} award={a} rank={[2, 1, 3][k]} me={me.id} />
+          <Stand key={k} award={a} rank={[2, 1, 3][k]} me={me.id} passed={passed} />
         ))}
       </section>
       {rest.length > 0 && (
@@ -296,7 +297,7 @@ function Result({ me, my, live, round, race }: Props & { race: LoadedRace | null
   );
 }
 
-function Stand({ award, rank, me }: { award: ScreenAward | undefined; rank: number; me: string }) {
+function Stand({ award, rank, me, passed }: { award: ScreenAward | undefined; rank: number; me: string; passed: boolean }) {
   return (
     <div className={`lv-stand is-${rank}${award?.id === me ? ' is-me' : ''}`}>
       {award && (
@@ -304,6 +305,7 @@ function Stand({ award, rank, me }: { award: ScreenAward | undefined; rank: numb
           <RunnerArt id={award.id} size={rank === 1 ? 72 : 60} cheer />
           <p className="lv-stand-name">{award.name}</p>
           {award.kind === 'again' && <p className="lv-stand-note">이미 당첨 · 제외</p>}
+          {award.kind === 'win' && passed && <em className="lv-tag is-win">당첨</em>}
         </>
       )}
       <p className="lv-stand-block">
