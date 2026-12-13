@@ -41,7 +41,7 @@ export function LobbyScreen({ me, send }: { me: PlayerMe; send: Send }) {
   );
 }
 
-function RenameForm({ me, send, onDone }: { me: PlayerMe; send: Send; onDone: () => void }) {
+export function RenameForm({ me, send, onDone }: { me: PlayerMe; send: Send; onDone: () => void }) {
   const [name, setName] = useState(me.name);
   const { busy, error, setError, act } = useAct(send);
   const input = useRef<HTMLInputElement>(null);

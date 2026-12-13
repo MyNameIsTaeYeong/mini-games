@@ -11,6 +11,7 @@ import { GAME_NAMES } from '../shared/games.ts';
 import { EDITIONS } from '../shared/editions.ts';
 import { Store } from './db.ts';
 import { Engine } from './engine.ts';
+import { raceFile } from './live.ts';
 import { attachRealtime, safeEqual } from './realtime.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -50,6 +51,18 @@ export async function createApp(options: AppOptions) {
     res.setHeader('Content-Type', img.mime);
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     res.end(Buffer.from(img.data));
+  });
+
+  // 휴대폰 중계(파티 버전): 출발한 마라톤의 타임라인. 주소가 경기마다 달라 오래 저장해 두어도 됩니다.
+  app.get('/api/race/:key', (req, res) => {
+    const file = raceFile(engine, req.params.key);
+    if (!file) return void res.status(404).end();
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (!req.acceptsEncodings('gzip')) return void res.end(file.raw);
+    res.setHeader('Content-Encoding', 'gzip');
+    res.end(file.gz);
   });
 
   const requireKey: express.RequestHandler = (req, res, next) => {

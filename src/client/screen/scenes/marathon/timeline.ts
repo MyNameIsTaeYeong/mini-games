@@ -111,18 +111,7 @@ export function upperBound(items: { t: number }[], t: number): number {
   return lo;
 }
 
-/** 기록 표시: 62952 → "1:02.95" */
-export function formatRaceTime(ms: number): string {
-  const total = Math.max(0, ms) / 1000;
-  const m = Math.floor(total / 60);
-  const s = total - m * 60;
-  return `${m}:${s.toFixed(2).padStart(5, '0')}`;
-}
-
-/** 거리 표시(코스 = 42.195km) */
-export function formatKm(pos: number): string {
-  return `${((pos / TRACK) * 42.195).toFixed(1)}km`;
-}
+export { formatKm, formatRaceTime } from '../../../../shared/marathon.ts';
 
 /** 경기 시각 t의 카메라 위치(선두 기준). 같은 t면 언제 계산해도 같아서 새로고침해도 같은 화면입니다 */
 export function cameraAt(d: RaceData, t: number): number {

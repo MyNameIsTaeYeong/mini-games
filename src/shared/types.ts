@@ -347,14 +347,18 @@ export interface EventData {
 }
 
 // ───────────────────────────── 휴대폰 뷰 ─────────────────────────────
-// 결과 · 순위 · 당첨 정보는 담지 않습니다.
+// 결과 · 순위 · 당첨 정보는 담지 않습니다. 파티 경품추첨 버전에서만 mine에 “내 것”을 더 담습니다(공개 시점이 지난 것만).
 
 export interface PlayerMe {
   id: Id;
   name: string;
 }
 
-export type PlayerView = PlayerViewBody & { brand?: string; edition?: Edition }; // brand: 휴대폰 머리글, edition: 화면 디자인(행사 버전에 따라)
+export type PlayerView = PlayerViewBody & {
+  brand?: string; // 휴대폰 머리글
+  edition?: Edition; // 화면 디자인(행사 버전에 따라)
+  mine?: PlayerMine; // 파티 경품추첨 버전: 휴대폰 중계에 쓰는 내 것
+};
 
 export type PlayerViewBody =
   /** fresh: 서버에 기록이 하나도 없는 새 상태(재시작으로 저장 파일이 사라졌을 수 있음). 이때는 토큰을 지우지 말고 복구를 기다림 */
@@ -388,6 +392,124 @@ export type PlayerViewBody =
     }
   | { kind: 'lupi'; me: PlayerMe; roundNo: number; sub: number; deadline: number; winners: number; party: boolean }
   | { kind: 'plane'; me: PlayerMe; roundNo: number; maxLength: number };
+
+// ── 휴대폰 중계(파티 경품추첨 버전)
+// 참가자도 휴대폰으로 중계를 보되 자기 선수 · 자기 기록이 가운데 옵니다.
+// 모두에게 같은 장면(LiveView)과 자주 바뀌는 인원(LiveTally)은 한 번만 만들어 함께 보내고, 내 것(PlayerMine)은 사람마다 PlayerView에 담습니다.
+// 셋 다 발표용 화면에 공개된 뒤의 정보만 담습니다.
+
+/** win = 상품 당첨, again = 당첨 자리에 왔지만 이미 상품을 받은 사람(제외) */
+export type MyAward = 'win' | 'again' | null;
+
+export interface PlayerMine {
+  round: MyRound | null; // 지금 게임에서의 나(게임 장면이 아니면 null)
+  records: MyRecord[] | null; // 끝난 게임의 내 기록(최근 것이 위). 기록을 보여 주는 장면에서만 담음
+  prizes: { id: Id; name: string }[]; // 내가 받은 상품
+}
+
+export type MyRound =
+  | {
+      game: 'marathon';
+      joined: boolean;
+      lane: number; // 내 줄(위에서부터, 0부터). 참가하지 않았으면 -1
+      near: PlayerMe[]; // 출발선에서 내 앞뒤 줄 선수(출발 전까지만)
+      award: MyAward;
+    }
+  | {
+      game: 'door';
+      joined: boolean;
+      alive: boolean; // 공개된 집계까지 살아남았는지
+      outQ: number; // 탈락한 문항 번호(1부터, 아직이면 0)
+      choice: Choice | null; // 지금 문항에서 내가 고른 쪽
+      card: boolean; // 카드 뒤집기 후보인지
+      award: MyAward;
+    }
+  | {
+      game: 'nsec';
+      joined: boolean;
+      record: { ms: number | null; status: NsecRecord['status'] } | null;
+      rank: number; // 공개된 내 순위(아직이면 0)
+      pos: number; // 공개된 순위표에서 내 자리(0 = 맨 위, 아직이거나 표 밖이면 -1)
+      ranked: number; // 순위가 매겨진 인원(공개 단계부터)
+      top: boolean; // 순위표에 들었지만 아직 공개 전
+      award: MyAward;
+    }
+  | {
+      game: 'lupi';
+      joined: boolean;
+      value: string | null; // 이번 회차에 내가 낸 숫자
+      result: { count: number; kind: 'dup' | 'win' | 'again' | 'unique' } | null; // 내 숫자 칸이 공개된 뒤
+      award: MyAward;
+    }
+  | { game: 'plane'; joined: boolean; message: { id: Id; text: string } | null; award: MyAward };
+
+export interface MyRecord {
+  no: number; // 회차 번호
+  game: GameKind;
+  title: string; // "매스 마라톤", "정확히 7.7초"
+  main: string; // "37위", "7.013초"
+  sub: string; // "180명 중 · 38.2km"
+  award: MyAward;
+}
+
+export interface LiveView {
+  show: ShowView;
+  title: string;
+  subtitle: string;
+  dateText: string;
+  prize: ScreenPrize | null;
+  round: LiveRound | null;
+  finale: ScreenFinale | null;
+  credits: string[] | null;
+}
+
+/** 자주 바뀌는 인원. n = 접속 · 참가 · 제출 인원, of = 전체(없으면 null) */
+export interface LiveTally {
+  n: number;
+  of: number | null;
+  recent?: { id: Id; text: string }[]; // 종이비행기: 막 도착한 메시지(새 것이 뒤)
+}
+
+export interface LiveMarathon {
+  game: 'marathon';
+  no: number;
+  stageAt: number;
+  stage: MarathonStage;
+  slots: number;
+  race: { url: string; startAt: number; durationMs: number } | null; // 경기 타임라인(RaceFile)을 받는 주소. racing 이후
+  awards: ScreenAward[] | null;
+}
+
+export interface LiveDoor {
+  game: 'door';
+  no: number;
+  stageAt: number;
+  stage: DoorStage;
+  slots: number;
+  survivors: number;
+  questionNo: number;
+  question: { text: string; a: string; b: string; openedAt: number; deadline: number } | null;
+  counts: ScreenDoor['counts'];
+  survivorList: ScreenPerson[] | null;
+  cards: Pick<ScreenCards, 'reason' | 'need' | 'candidates' | 'shuffled' | 'picks'> | null;
+  final: ScreenAward[] | null;
+}
+
+export type LiveNsec = Omit<ScreenNsec, 'entrants' | 'submitted'>;
+
+export type LiveLupi = Omit<ScreenLupi, 'submitted' | 'eligible' | 'cells'> & {
+  shown: number; // 공개한 칸 수
+  cells: ScreenLupiCell[]; // 공개한 칸 중 최근 몇 개(마지막이 지금 칸)
+};
+
+export type LivePlane = Omit<ScreenPlane, 'messages' | 'eligible'>;
+
+export type LiveRound = LiveMarathon | LiveDoor | LiveNsec | LiveLupi | LivePlane;
+
+/** 휴대폰이 경기 시작 때 한 번 받는 경기 파일(모두 같은 내용, 압축해서 보냄) */
+export interface RaceFile extends Omit<MarathonRace, 'startAt'> {
+  names: string[]; // runners와 같은 순서
+}
 
 // ───────────────────────────── 발표용 화면 뷰 ─────────────────────────────
 // 공개 시점이 지난 정보만 담습니다. 시각(…At)은 서버 시각(ms)이고 now로 시계를 맞춥니다.

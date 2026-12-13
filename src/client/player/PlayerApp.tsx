@@ -1,5 +1,6 @@
 // 참석자 휴대폰 화면(/). 참여만 하는 화면이라 결과 · 순위 · 당첨은 보여 주지 않습니다.
-import { useCallback, useEffect, useState } from 'react';
+// 파티 경품추첨 버전에서는 누를 것이 없는 동안 휴대폰에서도 중계를 봅니다(live/ — 내 선수 · 내 기록이 가운데).
+import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { PlayerAction, PlayerView } from '../../shared/types.ts';
 import { useRealtime } from '../lib/realtime.ts';
 import { storage } from '../lib/storage.ts';
@@ -12,9 +13,14 @@ import { LupiPanel } from './LupiPanel.tsx';
 import { NsecDone, NsecPanel } from './NsecPanel.tsx';
 import { PlanePanel } from './PlanePanel.tsx';
 import { splitDone, StatusScreen } from './ui.tsx';
+import { useLive, type Live } from './useLive.ts';
 import { useWakeLock } from './wakeLock.ts';
 import { useEdition } from '../lib/theme.ts';
 import './player.css';
+
+// 중계 화면은 파티 버전에서만 내려받습니다.
+const loadLive = () => import('./live/LiveScreen.tsx');
+const LiveScreen = lazy(loadLive);
 
 // 새로고침 뒤에도 “무효” 안내가 이어지도록 탭 저장소에도 둡니다
 const NOTE_KEY = 'lucky.nsec.note';
@@ -29,7 +35,7 @@ function savedNote(): Note | null {
 }
 
 export default function PlayerApp() {
-  const { view, status, request } = useRealtime<PlayerView>(() => ({ role: 'player', token: storage.get(TOKEN_KEY) }));
+  const { view, status, request, socket } = useRealtime<PlayerView>(() => ({ role: 'player', token: storage.get(TOKEN_KEY) }));
   const send = useCallback(<T,>(action: PlayerAction) => request<T>('act', action), [request]);
   const [note, setNoteState] = useState<Note | null>(savedNote);
   const setNote = useCallback((next: Note | null) => {
@@ -38,6 +44,12 @@ export default function PlayerApp() {
     setNoteState(next);
   }, []);
   useWakeLock();
+  const live = useLive(socket);
+  const party = view?.edition === 'party';
+  useEffect(() => {
+    // 게임이 시작될 때 기다리지 않게 미리 받아 둡니다(게임별 장면은 LiveScreen이 이어서 받음).
+    if (party) void loadLive().then((m) => m.preload(), () => undefined);
+  }, [party]);
 
   useEffect(() => {
     if (!view) return;
@@ -71,7 +83,7 @@ export default function PlayerApp() {
       )}
       <main className="pl-main">
         {view ? (
-          <Screen view={view} send={send} online={status === 'online'} note={note} onNote={setNote} />
+          <Screen view={view} live={live} send={send} online={status === 'online'} note={note} onNote={setNote} />
         ) : (
           <section className="pl-screen pl-screen--center" aria-busy="true">
             <i className="pl-spinner pl-spinner--lg" aria-hidden="true" />
@@ -98,13 +110,50 @@ function WaitRestore({ send }: { send: Send }) {
 
 interface ScreenProps {
   view: PlayerView;
+  live: Live;
   send: Send;
   online: boolean;
   note: Note | null;
   onNote: (note: Note) => void;
 }
 
-function Screen({ view, send, online, note, onNote }: ScreenProps) {
+/** 중계 화면을 불러오지 못하거나 그리다 오류가 나도 참여는 계속할 수 있게, 원래 안내 화면으로 대신합니다(장면이 바뀌면 다시 그려 봄) */
+class LiveBoundary extends Component<{ scene: string; fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: Error) {
+    console.error('[휴대폰 중계 오류]', error);
+  }
+  componentDidUpdate(prev: { scene: string }) {
+    if (this.state.failed && prev.scene !== this.props.scene) this.setState({ failed: false });
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+/** 지금 휴대폰에서 누를 것이 없는 화면(파티 버전에서는 이때 중계를 보여 줌) */
+const WATCHING = new Set<PlayerView['kind']>(['lobby', 'done', 'playing', 'closed']);
+
+function Screen(props: ScreenProps) {
+  const { view, live, send } = props;
+  if (view.mine && live.live && view.kind !== 'enter' && WATCHING.has(view.kind)) {
+    const plain = <PlainScreen {...props} />;
+    const { show, round } = live.live;
+    return (
+      <LiveBoundary scene={`${show}-${round?.no ?? 0}-${round?.stage ?? ''}`} fallback={plain}>
+        <Suspense fallback={plain}>
+          <LiveScreen me={view.me} mine={view.mine} live={live.live} tally={live.tally} send={send} />
+        </Suspense>
+      </LiveBoundary>
+    );
+  }
+  return <PlainScreen {...props} />;
+}
+
+function PlainScreen({ view, send, online, note, onNote }: ScreenProps) {
   switch (view.kind) {
     case 'enter':
       return view.fresh && storage.get(TOKEN_KEY) !== null ? <WaitRestore send={send} /> : <EnterScreen send={send} />;

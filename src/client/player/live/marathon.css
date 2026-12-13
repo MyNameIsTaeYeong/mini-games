@@ -1,0 +1,463 @@
+/* 휴대폰 마라톤: 위는 내 선수를 따라가는 캔버스, 아래는 내 순위 글자판 */
+
+.lv-track {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 236px;
+  max-height: 480px;
+  margin: 0 calc(var(--pl-pad) * -1);
+  overflow: hidden;
+  border-block: 1px solid var(--lv-line);
+  background: #1b0507;
+}
+
+.lv-track canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lv-track-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(18, 3, 4, 0.5);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* 내 선수 · 선두 바꿔 보기 */
+.lv-focus {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(18, 3, 4, 0.72);
+}
+
+.lv-focus button {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.lv-focus button.is-on {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.lv-count {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  font-size: 130px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff3e6;
+  text-shadow: 0 6px 34px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: lv-count 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.lv-count.is-word {
+  font-family: var(--serif);
+  font-size: 58px;
+  white-space: nowrap;
+}
+
+/* 내 선수에게 일어난 일: 선수들을 가리지 않게 하늘 쪽(오른쪽 위는 바꿔 보기 단추) */
+.lv-story {
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  max-width: calc(100% - 152px);
+  padding: 8px 15px;
+  border-radius: 18px;
+  background: rgba(255, 246, 238, 0.96);
+  color: #3a0b0e;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+  pointer-events: none;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+  transform-origin: left center;
+  animation: lv-story var(--dur) ease both;
+}
+
+.lv-story.is-up {
+  background: #ccf7e5;
+  color: #06402c;
+}
+
+.lv-story.is-down {
+  background: #dfe9f7;
+  color: #1d3350;
+}
+
+.lv-story.is-hit {
+  background: #ff6b5e;
+  color: #fff;
+}
+
+.lv-story.is-gold {
+  background: linear-gradient(180deg, #fff3e6, #e6b48e);
+}
+
+/* ───────── 출발선 글자판 ───────── */
+
+.lv-line {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 13px;
+  min-height: 252px; /* 경기 글자판(.lv-panel)과 같은 높이라 출발할 때 위쪽 화면이 흔들리지 않음 */
+  text-align: center;
+}
+
+.lv-line-head {
+  font-family: var(--serif);
+  font-size: 23px;
+  font-weight: 600;
+}
+
+.lv-line-head b {
+  font-family: var(--font);
+  color: var(--gold);
+}
+
+.lv-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.lv-facts div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 6px;
+  border: 1px solid var(--lv-line);
+  border-radius: 16px;
+  background: var(--lv-card);
+}
+
+.lv-facts dt {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.lv-facts dd {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin: 0;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-facts dd small {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.lv-jersey {
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.lv-jersey i {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+/* ───────── 경기 글자판 ───────── */
+
+.lv-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 252px;
+}
+
+.lv-rank {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lv-rank-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lv-trend {
+  position: absolute;
+  top: -3px;
+  left: 78px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  animation: lv-pop 0.3s ease both;
+}
+
+.lv-trend.is-up {
+  background: rgba(47, 211, 154, 0.2);
+  color: #7cf0c8;
+}
+
+.lv-trend.is-down {
+  background: rgba(255, 107, 94, 0.18);
+  color: #ffb0a7;
+}
+
+.lv-rank-facts {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+}
+
+.lv-rank-facts div {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+.lv-rank-facts dt {
+  max-width: 8.5em;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lv-rank-facts dd {
+  min-width: 62px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-panel .lv-near {
+  min-height: 118px;
+}
+
+.lv-panel .lv-near li {
+  min-height: 36px;
+}
+
+.lv-near li.is-top:not(.is-me) .lv-near-rank {
+  color: var(--gold);
+}
+
+.lv-caster-slot {
+  display: grid;
+  align-items: center;
+  height: 48px;
+}
+
+.lv-caster {
+  max-height: 48px;
+  padding: 5px 14px;
+  overflow: hidden;
+  border-left: 3px solid var(--c);
+  border-radius: 4px 12px 12px 4px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--ink-2);
+  animation: lv-rise 0.3s var(--lv-in) both;
+}
+
+.lv-caster b {
+  color: var(--ink);
+}
+
+.lv-caster.is-mine {
+  background: rgba(233, 196, 164, 0.16);
+  color: var(--ink);
+}
+
+/* ───────── 시상 ───────── */
+
+.lv-result {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lv-mine {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px 14px 14px;
+  border: 1px solid rgba(233, 196, 164, 0.4);
+  border-radius: 24px;
+  background: radial-gradient(90% 120% at 16% 40%, rgba(233, 196, 164, 0.22), rgba(58, 14, 18, 0.62) 70%);
+}
+
+.lv-mine > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lv-mine-sub {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.lv-runner {
+  flex: none;
+  display: block;
+}
+
+.lv-podium {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr 1fr;
+  align-items: end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.lv-stand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+}
+
+.lv-stand-name {
+  max-width: 100%;
+  margin: 3px 0 7px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.lv-stand.is-1 .lv-stand-name {
+  font-size: 18px;
+}
+
+.lv-stand.is-me .lv-stand-name {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.lv-stand-note {
+  margin: -4px 0 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ff9cc4;
+}
+
+.lv-stand-block {
+  display: grid;
+  place-content: center;
+  grid-auto-flow: column;
+  align-items: baseline;
+  gap: 1px;
+  width: 100%;
+  border: 1px solid var(--lv-line);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(180deg, #6d1a1e, #2a0a0d);
+  color: var(--gold);
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.lv-stand-block small {
+  font-size: 14px;
+}
+
+.lv-stand.is-1 .lv-stand-block {
+  height: 94px;
+}
+
+.lv-stand.is-2 .lv-stand-block {
+  height: 70px;
+}
+
+.lv-stand.is-3 .lv-stand-block {
+  height: 54px;
+}
+
+.lv-podium-rest {
+  min-height: 0;
+}
+
+@keyframes lv-count {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.6);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+@keyframes lv-story {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.75);
+  }
+  9% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  14%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+
+/* 움직임을 줄인 휴대폰: 알림이 나타났다 사라지는 움직임 없이 그대로 보여 줌(시간이 지나면 화면에서 빠짐) */
+@media (prefers-reduced-motion: reduce) {
+  .lv-story {
+    animation: none !important;
+  }
+}

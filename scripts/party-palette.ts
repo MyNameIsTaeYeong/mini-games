@@ -14,12 +14,15 @@ const ROOT = path.resolve(import.meta.dirname, '..', 'src', 'client');
 const OUT = path.join(ROOT, 'styles', 'party-palette.css');
 // 바탕 변수(--bg · --gold 등)는 party.css 에서 직접 정하므로 base.css 는 건드리지 않습니다.
 const SKIP = new Set([path.join(ROOT, 'styles', 'base.css'), path.join(ROOT, 'styles', 'party.css'), OUT]);
+// 휴대폰 중계는 파티 버전에서만 쓰여 처음부터 파티 색으로 적혀 있습니다.
+const PARTY_ONLY = path.join(ROOT, 'player', 'live');
 
 type Rgb = [number, number, number];
 
 function files(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const p = path.join(dir, name);
+    if (p === PARTY_ONLY) continue;
     if (statSync(p).isDirectory()) files(p, out);
     else if (p.endsWith('.css') && !SKIP.has(p)) out.push(p);
   }

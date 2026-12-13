@@ -31,6 +31,19 @@ export function standingsAt(race: MarathonRace, t: number): Id[] {
   return rows.map((r) => r.id);
 }
 
+/** 기록 표시: 62952 → "1:02.95" */
+export function formatRaceTime(ms: number): string {
+  const total = Math.max(0, ms) / 1000;
+  const m = Math.floor(total / 60);
+  const s = total - m * 60;
+  return `${m}:${s.toFixed(2).padStart(5, '0')}`;
+}
+
+/** 거리 표시(코스 = 42.195km) */
+export function formatKm(pos: number): string {
+  return `${((pos / TRACK) * 42.195).toFixed(1)}km`;
+}
+
 export type CaptionPart = { kind: 'text'; text: string } | { kind: 'name'; index: number };
 
 /** "{0}·{1} 선수, 부딪히며…"를 글자 조각과 이름 조각으로 나눕니다. {r}은 순위 숫자로 바꿉니다 */

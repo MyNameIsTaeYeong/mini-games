@@ -1,0 +1,1771 @@
+/* 휴대폰 중계(파티 경품추첨 버전에서만 불러옴). 모든 클래스는 lv- 로 시작합니다.
+ * 원칙: 한 화면에서 가장 큰 글자는 늘 “나”(내 순위 · 내 기록 · 내 숫자). 다른 사람 것은 그보다 작고 흐리게. */
+
+.lv {
+  --lv-rose: linear-gradient(180deg, #fff0e2 0%, #ecc6a3 52%, #c08d68 100%);
+  --lv-line: rgba(233, 196, 164, 0.2);
+  --lv-card: rgba(58, 14, 18, 0.62);
+  --lv-in: cubic-bezier(0.2, 0.75, 0.25, 1);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* 휴대폰 브라우저는 주소줄 때문에 실제로 보이는 높이가 650 ~ 700px쯤입니다. 위 여백을 줄여 중계 화면에 더 씁니다 */
+.pl-main:has(.lv) {
+  padding-top: 12px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+.lv > section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: lv-rise 0.4s var(--lv-in) both;
+}
+
+.lv-loading {
+  flex: 1;
+  min-height: 40vh;
+}
+
+/* ───────── 공용 조각 ───────── */
+
+.lv-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lv-title {
+  min-width: 0;
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.lv-title small {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.lv-stage {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--lv-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lv-stage.is-on {
+  border-color: rgba(255, 107, 94, 0.5);
+  background: rgba(226, 57, 44, 0.2);
+  color: #ffd9d2;
+}
+
+.lv-stage i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff5a4d;
+  animation: lv-blink 1.4s ease-in-out infinite;
+}
+
+.lv-h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.lv-h2 small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.lv-note,
+.lv-lead,
+.lv-watching {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.lv-note {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.lv-lead {
+  max-width: 22em;
+  margin: 0 auto;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.lv-watching {
+  padding: 11px 14px;
+  border: 1px dashed var(--lv-line);
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.lv-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--lv-line);
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.lv-tag.is-win {
+  border-color: transparent;
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.lv-count-line {
+  font-size: 15px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.lv-count-line b {
+  font-size: 20px;
+  color: var(--gold);
+}
+
+.lv-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.lv-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c99a78, #f4dcc6);
+  transition: width 0.6s ease;
+}
+
+.lv-rank-k {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.lv-rank-v {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lv-rank-v b {
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  background: var(--lv-rose);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lv-rank-v span {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.lv-rank-v small {
+  margin-left: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ───────── 당첨 ───────── */
+
+.lv-award {
+  position: relative;
+  padding: 16px 18px;
+  border: 1px solid var(--lv-line);
+  border-radius: 20px;
+  background: var(--lv-card);
+  text-align: center;
+}
+
+.lv-award.is-win {
+  padding: 22px 18px 20px;
+  border: 0;
+  background: linear-gradient(180deg, #fff0e2 0%, #eecaa9 55%, #cf9a74 100%);
+  box-shadow: 0 16px 50px rgba(233, 196, 164, 0.28);
+  color: #3a0b0e;
+  animation: lv-win 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.25) both;
+}
+
+.lv-award-k {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.lv-award-big {
+  font-family: var(--serif);
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+  text-indent: 0.06em;
+}
+
+.lv-award-prize {
+  margin-top: 2px;
+  font-size: 18px;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+.lv-award.is-again {
+  border-color: rgba(255, 61, 139, 0.4);
+}
+
+.lv-award.is-again .lv-award-k {
+  color: #ff9cc4;
+}
+
+.lv-award-sub {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+
+.lv-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lv-confetti i {
+  position: absolute;
+  top: -20px;
+  left: var(--x);
+  width: var(--w);
+  height: var(--h);
+  border-radius: 1.5px;
+  background: var(--hue);
+  animation: lv-confetti linear both;
+}
+
+/* ───────── 대기 ───────── */
+
+.lv-home {
+  gap: 18px !important;
+}
+
+.lv-home-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 22px;
+  text-align: center;
+}
+
+.lv-home-event {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 10px;
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.lv-home-rename {
+  min-height: 44px;
+  min-width: 112px;
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.lv-home-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 16px;
+  border: 1px solid var(--lv-line);
+  border-radius: 20px;
+  background: var(--lv-card);
+  text-align: center;
+}
+
+.lv-home-count {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.lv-home-count b {
+  color: var(--gold);
+}
+
+.lv-won {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fff0e2 0%, #eecaa9 60%, #d8a581 100%);
+  color: #3a0b0e;
+}
+
+.lv-won-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+}
+
+.lv-won-k {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.lv-won-name {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.lv-records {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lv-records ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lv-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 13px 16px;
+  border: 1px solid var(--lv-line);
+  border-radius: 16px;
+  background: var(--lv-card);
+}
+
+.lv-record.is-win {
+  border-color: rgba(233, 196, 164, 0.6);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.lv-record-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  min-width: 0;
+}
+
+.lv-record-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lv-record-main {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  max-width: 44vw;
+  overflow-wrap: anywhere;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--gold);
+  text-align: right;
+}
+
+.lv-record-sub {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+}
+
+/* ───────── 상품 소개 · 게임 안내 ───────── */
+
+.lv-prize,
+.lv-intro {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.lv-prize > .lv-records,
+.lv-finale > .lv-records {
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+}
+
+.lv-prize-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(62vw, 250px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(233, 196, 164, 0.5);
+  border-radius: 28px;
+  background: radial-gradient(circle at 50% 30%, rgba(233, 196, 164, 0.22), rgba(58, 14, 18, 0.5) 72%);
+  box-shadow: 0 24px 70px rgba(226, 57, 44, 0.28);
+  color: var(--gold);
+  overflow: hidden;
+  animation: lv-float 0.8s var(--lv-in) both;
+}
+
+.lv-prize-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 244, 232, 0.5) 50%, transparent 60%);
+  transform: translateX(-100%);
+  animation: lv-glint 1s 0.7s ease-out both;
+}
+
+.lv-prize-art.has-photo {
+  background: #fff8f1;
+}
+
+.lv-prize-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.lv-prize-icon {
+  width: 46%;
+  height: 46%;
+}
+
+.lv-prize-name {
+  font-family: var(--serif);
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.lv-prize-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.lv-prize-facts span {
+  padding: 6px 15px;
+  border: 1px solid var(--lv-line);
+  border-radius: 999px;
+  background: var(--lv-card);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lv-prize-facts b {
+  color: var(--gold);
+}
+
+.lv-nameline {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.lv-nameline b {
+  color: var(--ink-2);
+}
+
+.lv-nameline button {
+  margin-left: 4px;
+  padding: 8px 6px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lv-intro-title {
+  font-family: var(--serif);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.2;
+  background: var(--lv-rose);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-align: center;
+}
+
+.lv-intro-title small {
+  font-size: 22px;
+}
+
+.lv-intro-win {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.lv-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.lv-rules li {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 15px;
+  border: 1px solid var(--lv-line);
+  border-radius: 16px;
+  background: var(--lv-card);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  animation: lv-rise 0.45s calc(120ms + var(--i) * 110ms) var(--lv-in) both;
+}
+
+.lv-rules b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--gold-ink);
+  font-size: 14px;
+}
+
+.lv-intro-prize {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.lv-intro-prize .lv-prize-art {
+  flex: none;
+  width: 58px;
+  border-radius: 15px;
+  box-shadow: none;
+}
+
+/* ───────── 최종 수상자 · 엔딩 ───────── */
+
+.lv-finale-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lv-finale-list > li {
+  padding: 14px 16px;
+  border: 1px solid var(--lv-line);
+  border-radius: 18px;
+  background: var(--lv-card);
+}
+
+.lv-finale-prize {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.lv-finale-list ul,
+.lv-names ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lv-finale-list ul li,
+.lv-names ul li {
+  padding: 7px 13px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.lv-finale-list ul li.is-me,
+.lv-names ul li.is-me {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.lv-finale-none {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.lv-credits-window {
+  position: relative;
+  flex: 1;
+  min-height: 46vh;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+.lv-credits-window ul {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: lv-credits linear infinite;
+}
+
+.lv-credits-window li {
+  padding: 12px 8px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ───────── 정확히 N초 ───────── */
+
+.lv-nsec-wait {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding-bottom: 8vh;
+}
+
+.lv-nsec-goal {
+  font-family: var(--serif);
+  font-size: 34px;
+  color: var(--gold);
+}
+
+.lv-nsec-goal b {
+  font-family: var(--font);
+  font-size: 108px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  background: var(--lv-rose);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lv-nsec-mine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 18px 17px;
+  border: 1px solid rgba(233, 196, 164, 0.4);
+  border-radius: 24px;
+  background: radial-gradient(110% 90% at 50% 0%, rgba(233, 196, 164, 0.17), rgba(58, 14, 18, 0.62) 72%);
+  text-align: center;
+}
+
+.lv-nsec-ms {
+  font-size: 66px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+
+.lv-nsec-ms small {
+  margin-left: 3px;
+  font-size: 25px;
+  color: var(--ink-2);
+}
+
+.lv-nsec-mine.is-near {
+  border-color: var(--gold);
+  box-shadow: 0 0 44px rgba(233, 196, 164, 0.22);
+}
+
+.lv-nsec-why {
+  padding: 10px 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.lv-nsec-err {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.lv-nsec-err em {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(47, 211, 154, 0.18);
+  color: #7cf0c8;
+  font-size: 13px;
+  font-style: normal;
+}
+
+.lv-gauge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 8px 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.lv-gauge div {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(90, 169, 255, 0.5), rgba(47, 211, 154, 0.75) 50%, rgba(255, 107, 94, 0.55));
+}
+
+.lv-gauge-goal {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: var(--ink);
+}
+
+.lv-gauge-me {
+  position: absolute;
+  top: 50%;
+  left: var(--at);
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 3px solid #2a0a0d;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 14px rgba(233, 196, 164, 0.7);
+  animation: lv-gauge 0.9s 0.15s var(--lv-in) backwards;
+}
+
+/* 순위 공개 때: 왼쪽은 내 기록, 오른쪽은 내 순위 */
+.lv-nsec-slim {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  align-items: center;
+  padding: 11px 6px 12px 18px;
+  border: 1px solid rgba(233, 196, 164, 0.4);
+  border-radius: 20px;
+  background: radial-gradient(120% 120% at 20% 0%, rgba(233, 196, 164, 0.17), rgba(58, 14, 18, 0.62) 72%);
+}
+
+.lv-nsec-slim .lv-nsec-ms {
+  font-size: 38px;
+  line-height: 1.15;
+}
+
+.lv-nsec-slim .lv-nsec-ms small {
+  font-size: 17px;
+}
+
+.lv-nsec-slim-err {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.lv-nsec-place {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0;
+  border-left: 1px solid var(--lv-line);
+  font-size: 19px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.lv-nsec-place b {
+  font-size: 46px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--gold);
+}
+
+.lv-nsec-place small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.lv-nsec-place.is-shown {
+  animation: lv-pop 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.3) both;
+}
+
+.lv-nsec-place.is-wait {
+  font-size: 15px;
+  color: var(--gold);
+  animation: lv-blink 1.5s ease-in-out infinite;
+}
+
+.lv-nsec-clock {
+  text-align: center;
+}
+
+.lv-nsec-clock p {
+  font-size: 88px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-nsec-clock small {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.lv-pressed {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 16px 18px;
+  border: 1px solid var(--lv-line);
+  border-radius: 20px;
+  background: var(--lv-card);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.lv-pressed b {
+  font-size: 24px;
+  color: var(--gold);
+}
+
+.lv-pressed .pl-timer {
+  align-self: center;
+}
+
+.lv-closed {
+  font-family: var(--serif);
+  font-size: 24px;
+  color: var(--gold);
+}
+
+/* ───────── 순위표(정확히 N초 · 숫자 심리전) ───────── */
+
+.lv-board {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.lv-board ol,
+.lv-near {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lv-board li,
+.lv-near li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 5px 14px 5px 10px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.lv-near-rank {
+  flex: none;
+  min-width: 34px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink-2);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-near-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.lv-near-gap {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-near-gap small {
+  display: inline-block;
+  min-width: 4em;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 열 줄이 한 화면에 들어오게 */
+.lv-board.is-tight {
+  gap: 7px;
+}
+
+.lv-board.is-tight ol {
+  gap: 4px;
+}
+
+.lv-board.is-tight li {
+  min-height: 33px;
+  padding-block: 2px;
+}
+
+.lv-board.is-tight li.is-first {
+  min-height: 42px;
+}
+
+.lv-board.is-tight .lv-near-name {
+  font-size: 15px;
+}
+
+.lv-board li.is-hidden {
+  opacity: 0.45;
+}
+
+.lv-board li.is-shown {
+  animation: lv-rise 0.4s var(--lv-in) both;
+}
+
+.lv-board li.is-first.is-shown {
+  min-height: 56px;
+  animation: lv-pop 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.25) both;
+}
+
+.lv-board li.is-first.is-shown:not(.is-me) {
+  background: rgba(233, 196, 164, 0.15);
+}
+
+.lv-board li.is-first .lv-near-name {
+  font-size: 20px;
+}
+
+.lv-board li.is-win {
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.lv-board li.is-me,
+.lv-near li.is-me {
+  background: linear-gradient(180deg, #f7e0cb, #dfb08c);
+  color: #3a0b0e;
+}
+
+.lv-board li.is-me :is(.lv-near-rank, .lv-near-gap, small),
+.lv-near li.is-me :is(.lv-near-rank, .lv-near-gap) {
+  color: #5a1a1d;
+}
+
+.lv-board li.is-me .lv-tag.is-win {
+  background: #5a1014;
+  color: #ffe9d5;
+}
+
+/* ───────── 숫자 심리전 ───────── */
+
+.lv-num {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'k v'
+    'note note';
+  align-items: center;
+  gap: 4px 14px;
+  padding: 13px 18px;
+  border: 1px solid rgba(233, 196, 164, 0.4);
+  border-radius: 20px;
+  background: var(--lv-card);
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.lv-num .lv-rank-k {
+  grid-area: k;
+}
+
+.lv-num-v {
+  grid-area: v;
+  font-size: clamp(20px, calc(300px / max(var(--len), 4)), 46px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--gold);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-num-note {
+  grid-area: note;
+  min-height: 1.45em;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-2);
+  animation: lv-rise 0.35s var(--lv-in) both;
+}
+
+.lv-num.is-now {
+  border-color: var(--gold);
+  box-shadow: 0 0 34px rgba(233, 196, 164, 0.35);
+  animation: lv-throb 0.78s ease-in-out infinite;
+}
+
+.lv-num.is-now .lv-num-note,
+.lv-num.is-win .lv-num-note {
+  color: var(--gold);
+}
+
+.lv-num.is-win {
+  border-color: var(--gold);
+}
+
+.lv-num.is-out .lv-num-v {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: #ff6b5e;
+  text-decoration-thickness: 3px;
+}
+
+.lv-spot {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 270px;
+  padding: 16px 12px;
+  overflow: hidden;
+  border: 1px solid var(--lv-line);
+  border-radius: 24px;
+  background: radial-gradient(90% 70% at 50% 30%, rgba(226, 57, 44, 0.2), rgba(27, 5, 7, 0.65) 75%);
+  text-align: center;
+}
+
+.lv-spot.is-heart,
+.lv-spot.is-name {
+  background: radial-gradient(90% 70% at 50% 40%, rgba(226, 57, 44, 0.42), rgba(20, 3, 5, 0.85) 75%);
+}
+
+.lv-spot.is-mine {
+  border-color: var(--gold);
+}
+
+.lv-spot-k {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.lv-spot-num {
+  font-size: clamp(26px, calc(480px / max(var(--len), 4)), 104px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  animation: lv-pop 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
+}
+
+.lv-spot-count {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold);
+  will-change: transform;
+}
+
+.lv-spot-count b {
+  font-size: 40px;
+  font-weight: 800;
+}
+
+.lv-spot-text {
+  min-height: 3.1em;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.lv-spot-text > b {
+  font-size: 24px;
+  color: var(--ink);
+}
+
+.lv-spot-names {
+  display: block;
+  font-size: 14.5px;
+}
+
+.lv-spot-out {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  padding: 4px 13px;
+  border: 2.5px solid #ff6b5e;
+  border-radius: 9px;
+  color: #ff8a7d;
+  font-size: 18px;
+  font-style: normal;
+  font-weight: 800;
+  transform: rotate(10deg);
+  animation: lv-stamp 0.3s ease-out both;
+}
+
+.lv-draw-name {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.3;
+  animation: lv-flip 0.16s ease-out both;
+}
+
+.lv-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.lv-strip ol {
+  display: flex;
+  justify-content: flex-end;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.lv-strip li {
+  flex: 0 0 calc((100% - 30px) / 7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 7px 2px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.lv-strip li b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 15px;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lv-strip li.is-live {
+  border-color: var(--gold);
+}
+
+.lv-strip li.is-win {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.lv-strip li.is-win b {
+  color: var(--gold-ink);
+}
+
+.lv-strip li.is-dup b {
+  text-decoration: line-through;
+}
+
+.lv-strip li.is-zero {
+  opacity: 0.55;
+}
+
+.lv-strip li.is-me {
+  border-color: var(--gold);
+  box-shadow: 0 0 12px rgba(233, 196, 164, 0.4);
+}
+
+.lv-strip-left {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: right;
+}
+
+.lv-all {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.lv-all ol {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lv-all li {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(233, 196, 164, 0.1);
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+
+.lv-all li b {
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.lv-all li.is-one b {
+  color: var(--gold);
+}
+
+.lv-all li .lv-tag {
+  margin-left: 6px;
+}
+
+.lv-all li.is-me {
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f7e0cb, #dfb08c);
+  color: #3a0b0e;
+}
+
+.lv-all li.is-me b {
+  color: inherit;
+}
+
+.lv-all li.is-me .lv-tag {
+  border-color: rgba(58, 11, 14, 0.35);
+  color: #5a1a1d;
+}
+
+.lv-all li.is-me .lv-tag.is-win {
+  background: #5a1014;
+  color: #ffe9d5;
+}
+
+/* ───────── 소수의 문 ───────── */
+
+.lv-fate {
+  padding: 15px 18px;
+  border: 1px solid var(--lv-line);
+  border-radius: 22px;
+  background: var(--lv-card);
+  text-align: center;
+  animation: lv-pop 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
+}
+
+.lv-fate-v {
+  font-family: var(--serif);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.lv-fate-t {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.lv-fate.is-alive {
+  border-color: rgba(47, 211, 154, 0.45);
+}
+
+.lv-fate.is-alive .lv-fate-v {
+  color: #7cf0c8;
+}
+
+.lv-fate.is-wait .lv-fate-v {
+  color: var(--gold);
+}
+
+.lv-fate.is-out .lv-fate-v {
+  color: var(--muted);
+}
+
+.lv-question {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lv-question-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+}
+
+.lv-outcome {
+  font-size: 14px;
+  font-weight: 800;
+  color: #7cf0c8;
+}
+
+.lv-question-text {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.lv-sides {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lv-sides li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 13px 15px;
+  border: 1.5px solid var(--lv-line);
+  border-radius: 18px;
+  background: var(--lv-card);
+  transition:
+    opacity 0.4s ease,
+    border-color 0.4s ease;
+}
+
+.lv-sides li.is-mine {
+  border-color: rgba(233, 196, 164, 0.65);
+}
+
+.lv-sides li.is-win {
+  border-color: #2fd39a;
+}
+
+.lv-sides li.is-lose {
+  opacity: 0.55;
+}
+
+.lv-side-key {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-weight: 800;
+}
+
+.lv-side-text {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.lv-side-count {
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-side-count small {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.lv-side-bar {
+  grid-column: 1 / -1;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.lv-side-bar i {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c99a78, #f4dcc6);
+  animation: lv-grow var(--dur) ease-out both;
+}
+
+.lv-names {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lv-names.is-gold ul li {
+  background: rgba(233, 196, 164, 0.16);
+  color: var(--gold);
+}
+
+.lv-names.is-gold ul li.is-me {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.lv-names ul li.is-mine {
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+}
+
+.lv-card-me {
+  padding: 12px 14px;
+  border: 1px solid var(--gold);
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.lv-card-me.is-win {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+/* ───────── 종이비행기 ───────── */
+
+.lv-letter,
+.lv-drawcard,
+.lv-spotlight {
+  position: relative;
+  padding: 16px 18px;
+  border-radius: 18px;
+}
+
+.lv-letter {
+  overflow: hidden;
+  background: linear-gradient(170deg, #fff6ec, #f0d7c0);
+  color: #3a0b0e;
+  transform: rotate(-0.7deg);
+}
+
+.lv-letter .lv-rank-k {
+  color: #8a4a3a;
+}
+
+.lv-letter-text {
+  margin-top: 5px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.lv-plane-icon {
+  width: 46px;
+  height: 46px;
+  color: var(--gold);
+}
+
+.lv-letter .lv-plane-icon {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  color: #b9845e;
+}
+
+.lv-spotlight {
+  border: 1px solid var(--gold);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.lv-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lv-recent li {
+  padding: 11px 15px;
+  border: 1px solid var(--lv-line);
+  border-radius: 14px;
+  background: var(--lv-card);
+  font-size: 15px;
+  line-height: 1.45;
+  animation: lv-fly 0.5s var(--lv-in) both;
+}
+
+.lv-recent li.is-me {
+  border-color: var(--gold);
+}
+
+.lv-drawcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 18px;
+  border: 1px solid rgba(233, 196, 164, 0.4);
+  background: var(--lv-card);
+  text-align: center;
+}
+
+.lv-drawcard .lv-bar {
+  width: 100%;
+}
+
+.lv-drawcard .lv-draw-name {
+  font-size: 21px;
+  animation: none;
+}
+
+.lv-drawcard.is-flying .lv-plane-icon {
+  animation: lv-hover 1.8s ease-in-out infinite;
+}
+
+.lv-drawcard-who {
+  font-size: 16px;
+  color: var(--ink-2);
+}
+
+.lv-drawcard-who b {
+  font-size: 28px;
+  color: var(--gold);
+}
+
+/* ───────── 움직임 ───────── */
+
+@keyframes lv-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes lv-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes lv-win {
+  from {
+    opacity: 0;
+    transform: scale(0.6) translateY(16px);
+  }
+}
+
+@keyframes lv-blink {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes lv-throb {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.022);
+  }
+}
+
+@keyframes lv-confetti {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0);
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--dx), 105vh, 0) rotate(var(--rot));
+  }
+}
+
+@keyframes lv-float {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.94);
+  }
+}
+
+@keyframes lv-glint {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes lv-gauge {
+  from {
+    left: 50%;
+    opacity: 0;
+  }
+}
+
+@keyframes lv-grow {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes lv-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(10deg) scale(2.2);
+  }
+}
+
+@keyframes lv-flip {
+  from {
+    opacity: 0.2;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes lv-fly {
+  from {
+    opacity: 0;
+    transform: translate(40px, 18px) rotate(3deg);
+  }
+}
+
+@keyframes lv-hover {
+  50% {
+    transform: translate(10px, -8px) rotate(5deg);
+  }
+}
+
+@keyframes lv-credits {
+  to {
+    transform: translateY(calc(-100% - 70vh));
+  }
+}
+
+/* 움직임을 줄인 휴대폰에서도 엔딩 메시지는 읽을 수 있게 멈춰 둡니다 */
+@media (prefers-reduced-motion: reduce) {
+  .lv-credits-window {
+    overflow-y: auto;
+  }
+
+  .lv-credits-window ul {
+    position: static;
+    animation: none;
+  }
+
+  .lv-confetti {
+    display: none;
+  }
+}

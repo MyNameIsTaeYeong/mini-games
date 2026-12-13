@@ -21,7 +21,7 @@ export function Header({ prizeName, count, slots, clock, series = '' }: { prizeN
           <b>{count}</b>명 출전
         </span>
         <span className="mara-dot">·</span>
-        <span>1~{slots}위 수상</span>
+        <span>{slots > 1 ? `1~${slots}위` : '1위'} 수상</span>
         {clock && (
           <>
             <span className="mara-dot">·</span>
@@ -239,7 +239,7 @@ export function ReadyPanel({ count, prizeName, imageUrl, slots }: { count: numbe
         <p className="mara-entry-kicker">참가 마감</p>
         {imageUrl && <img className="mara-prizecard-img" src={imageUrl} alt="" />}
         {prizeName && <p className="mara-prizecard-name">{prizeName}</p>}
-        <p className="mara-prizecard-sub">결승선 통과 순서대로 1~{slots}위 수상</p>
+        <p className="mara-prizecard-sub">결승선 통과 순서대로 {slots > 1 ? `1~${slots}위` : '1위'} 수상</p>
       </aside>
     </>
   );

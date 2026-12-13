@@ -218,6 +218,11 @@ export class Engine {
     return true;
   }
 
+  /** 미리 계산해 둔 경기(아직 출발 전). 화면에 보내지 않고 파일을 미리 압축해 두는 데만 씁니다 */
+  prepared(): Omit<MarathonRace, 'startAt'> | null {
+    return this.preparedRace?.race ?? null;
+  }
+
   /** 경기 계산에 들어가는 것(회차 · 참가 순서 · 남은 수량 · 기당첨자)과 그 열쇠 */
   private raceInput(r: MarathonRound) {
     const slots = this.marathonSlots(r);

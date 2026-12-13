@@ -1,8 +1,10 @@
 // 실시간 통신(Socket.IO). 접속할 때 역할을 확인하고, 상태가 바뀌면 소켓마다 자기 뷰를 다시 계산해 바뀐 경우에만 보냅니다.
+// 파티 경품추첨 버전에서는 휴대폰에도 중계(live · tally)를 보냅니다. 모두에게 같은 내용이라 한 번만 만들어 방(LIVE_ROOM) 전체로 보냅니다.
 import { timingSafeEqual } from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
-import type { Ack, PlayerView } from '../shared/types.ts';
+import type { Ack, PlayerView, ScreenView } from '../shared/types.ts';
 import type { Engine } from './engine.ts';
+import { isLiveOn, liveTally, liveView, MineBook, warmRaceFile } from './live.ts';
 import { adminView, nextScreenGate, playerView, screenView } from './views.ts';
 
 type Role = 'player' | 'admin' | 'screen';
@@ -18,6 +20,8 @@ type AppSocket = Socket<Record<string, (...args: any[]) => void>, Record<string,
 
 const FLUSH_MS = 100; // 몰려드는 변경을 모아 보내는 간격(100명이 한꺼번에 눌러도 CPU를 아끼게)
 const PREPARE_MS = 300; // 관리자 명령 뒤 화면을 다 보내고 나서 미리 계산을 시작하기까지
+const TALLY_MS = 1000; // 휴대폰 중계의 인원 수를 다시 보내는 간격(여럿이 한꺼번에 눌러도 휴대폰에는 1초에 한 번만)
+const LIVE_ROOM = 'live';
 
 export function safeEqual(a: string, b: string): boolean {
   const x = Buffer.from(a);
@@ -29,7 +33,12 @@ export function attachRealtime(io: Server, engine: Engine, adminKey: string): { 
   let flushTimer: NodeJS.Timeout | null = null;
   let wakeTimer: NodeJS.Timeout | null = null;
   let prepareTimer: NodeJS.Timeout | null = null;
+  let tallyTimer: NodeJS.Timeout | null = null;
   let closed = false;
+  // 휴대폰 중계로 마지막에 보낸 것(JSON). 파티 버전이 아니면 'null'
+  let live = 'null';
+  let tally = 'null';
+  let tallyAt = 0;
 
   io.use((socket, next) => {
     const s = socket as unknown as AppSocket;
@@ -51,6 +60,11 @@ export function attachRealtime(io: Server, engine: Engine, adminKey: string): { 
     socket.on('time', (_: unknown, ack: unknown) => reply(ack, engine.now()));
 
     if (socket.data.role === 'player') {
+      void socket.join(LIVE_ROOM);
+      if (live !== 'null') {
+        socket.emit('live', live);
+        socket.emit('tally', tally);
+      }
       if (socket.data.token) engine.playerConnected(socket.data.token);
       socket.on('act', (action: unknown, ack: unknown) => {
         const res = engine.player(socket.data.token, action as never);
@@ -78,7 +92,7 @@ export function attachRealtime(io: Server, engine: Engine, adminKey: string): { 
       });
       socket.on('disconnect', () => engine.adminDisconnected(clientId));
     }
-    send(socket, new Map());
+    send(socket, new Map(), new MineBook(engine));
   });
 
   const unsubscribe = engine.onChange(schedule);
@@ -94,26 +108,55 @@ export function attachRealtime(io: Server, engine: Engine, adminKey: string): { 
     flushTimer = null;
     engine.tick();
     const players = new Map<string | null, PlayerView>();
+    const book = new MineBook(engine);
+    let screen: ScreenView | null = null;
+    const screenOnce = () => (screen ??= screenView(engine));
     let screenJson: string | null = null;
+    // 장면을 먼저 보내야 휴대폰이 새 장면과 내 것을 같은 순간에 맞춰 그립니다.
+    flushLive(screenOnce);
     for (const raw of io.of('/').sockets.values()) {
       const socket = raw as unknown as AppSocket;
       if (socket.data.role === 'screen') {
-        screenJson ??= JSON.stringify(screenView(engine));
+        screenJson ??= JSON.stringify(screenOnce());
         emitIfChanged(socket, screenJson);
       } else {
-        send(socket, players);
+        send(socket, players, book);
       }
     }
     planWake();
   }
 
-  function send(socket: AppSocket, players: Map<string | null, PlayerView>) {
+  /** 휴대폰 중계: 장면은 바뀌면 바로, 인원 수는 TALLY_MS에 한 번까지만 */
+  function flushLive(screenOnce: () => ScreenView) {
+    const on = isLiveOn(engine);
+    const nextLive = on ? JSON.stringify(liveView(engine, screenOnce())) : 'null';
+    const nextTally = on ? JSON.stringify(liveTally(screenOnce())) : 'null';
+    const changed = nextLive !== live;
+    if (changed) {
+      live = nextLive;
+      io.to(LIVE_ROOM).emit('live', live);
+    }
+    if (nextTally === tally) return;
+    const wait = tallyAt + TALLY_MS - Date.now();
+    if (!changed && wait > 0) {
+      tallyTimer ??= setTimeout(() => {
+        tallyTimer = null;
+        if (!closed) flushLive(() => screenView(engine));
+      }, wait);
+      return;
+    }
+    tally = nextTally;
+    tallyAt = Date.now();
+    io.to(LIVE_ROOM).emit('tally', tally);
+  }
+
+  function send(socket: AppSocket, players: Map<string | null, PlayerView>, book: MineBook) {
     if (socket.data.role === 'admin') return emitIfChanged(socket, JSON.stringify(adminView(engine, socket.data.clientId)));
     if (socket.data.role === 'screen') return emitIfChanged(socket, JSON.stringify(screenView(engine)));
     const token = socket.data.token;
     let view = players.get(token);
     if (!view) {
-      view = playerView(engine, token);
+      view = playerView(engine, token, book);
       players.set(token, view);
     }
     emitIfChanged(socket, JSON.stringify(view));
@@ -131,7 +174,9 @@ export function attachRealtime(io: Server, engine: Engine, adminKey: string): { 
     if (closed || prepareTimer) return;
     prepareTimer = setTimeout(() => {
       prepareTimer = null;
-      if (!closed) engine.prepare();
+      if (closed) return;
+      engine.prepare();
+      warmRaceFile(engine);
     }, PREPARE_MS);
   }
 
@@ -157,6 +202,7 @@ export function attachRealtime(io: Server, engine: Engine, adminKey: string): { 
       if (flushTimer) clearTimeout(flushTimer);
       if (wakeTimer) clearTimeout(wakeTimer);
       if (prepareTimer) clearTimeout(prepareTimer);
+      if (tallyTimer) clearTimeout(tallyTimer);
     },
   };
 }

@@ -8,6 +8,7 @@ import type {
   Id,
   LupiRound,
   NsecRound,
+  Participant,
   PlaneRound,
   PlayerMe,
   PlayerView,
@@ -29,6 +30,7 @@ import { compareDecimal } from '../shared/lupi.ts';
 import { nameKey } from '../shared/names.ts';
 import { DOOR, NSEC, PLANE, LUPI, lupiCellTiming, nsecRowOffset } from '../shared/timing.ts';
 import { Engine, lupiTarget, lupiWinCells, nsecRevealRows } from './engine.ts';
+import { MineBook } from './live.ts';
 import { finishOrder } from './games/marathon.ts';
 import { openPositions } from './games/cards.ts';
 import { eligibleMessages } from './games/plane.ts';
@@ -39,13 +41,16 @@ const imageUrl = (prize: Prize | undefined) => (prize?.imageId ? `/img/${encodeU
 
 const DONE = '참여 완료! 앞 화면을 봐 주세요';
 
-export function playerView(engine: Engine, token: string | null): PlayerView {
+/** book: 여러 명에게 한꺼번에 보낼 때 공통 계산을 나눠 쓰는 장부(휴대폰 중계, 파티 버전에서만 내용이 있음) */
+export function playerView(engine: Engine, token: string | null, book = new MineBook(engine)): PlayerView {
   const edition = engine.data.settings.edition;
-  return { ...playerBody(engine, token), brand: EDITIONS[edition].brand, edition };
+  const p = engine.participantByToken(token);
+  const view: PlayerView = { ...playerBody(engine, p), brand: EDITIONS[edition].brand, edition };
+  if (p && book.on) view.mine = book.of(p);
+  return view;
 }
 
-function playerBody(engine: Engine, token: string | null): PlayerViewBody {
-  const p = engine.participantByToken(token);
+function playerBody(engine: Engine, p: Participant | undefined): PlayerViewBody {
   if (!p) return engine.isFresh() ? { kind: 'enter', fresh: true } : { kind: 'enter' };
   const me: PlayerMe = { id: p.id, name: p.name };
   const lobby: PlayerViewBody = { kind: 'lobby', me };
@@ -233,7 +238,8 @@ function screenRound(engine: Engine, r: Round): ScreenRound {
         no: r.no,
         stageAt: r.stageAt,
         stage: r.stage,
-        slots: Math.min(6, roundSlots(engine, r) || 3),
+        // 파티 버전은 정한 수상 순위까지(상품이 모자라면 남은 만큼). 송년회 버전은 남은 상품 수만큼
+        slots: r.places !== undefined ? Math.max(1, Math.min(r.places, roundSlots(engine, r))) : Math.min(6, roundSlots(engine, r) || 3),
         runners: r.entrants.map((id) => person(engine, id, prev)),
         race: racing ? r.race : null,
         awards: r.stage === 'result' && r.awards ? awardsOf(engine, r.awards) : null,
@@ -743,7 +749,7 @@ function roundActions(
           // 처음: 후보 이름이 보이게 펼친 카드를 뒤집어 엎고 섞음 → 누군가 번호를 고르면 아래 번호 버튼으로 뽑음
           if (!cards.assignment) return add({ type: 'cards.shuffle' }, '카드 뒤집어 섞기', { primary: true, disabled: busy });
           if (remainingPicks > 0 && openPositions(cards).length > 0) {
-            add({ type: 'cards.done' }, `카드를 고르세요 (${remainingPicks}장 남음)`, { primary: true, disabled: busy ?? '바로 아래 번호를 눌러 그 카드를 뒤집어요' });
+            add({ type: 'cards.done' }, `카드를 고르세요 (${remainingPicks}장 남음)`, { primary: true, disabled: busy ?? '카드 번호를 눌러 그 카드를 뒤집어요' });
             return add({ type: 'cards.shuffle' }, '다시 섞기', { disabled: busy });
           }
           return add({ type: 'cards.done' }, '최종 결과 보기', { primary: true, disabled: busy });
