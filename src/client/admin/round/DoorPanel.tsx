@@ -205,7 +205,7 @@ function History({ r }: { r: DoorRound }) {
               <th>질문</th>
               <th className="ad-num">A</th>
               <th className="ad-num">B</th>
-              <th className="ad-num">미응답</th>
+              <th className="ad-num ad-wide-only">미응답</th>
               <th>결과</th>
               <th className="ad-num">생존</th>
             </tr>
@@ -226,7 +226,7 @@ function History({ r }: { r: DoorRound }) {
                   <td className={`ad-num${res?.outcome === 'B' ? ' is-win' : ''}`} title={asked.b}>
                     {b}
                   </td>
-                  <td className="ad-num">{none}</td>
+                  <td className="ad-num ad-wide-only">{none}</td>
                   <td>{res ? <Badge tone={res.outcome === 'A' || res.outcome === 'B' ? 'win' : 'muted'}>{OUTCOME_LABELS[res.outcome]}</Badge> : <Badge tone="live">진행 중</Badge>}</td>
                   <td className="ad-num">{res ? res.survivors.length : '—'}</td>
                 </tr>
@@ -254,10 +254,10 @@ function CardsCard({ r, marks }: { r: DoorRound; marks: Marks }) {
       : `상품이 남아요 — ${fromQ ? `Q${fromQ}에서` : '직전 문항에서'} 탈락한 후보 ${c.pool.length}명 중 ${c.need}명`;
   let hint = '';
   if (r.stage === 'cards') {
-    if (!shuffled) hint = '발표용 화면에 후보 이름이 보이게 카드를 펼쳐 두었어요. 왼쪽 ‘카드 뒤집어 섞기’를 누르면 엎어서 섞고, 그 순간 카드와 후보가 무작위로 연결돼요.';
+    if (!shuffled) hint = '발표용 화면에 후보 이름이 보이게 카드를 펼쳐 두었어요. ‘카드 뒤집어 섞기’를 누르면 엎어서 섞고, 그 순간 카드와 후보가 무작위로 연결돼요.';
     else if (!settled) hint = '연출 중… 끝나면 다음 카드를 고를 수 있어요.';
-    else if (!full) hint = `고른 번호를 눌러 한 장씩 뒤집어요(왼쪽 ‘카드 고르기’ 또는 아래 카드). ${c.need - c.picks.length}장 남았어요. 더 섞고 싶으면 ‘다시 섞기’.`;
-    else hint = '필요한 카드를 모두 뒤집었어요. 왼쪽 ‘최종 결과 보기’를 눌러 주세요.';
+    else if (!full) hint = `고른 번호를 눌러 한 장씩 뒤집어요(‘카드 고르기’ 번호 또는 아래 카드). ${c.need - c.picks.length}장 남았어요. 더 섞고 싶으면 ‘다시 섞기’.`;
+    else hint = '필요한 카드를 모두 뒤집었어요. ‘최종 결과 보기’를 눌러 주세요.';
   }
   return (
     <Card title="카드 뒤집기" meta={`뒤집음 ${c.picks.length} / ${c.need} · 섞은 횟수 ${c.shuffleCount}`} className="ad-cards-card">

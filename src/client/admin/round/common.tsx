@@ -15,10 +15,10 @@ export function RoundList({ view }: { view: AdminView }) {
             <tr>
               <th>회차</th>
               <th>게임</th>
-              <th>상품</th>
+              <th className="ad-wide-only">상품</th>
               <th>단계</th>
               <th className="ad-num">참가</th>
-              <th>준비 시각</th>
+              <th className="ad-wide-only">준비 시각</th>
             </tr>
           </thead>
           <tbody>
@@ -26,10 +26,10 @@ export function RoundList({ view }: { view: AdminView }) {
               <tr key={x.id} className={x.voided ? 'is-void' : ''}>
                 <td className="ad-mono">#{x.no}</td>
                 <td>{x.label}</td>
-                <td className="ad-clip">{x.prizeName}</td>
+                <td className="ad-clip ad-wide-only">{x.prizeName}</td>
                 <td>{x.voided ? <Badge tone="danger">무효</Badge> : stageLabel(x.game, x.stage)}</td>
                 <td className="ad-num">{x.entrants}</td>
-                <td className="ad-mono">{formatClock(x.createdAt)}</td>
+                <td className="ad-mono ad-wide-only">{formatClock(x.createdAt)}</td>
               </tr>
             ))}
           </tbody>

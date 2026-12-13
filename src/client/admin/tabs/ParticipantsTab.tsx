@@ -65,8 +65,10 @@ export default function ParticipantsTab() {
                 <th>이름</th>
                 <th>접속</th>
                 <th>당첨 상품</th>
-                <th className="ad-num">작은 선물</th>
-                <th>입장</th>
+                <th className="ad-num">
+                  <span className="ad-wide-only">작은 </span>선물
+                </th>
+                <th className="ad-wide-only">입장</th>
               </tr>
             </thead>
             <tbody>
@@ -88,7 +90,7 @@ export default function ParticipantsTab() {
                   </td>
                   <td className="ad-clip">{p.wonPrizeId ? <span className="ad-gold">{prizeName.get(p.wonPrizeId) ?? '(삭제된 상품)'}</span> : <span className="ad-muted">—</span>}</td>
                   <td className="ad-num">{p.gifts ? <Badge tone="gift">{p.gifts}</Badge> : <span className="ad-muted">—</span>}</td>
-                  <td className="ad-mono ad-muted">{formatClock(p.joinedAt)}</td>
+                  <td className="ad-mono ad-muted ad-wide-only">{formatClock(p.joinedAt)}</td>
                 </tr>
               ))}
             </tbody>

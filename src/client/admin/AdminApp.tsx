@@ -1,5 +1,5 @@
-// 관리자 화면(/admin). 진행자 노트북에서 상품 소개 · 게임 단계 조작 · 기록 관리를 합니다.
-// 큰 “다음 동작” 버튼은 왼쪽 고정 칸에 있어 어느 탭에서든, 스크롤해도 같은 자리에 보입니다.
+// 관리자 화면(/admin). 진행자가 노트북이나 휴대폰에서 상품 소개 · 게임 단계 조작 · 기록 관리를 합니다.
+// 큰 “다음 동작” 버튼은 왼쪽 고정 칸(휴대폰은 화면 아래 막대)에 있어 어느 탭에서든, 스크롤해도 같은 자리에 보입니다.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { Ack, AdminCommand, AdminView } from '../../shared/types.ts';
 import { serverNow, useRealtime, type Realtime } from '../lib/realtime.ts';
@@ -169,6 +169,15 @@ function Shell({ rt, view, adminKey }: { rt: Realtime<AdminView>; view: AdminVie
     [request, toast],
   );
 
+  // 휴대폰에서는 탭 줄이 옆으로 넘어가므로, 고른 탭이 가려져 있으면 보이는 자리로 옮깁니다.
+  const tabsRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = tabsRef.current;
+    const on = bar?.querySelector<HTMLElement>('.ad-tab.is-on');
+    if (!bar || !on || bar.scrollWidth <= bar.clientWidth) return;
+    bar.scrollTo({ left: on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
+  }, [tab]);
+
   useBusyRefresh(view, request);
   const backup = useAutoBackup(view, adminKey, online);
 
@@ -185,7 +194,7 @@ function Shell({ rt, view, adminKey }: { rt: Realtime<AdminView>; view: AdminVie
 
   return (
     <AdminContext.Provider value={api}>
-      <div className={`ad-app${readOnly ? ' is-readonly' : ''}`}>
+      <div className={`ad-app${readOnly ? ' is-readonly' : ''}`} data-tab={tab}>
         <Header status={rt.status} />
         {!online && (
           <div className="ad-banner ad-banner--danger" role="alert">
@@ -197,7 +206,7 @@ function Shell({ rt, view, adminKey }: { rt: Realtime<AdminView>; view: AdminVie
         <div className="ad-body">
           <Dock />
           <main className="ad-main">
-            <nav className="ad-tabs" role="tablist" aria-label="관리 메뉴">
+            <nav ref={tabsRef} className="ad-tabs" role="tablist" aria-label="관리 메뉴">
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -279,7 +288,7 @@ function RestoreBanner() {
   return (
     <div className="ad-banner ad-banner--restore" role="alert">
       <span>
-        <strong>서버 기록이 비어 있어요(서버가 다시 시작된 것 같아요).</strong> 이 노트북에 저장된 백업({formatWhen(offer.savedAt)}, 참가자{' '}
+        <strong>서버 기록이 비어 있어요(서버가 다시 시작된 것 같아요).</strong> 이 기기에 저장된 백업({formatWhen(offer.savedAt)}, 참가자{' '}
         {offer.participants}명{offer.rounds ? ` · 게임 ${offer.rounds}회` : ''} · {formatBytes(offer.bytes)})으로 복원할까요?
         {joined > 0 && <span className="ad-banner-sub"> 그사이 새로 입장한 {joined}명은 지워지고 다시 입장해야 해요.</span>}
       </span>

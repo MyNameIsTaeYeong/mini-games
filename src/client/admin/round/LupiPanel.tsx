@@ -89,7 +89,7 @@ function Submissions({ sub, marks, title }: { sub: LupiSub; marks: Marks; title?
                 <th className="ad-num">#</th>
                 <th>숫자(원문)</th>
                 <th>이름</th>
-                <th className="ad-num">제출</th>
+                <th className="ad-num ad-wide-only">제출</th>
               </tr>
             </thead>
             <tbody>
@@ -100,7 +100,7 @@ function Submissions({ sub, marks, title }: { sub: LupiSub; marks: Marks; title?
                   <td>
                     <NameTag id={id} marks={marks} />
                   </td>
-                  <td className="ad-num ad-mono ad-muted">{formatClock(e.at)}</td>
+                  <td className="ad-num ad-mono ad-muted ad-wide-only">{formatClock(e.at)}</td>
                 </tr>
               ))}
             </tbody>

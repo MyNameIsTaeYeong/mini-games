@@ -1,5 +1,5 @@
 // 내보내기 · 복원 · 자동 백업.
-// 무료 서버는 다시 시작되면 기록이 사라질 수 있어서, 관리자 노트북 브라우저(IndexedDB)에 최신 전체 데이터를 보관해 둡니다.
+// 무료 서버는 다시 시작되면 기록이 사라질 수 있어서, 관리자 기기의 브라우저(IndexedDB)에 최신 전체 데이터를 보관해 둡니다.
 // 이미지까지 담으면 5MB를 넘을 수 있어 localStorage가 아니라 IndexedDB를 씁니다. 복원은 진행자가 직접 눌러야만 합니다.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Ack, AdminView, BackupFile, DoorQuestion, EventData, Prize, Settings } from '../../shared/types.ts';
@@ -191,7 +191,7 @@ const MIN_GAP_MS = 10_000;
 export interface AutoBackup {
   /** 지금 행사(epoch)의 마지막 자동 백업 */
   last: BackupMeta | null;
-  /** 복원을 권할 이 노트북의 백업(서버 기록이 비어 있을 때만) */
+  /** 복원을 권할 이 기기의 백업(서버 기록이 비어 있을 때만) */
   offer: BackupMeta | null;
   error: string | null;
   dismiss: () => void;
@@ -247,7 +247,7 @@ export function useAutoBackup(view: AdminView, adminKey: string, online: boolean
     }, wait);
   }, [sig, canSave, adminKey, tick]);
 
-  // 복원 안내: 서버에 게임 기록이 없고(다시 시작된 듯) 전체 초기화 기록도 없는데, 다른 행사(epoch)의 쓸 만한 백업이 이 노트북에 있을 때.
+  // 복원 안내: 서버에 게임 기록이 없고(다시 시작된 듯) 전체 초기화 기록도 없는데, 다른 행사(epoch)의 쓸 만한 백업이 이 기기에 있을 때.
   // 서버가 다시 켜지면 휴대폰이 곧바로 다시 입장할 수 있어서 참가자 수가 아니라 게임 기록이 없는지로 판단합니다.
   const resetAt = view.log.find((l) => l.kind === 'reset')?.at ?? 0;
   const noGames = view.rounds.length === 0;

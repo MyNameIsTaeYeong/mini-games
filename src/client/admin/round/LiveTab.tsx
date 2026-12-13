@@ -51,7 +51,7 @@ function RoundHead({ r }: { r: AdminRound }) {
         <span>
           참가 <b>{r.entrants.length}</b>명
         </span>
-        <span className="ad-muted">준비 {formatClock(r.createdAt)}</span>
+        <span className="ad-muted ad-wide-only">준비 {formatClock(r.createdAt)}</span>
       </div>
       {elsewhere && (
         <p className="ad-rh-note">
@@ -68,7 +68,7 @@ function NoRound() {
     <div className="ad-live">
       <Empty title="진행 중인 게임이 없어요">
         <p>
-          왼쪽 <b>다음 동작</b>으로 상품을 소개한 뒤 게임을 준비하세요. 다른 상품을 먼저 하려면 상품 탭에서 ‘소개’나 ‘게임 준비’를 누르면 돼요.
+          <b>다음 동작</b> 버튼으로 상품을 소개한 뒤 게임을 준비하세요. 다른 상품을 먼저 하려면 상품 탭에서 ‘소개’나 ‘게임 준비’를 누르면 돼요.
         </p>
         <button type="button" className="ad-btn" onClick={() => goTab('prizes')}>
           상품 탭으로

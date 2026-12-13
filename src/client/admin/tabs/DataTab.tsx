@@ -75,7 +75,7 @@ function ExportCard() {
         </button>
         <p className="ad-muted ad-small">JSON은 이미지까지 담은 전체 백업(복원용), CSV는 상품 · 이름 중심 당첨 결과(엑셀용)예요.</p>
         <div className="ad-autobackup">
-          <span className="ad-sub-k">이 노트북 자동 백업</span>
+          <span className="ad-sub-k">이 기기 자동 백업</span>
           {backup.last ? (
             <span>
               {formatWhen(backup.last.savedAt)} 저장 · 참가자 {backup.last.participants}명 · {formatBytes(backup.last.bytes)}

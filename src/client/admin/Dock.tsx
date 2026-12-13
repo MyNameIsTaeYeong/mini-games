@@ -1,4 +1,6 @@
 // 왼쪽 고정 칸: 큰 “다음 동작” 버튼, 다른 동작, 상품별 진행
+// 휴대폰에서는 화면 아래에 붙는 막대가 됩니다: “다음 동작”은 늘 보이고, 나머지는 “더 보기”를 누르면 위로 펼쳐집니다(admin.css 맨 아래).
+import { useEffect, useState } from 'react';
 import type { AdminAction } from '../../shared/types.ts';
 import { GAME_NAMES } from '../../shared/games.ts';
 import { serverNow } from '../lib/realtime.ts';
@@ -7,18 +9,35 @@ import { BUSY_TEXT, formatWhen } from './labels.ts';
 import { Meter, useAfter } from './ui.tsx';
 
 export function Dock() {
+  const [open, setOpen] = useState(false); // 휴대폰에서만 쓰는 펼침 상태(넓은 화면은 늘 펼쳐져 있음)
+  const close = () => setOpen(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   return (
-    <aside className="ad-dock" aria-label="진행 조작">
-      <NextAction />
-      <CardPicker />
-      <OtherActions />
-      <PrizeProgress />
-      <BackupNote />
-    </aside>
+    <>
+      {open && <button type="button" className="ad-dock-scrim" aria-label="다른 동작 닫기" onClick={close} />}
+      <aside className={`ad-dock${open ? ' is-open' : ''}`} aria-label="진행 조작">
+        <NextAction open={open} onToggle={() => setOpen((v) => !v)} onSent={close} />
+        <CardPicker />
+        <div className="ad-dock-sheet" id="ad-dock-sheet">
+          <OtherActions onSent={close} />
+          <PrizeProgress />
+          <BackupNote onOpen={close} />
+        </div>
+      </aside>
+    </>
   );
 }
 
-function NextAction() {
+function NextAction({ open, onToggle, onSent }: { open: boolean; onToggle: () => void; onSent: () => void }) {
   const { view, readOnly, online, send, pending } = useAdmin();
   const primary = view.actions.find((a) => a.primary) ?? null;
   const settled = useAfter(view.busyUntil);
@@ -36,11 +55,21 @@ function NextAction() {
   return (
     <section className="ad-next-wrap">
       <div className="ad-kicker">다음 동작</div>
+      <button type="button" className="ad-dock-more" aria-expanded={open} aria-controls="ad-dock-sheet" onClick={onToggle}>
+        <span className="ad-dock-more-caret" aria-hidden>
+          ▲
+        </span>
+        {open ? '닫기' : '더 보기'}
+      </button>
       <button
         type="button"
         className={`ad-next${primary?.danger ? ' is-danger' : ''}${sending ? ' is-sending' : ''}`}
         disabled={blocked}
-        onClick={() => primary && void send(primary.cmd, { confirm: primary.confirm })}
+        onClick={() => {
+          if (!primary) return;
+          onSent();
+          void send(primary.cmd, { confirm: primary.confirm });
+        }}
       >
         <span className="ad-next-label">{sending ? '보내는 중…' : (primary?.label ?? '없음')}</span>
         {!settled && (
@@ -92,7 +121,7 @@ function CardPicker() {
   );
 }
 
-function OtherActions() {
+function OtherActions({ onSent }: { onSent: () => void }) {
   const { view, readOnly, online, send, pending } = useAdmin();
   const others = view.actions.filter((a) => !a.primary);
   if (others.length === 0) return null;
@@ -105,7 +134,10 @@ function OtherActions() {
       className={`ad-btn ad-act${a.danger ? ' ad-btn--danger' : ''}`}
       disabled={readOnly || !online || Boolean(a.disabled) || pending('flow')}
       title={a.disabled}
-      onClick={() => void send(a.cmd, { confirm: a.confirm })}
+      onClick={async () => {
+        const ack = await send(a.cmd, { confirm: a.confirm });
+        if (ack?.ok) onSent();
+      }}
     >
       {a.label}
     </button>
@@ -164,14 +196,22 @@ function PrizeProgress() {
   );
 }
 
-function BackupNote() {
+function BackupNote({ onOpen }: { onOpen: () => void }) {
   const { backup, goTab } = useAdmin();
   return (
-    <button type="button" className="ad-dock-backup" onClick={() => goTab('data')} title="기록 · 데이터 탭에서 내보내기 · 복원">
+    <button
+      type="button"
+      className="ad-dock-backup"
+      onClick={() => {
+        goTab('data');
+        onOpen();
+      }}
+      title="기록 · 데이터 탭에서 내보내기 · 복원"
+    >
       {backup.error ? (
         <span className="ad-dock-backup-err">자동 백업 실패 — {backup.error}</span>
       ) : backup.last ? (
-        <>이 노트북에 자동 백업 {formatWhen(backup.last.savedAt)}</>
+        <>이 기기에 자동 백업 {formatWhen(backup.last.savedAt)}</>
       ) : (
         <>자동 백업 대기 중</>
       )}

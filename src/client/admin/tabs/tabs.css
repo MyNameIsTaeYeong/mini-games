@@ -45,14 +45,14 @@
 }
 
 .ad-grow {
-  flex: 1;
-  min-width: 220px;
+  flex: 1 1 220px;
 }
 
 .ad-mini-field {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
   font-size: 13px;
   color: var(--ink-2);
 }
@@ -439,7 +439,7 @@ fieldset:disabled .ad-thumb-up {
 /* ── 설정 */
 .ad-settings {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
   align-items: start;
   gap: 14px;
 }
@@ -597,4 +597,215 @@ fieldset:disabled .ad-thumb-up {
 .ad-log--restore .ad-log-kind {
   background: rgba(47, 211, 154, 0.13);
   color: var(--green);
+}
+
+/* ───────────── 작은 노트북 · 태블릿: 옆 칸을 아래로 ───────────── */
+@media (max-width: 1080px) {
+  .ad-prize {
+    grid-template-columns: 30px 80px minmax(0, 1fr) 108px;
+    gap: 12px;
+  }
+
+  .ad-thumb {
+    width: 80px;
+    height: 80px;
+  }
+
+  .ad-prize-fields label {
+    max-width: 100%;
+  }
+
+  .ad-prize-fields .ad-select {
+    flex: 0 1 auto;
+  }
+
+  .ad-wins-grid,
+  .ad-data-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ad-gifts {
+    position: static;
+  }
+}
+
+/* ───────────── 휴대폰 · 좁은 창 ───────────── */
+@media (max-width: 760px) {
+  .ad-tabhead h2 {
+    font-size: 19px;
+  }
+
+  .ad-tabhead-meta,
+  .ad-tabnote {
+    font-size: 13.5px;
+  }
+
+  .ad-addform {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ad-grow {
+    flex: none;
+    min-width: 0;
+  }
+
+  .ad-addform--q .ad-input:not(.ad-grow) {
+    width: auto;
+  }
+
+  .ad-mini-field {
+    font-size: 14px;
+  }
+
+  /* 상품: 사진 · 내용 · 순서 한 줄, 그 아래 버튼 */
+  .ad-prize {
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'thumb main order'
+      'act act act';
+    align-items: start;
+    gap: 12px;
+  }
+
+  .ad-prize-order {
+    grid-area: order;
+  }
+
+  .ad-thumb {
+    grid-area: thumb;
+    width: 76px;
+    height: 76px;
+  }
+
+  .ad-prize-main {
+    grid-area: main;
+  }
+
+  .ad-prize-fields {
+    gap: 6px 12px;
+  }
+
+  .ad-prize-fields .ad-select {
+    max-width: 46vw;
+  }
+
+  .ad-prize-actions {
+    grid-area: act;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .ad-prize-minor {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    gap: 20px;
+    padding: 0;
+  }
+
+  .ad-prize-winners .ad-chip {
+    height: 28px;
+    font-size: 13.5px;
+  }
+
+  .ad-search {
+    width: 100%;
+  }
+
+  .ad-toolbar .ad-seg {
+    width: 100%;
+  }
+
+  .ad-toolbar .ad-seg-item {
+    flex: 1;
+    padding: 0 6px;
+  }
+
+  .ad-people td:first-child,
+  .ad-people th:first-child {
+    padding-left: 12px;
+  }
+
+  .ad-people td:last-child,
+  .ad-people th:last-child {
+    padding-right: 12px;
+  }
+
+  .ad-winlist {
+    grid-template-columns: 1fr;
+  }
+
+  /* 문항: 번호 · 질문과 선택지, 그 아래 순서 · 삭제 */
+  .ad-question {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .ad-question-no {
+    padding-top: 12px;
+  }
+
+  .ad-question-opts {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .ad-question-side {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0 0;
+  }
+
+  .ad-question-used {
+    justify-content: flex-start;
+  }
+
+  .ad-question-tools {
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  /* 설정: 이름표를 위로 */
+  .ad-form {
+    gap: 14px;
+  }
+
+  .ad-form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .ad-form-row > span:first-child {
+    font-size: 13.5px;
+  }
+
+  .ad-volume {
+    width: 100%;
+  }
+
+  .ad-volume input[type='range'] {
+    flex: 1;
+    width: auto;
+    height: 32px;
+  }
+
+  .ad-log {
+    max-height: 60vh;
+  }
+
+  .ad-log-item {
+    grid-template-columns: 60px 46px minmax(0, 1fr);
+    gap: 8px;
+    font-size: 14px;
+  }
+}
+
+/* 손가락으로 쓰는 화면: 가리켜야 보이던 것을 늘 보이게 */
+@media (hover: none) {
+  .ad-thumb-up {
+    opacity: 1;
+  }
 }

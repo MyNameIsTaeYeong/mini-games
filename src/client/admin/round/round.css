@@ -892,3 +892,162 @@
   gap: 6px;
   flex-wrap: wrap;
 }
+
+/* ───────────── 휴대폰 · 좁은 창 ───────────── */
+@media (max-width: 760px) {
+  .ad-live {
+    gap: 12px;
+  }
+
+  .ad-rh-line {
+    gap: 8px 10px;
+  }
+
+  .ad-rh-title {
+    font-size: 20px;
+  }
+
+  .ad-rh-sub {
+    font-size: 14px;
+  }
+
+  .ad-rh-note {
+    align-self: stretch;
+    font-size: 13.5px;
+  }
+
+  .ad-hero {
+    gap: 16px;
+  }
+
+  .ad-hero-num {
+    font-size: 46px;
+  }
+
+  .ad-hero-num small {
+    font-size: 17px;
+  }
+
+  .ad-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .ad-stat {
+    padding: 11px 12px;
+  }
+
+  .ad-stat--control,
+  .ad-stats > .ad-stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .ad-stat--control .ad-seg {
+    align-self: stretch;
+  }
+
+  .ad-stat--control .ad-seg-item {
+    flex: 1;
+  }
+
+  .ad-stat-v {
+    font-size: 25px;
+  }
+
+  .ad-stat-k,
+  .ad-stat-sub {
+    font-size: 12.5px;
+  }
+
+  /* 소수의 문 */
+  .ad-q-head {
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+
+  .ad-q-text {
+    font-size: 18px;
+  }
+
+  .ad-opts {
+    grid-template-columns: 1fr;
+  }
+
+  .ad-history-q {
+    max-width: none;
+    white-space: normal;
+  }
+
+  .ad-cards {
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+  }
+
+  .ad-pick {
+    min-height: 92px;
+  }
+
+  /* 정확히 N초 */
+  .ad-field-row {
+    gap: 8px 12px;
+    padding: 12px 0;
+  }
+
+  .ad-field-k {
+    width: 100%;
+  }
+
+  .ad-presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .ad-input--num {
+    width: 88px;
+  }
+
+  /* 순위 · 시상 */
+  .ad-awards {
+    grid-template-columns: 1fr;
+  }
+
+  .ad-order {
+    grid-template-rows: none;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: 1fr;
+  }
+
+  /* 숫자 심리전 */
+  .ad-lupi-num {
+    max-width: 42vw;
+  }
+
+  .ad-cells {
+    max-height: 46vh;
+  }
+
+  /* 종이비행기 */
+  .ad-msgs {
+    grid-template-columns: 1fr;
+    max-height: 60vh;
+  }
+
+  .ad-msg-text {
+    font-size: 15px;
+  }
+
+  .ad-draw {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 6px 10px;
+  }
+
+  .ad-draw-text {
+    white-space: normal;
+  }
+
+  .ad-draw-who {
+    grid-column: 2;
+  }
+}

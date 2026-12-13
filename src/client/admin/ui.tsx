@@ -1,5 +1,5 @@
 // 관리자 화면 공용 조각: 시계 · 뱃지 · 이름 · 입력칸 · 카드
-import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import type { Id } from '../../shared/types.ts';
 import { serverNow, useServerTime } from '../lib/realtime.ts';
 import { useAdmin } from './context.ts';
@@ -153,6 +153,7 @@ export function Segmented<T extends string>({
 /**
  * 바로 고치는 글자 칸: 포커스를 잃거나 Enter를 누르면 저장, Esc는 취소.
  * 고치는 동안에는 서버에서 새 값이 와도 덮어쓰지 않습니다.
+ * 한 줄에 안 들어가면(휴대폰 등) 칸이 아래로 늘어나 글자가 모두 보입니다. 줄바꿈은 저장되지 않습니다.
  */
 export function InlineText({
   value,
@@ -171,16 +172,38 @@ export function InlineText({
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const cancelled = useRef(false);
+  const ref = useRef<HTMLTextAreaElement>(null);
   const finish = async (text: string | null) => {
     if (text === null) return;
     const next = text.replace(/\s+/g, ' ').trim();
     if (next && next !== value) await onCommit(next);
     setDraft(null);
   };
+
+  // 글자 양과 칸 너비에 맞춰 높이를 정합니다.
+  const shown = draft ?? value;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let width = -1;
+    const fit = () => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [shown]);
+
   return (
-    <input
-      className={`ad-input ad-inline ${className}`}
-      value={draft ?? value}
+    <textarea
+      ref={ref}
+      rows={1}
+      className={`ad-input ad-inline ad-inline-text ${className}`}
+      value={shown}
       maxLength={maxLength}
       placeholder={placeholder}
       aria-label={label}
@@ -196,7 +219,11 @@ export function InlineText({
         void finish(draft);
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur();
+        // 한글을 조합하는 중의 Enter는 글자를 확정하는 키라 저장하지 않습니다.
+        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
         if (e.key === 'Escape') {
           cancelled.current = true;
           e.currentTarget.blur();

@@ -1,4 +1,4 @@
-/* 관리자 화면(/admin) 공통: 배치 · 버튼 · 입력칸 · 표 · 뱃지. 진행자 노트북(1366×768 이상) 기준 */
+/* 관리자 화면(/admin) 공통: 배치 · 버튼 · 입력칸 · 표 · 뱃지. 노트북(1366×768 이상)이 기본이고, 휴대폰 배치는 맨 아래 @media에서 덮어씁니다. */
 
 .ad-app {
   --ad-dock-w: clamp(276px, 22vw, 340px);
@@ -269,6 +269,16 @@
   border-right: 1px solid var(--line);
 }
 
+/* 다음 동작 아래 칸들. 넓은 화면에서는 없는 상자처럼 지나가고, 휴대폰에서는 위로 펼쳐지는 서랍이 됩니다 */
+.ad-dock-sheet {
+  display: contents;
+}
+
+.ad-dock-more,
+.ad-dock-scrim {
+  display: none;
+}
+
 .ad-kicker {
   display: flex;
   align-items: baseline;
@@ -440,18 +450,18 @@
 
 .ad-acts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 
 .ad-acts--danger {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px dashed var(--line);
 }
 
-.ad-act {
+.ad-btn.ad-act {
   height: auto;
   min-height: 36px;
   padding: 6px 10px;
@@ -872,6 +882,16 @@
 
 .ad-inline:disabled {
   opacity: 1;
+}
+
+/* 글자가 길면 아래로 늘어나는 칸(높이는 ui.tsx의 InlineText가 정함) */
+.ad-inline-text {
+  display: block;
+  min-height: 34px;
+  padding-block: 6px;
+  overflow: hidden;
+  line-height: 1.45;
+  resize: none;
 }
 
 .ad-inline-num {
@@ -1315,6 +1335,452 @@
   background: rgba(255, 255, 255, 0.07);
   font-family: var(--mono);
   font-size: 0.92em;
+}
+
+/* ───────────── 휴대폰 · 좁은 창 ─────────────
+ * 위: 행사명 · 연결 / 화면 · 게임 · 인원, 그 아래 옆으로 넘기는 탭.
+ * 아래: 늘 보이는 “다음 동작” 막대. “더 보기”를 누르면 다른 동작 · 상품 진행이 위로 펼쳐집니다.
+ * 입력칸 글자는 16px 이상(아이폰이 입력할 때 화면을 확대하지 않게), 누르는 것은 손가락 크기(40px 안팎)로.
+ */
+@media (max-width: 760px) {
+  .ad-wide-only {
+    display: none !important;
+  }
+
+  .ad-app {
+    font-size: 15px;
+  }
+
+  .ad-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 8px;
+    padding: calc(8px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 9px calc(14px + env(safe-area-inset-left));
+  }
+
+  .ad-top-title {
+    grid-area: 1 / 1 / 2 / 3;
+    max-width: none;
+    padding-right: 12px;
+    font-size: 16px;
+  }
+
+  .ad-conn {
+    grid-area: 1 / 3;
+    justify-self: end;
+    height: 25px;
+    font-size: 12px;
+  }
+
+  .ad-top-item,
+  .ad-top-stats {
+    grid-row: 2;
+    height: auto;
+    margin: 0;
+    padding: 0 12px;
+  }
+
+  .ad-top-title + .ad-top-item {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .ad-top-stats {
+    padding-right: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .ad-top-v {
+    gap: 6px;
+  }
+
+  .ad-top-v > b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ad-top-v .ad-stage {
+    flex: none;
+    max-width: 60%;
+    overflow: hidden;
+  }
+
+  .ad-top-detail {
+    display: none;
+  }
+
+  .ad-top-num {
+    font-size: 15px;
+  }
+
+  /* 본문은 한 칸, 조작 막대는 맨 아래 */
+  .ad-body {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  .ad-main {
+    flex: 1;
+  }
+
+  .ad-dock {
+    position: relative;
+    z-index: 21;
+    flex: none;
+    gap: 10px;
+    overflow: visible;
+    padding: 10px calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    border-top: 1px solid var(--ad-line-2);
+    border-right: 0;
+    box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.38);
+  }
+
+  .ad-next-wrap {
+    position: static;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'why why'
+      'more next';
+    gap: 8px;
+    padding: 0;
+    background: none;
+  }
+
+  .ad-next-wrap .ad-kicker {
+    display: none;
+  }
+
+  .ad-next {
+    grid-area: next;
+    min-height: 60px;
+    padding: 9px 14px;
+    font-size: 18px;
+  }
+
+  .ad-next-reason {
+    grid-area: why;
+    margin: 0;
+    font-size: 13.5px;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .ad-dock-more {
+    grid-area: more;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 68px;
+    padding: 0;
+    border: 1px solid var(--ad-line-2);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .ad-dock-more-caret {
+    font-size: 10px;
+    line-height: 1;
+    color: var(--gold);
+    transition: transform 0.2s ease;
+  }
+
+  .ad-dock.is-open .ad-dock-more {
+    border-color: rgba(var(--pc-232-198-111, 232, 198, 111), 0.5);
+    color: var(--ink);
+  }
+
+  .ad-dock.is-open .ad-dock-more-caret {
+    transform: rotate(180deg);
+  }
+
+  /* 카드 고르기는 다음 동작 바로 위에(다른 탭을 볼 때는 자리를 내줌) */
+  .ad-app:not([data-tab='live']) .ad-picker {
+    display: none;
+  }
+
+  .ad-picker {
+    order: -1;
+    max-height: 34vh;
+    padding: 10px;
+    overflow-y: auto;
+  }
+
+  .ad-picker-no {
+    height: 50px;
+  }
+
+  .ad-dock-sheet {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    display: none;
+    flex-direction: column;
+    gap: 18px;
+    max-height: min(58vh, 560px);
+    padding: 18px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid var(--ad-line-2);
+    border-radius: 20px 20px 0 0;
+    background: var(--ad-deep);
+    box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.5);
+  }
+
+  .ad-dock.is-open .ad-dock-sheet {
+    display: flex;
+    animation: ad-sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+
+  .ad-dock-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: block;
+    padding: 0;
+    border: 0;
+    background: rgba(0, 0, 0, 0.55);
+    animation: ad-fade 0.2s ease;
+  }
+
+  .ad-kicker {
+    font-size: 13px;
+  }
+
+  .ad-acts {
+    gap: 8px;
+  }
+
+  .ad-btn.ad-act {
+    min-height: 46px;
+    font-size: 15px;
+  }
+
+  .ad-pp-row {
+    font-size: 14.5px;
+  }
+
+  .ad-pp-game,
+  .ad-dock-backup {
+    font-size: 12.5px;
+  }
+
+  .ad-dock-backup {
+    margin-top: 0;
+    padding: 8px 2px;
+  }
+
+  /* 탭: 옆으로 넘기고, 더 있다는 걸 알 수 있게 양 끝을 흐리게 */
+  .ad-tabs {
+    padding: 0 8px;
+    overscroll-behavior-x: contain;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 30px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 30px), transparent 100%);
+  }
+
+  .ad-tab {
+    flex: none;
+    height: 46px;
+    padding: 0 12px;
+    font-size: 15px;
+  }
+
+  .ad-tab:last-child {
+    margin-right: 18px;
+  }
+
+  .ad-content {
+    padding: 14px calc(14px + env(safe-area-inset-right)) 28px calc(14px + env(safe-area-inset-left));
+  }
+
+  .ad-banner,
+  .ad-banner--restore {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .ad-banner > .ad-btn,
+  .ad-banner-actions {
+    flex: 1 1 100%;
+  }
+
+  .ad-banner-actions .ad-btn {
+    flex: 1;
+  }
+
+  .ad-toasts {
+    top: calc(8px + env(safe-area-inset-top));
+    width: calc(100vw - 20px);
+  }
+
+  .ad-card {
+    padding: 14px;
+  }
+
+  .ad-card--flush {
+    padding: 0;
+  }
+
+  .ad-card-title {
+    font-size: 16px;
+  }
+
+  .ad-card-meta {
+    font-size: 13px;
+  }
+
+  .ad-fold {
+    padding: 0;
+  }
+
+  .ad-fold-head {
+    min-height: 50px;
+    padding: 13px 14px;
+  }
+
+  .ad-fold-body {
+    padding: 0 14px 14px;
+  }
+
+  .ad-btn {
+    height: 42px;
+    font-size: 15px;
+  }
+
+  .ad-btn--sm {
+    height: 36px;
+    font-size: 14px;
+  }
+
+  .ad-link {
+    padding: 8px 2px;
+    font-size: 14px;
+  }
+
+  .ad-icon-btn {
+    width: 42px;
+    height: 34px;
+    font-size: 12px;
+  }
+
+  .ad-input {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .ad-inline-text {
+    min-height: 44px;
+    padding-block: 9px;
+  }
+
+  .ad-seg-item {
+    height: 36px;
+    font-size: 14.5px;
+  }
+
+  .ad-seg--sm .ad-seg-item {
+    height: 32px;
+    font-size: 13px;
+  }
+
+  .ad-table {
+    font-size: 14.5px;
+  }
+
+  .ad-table th,
+  .ad-table td {
+    padding: 9px 8px;
+  }
+
+  .ad-num {
+    white-space: nowrap;
+  }
+
+  .ad-table-wrap--tall {
+    max-height: 56vh;
+  }
+
+  .ad-clip {
+    max-width: 30vw;
+  }
+
+  .ad-chips {
+    max-height: 42vh;
+  }
+
+  .ad-chip {
+    height: 32px;
+    font-size: 14px;
+  }
+
+  .ad-small,
+  .ad-sub-k {
+    font-size: 13px;
+  }
+
+  .ad-empty {
+    padding: 24px 18px;
+  }
+
+  .ad-gate-card {
+    padding: 24px 22px;
+  }
+}
+
+/* 휴대폰을 눕혔을 때: 두 칸은 그대로 두고 위쪽 줄만 얇게 */
+@media (min-width: 761px) and (max-height: 500px) {
+  .ad-app {
+    --ad-dock-w: clamp(250px, 32vw, 300px);
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+
+  .ad-top {
+    min-height: 44px;
+  }
+
+  .ad-tab {
+    height: 38px;
+  }
+
+  .ad-dock {
+    gap: 12px;
+  }
+
+  .ad-next-wrap {
+    padding-top: 10px;
+  }
+
+  .ad-next {
+    min-height: 58px;
+    padding: 8px 12px;
+    font-size: 17px;
+  }
+
+  .ad-content {
+    padding: 12px 16px 24px;
+  }
+}
+
+@keyframes ad-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes ad-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes ad-pulse {
