@@ -27,6 +27,9 @@ export interface Settings {
   nsec: NsecSettings;
   lupiTimeLimitSec: number; // 숫자 심리전 제출 제한 시간
   lupiRevealMode: 'auto' | 'manual';
+  marathonPlaces: number; // 매스 마라톤 한 경기에서 상품을 주는 순위(1위부터 이 순위까지)
+  nsecWinners: number; // 정확히 N초 한 라운드에서 상품을 주는 인원(오차가 작은 순)
+  lupiGroup: number; // 숫자 심리전: 정확히 이 인원이 같이 쓴 숫자 중 가장 작은 숫자가 당첨(1이면 “유일한 숫자”)
 }
 
 export interface Prize {
@@ -157,6 +160,7 @@ export interface MarathonRound extends RoundCommon {
   stage: MarathonStage;
   race: MarathonRace | null;
   awards: AwardSlot[] | null;
+  places?: number; // 수상 순위(회차를 만들 때 설정값을 옮겨 둠. 없으면 남은 상품 수량만큼)
 }
 
 // ── 2. 소수의 문 + 카드 뒤집기
@@ -247,6 +251,7 @@ export interface NsecRound extends RoundCommon {
   ranking: NsecRank[] | null;
   revealAt: number;
   awards: AwardSlot[] | null;
+  winners?: number; // 수상 인원(회차를 만들 때 설정값을 옮겨 둠. 없으면 1명)
 }
 
 // ── 4. 숫자 심리전
@@ -257,7 +262,7 @@ export interface LupiCell {
   to: string; // 묶음 칸이면 from < to, 아니면 from === to
   count: number;
   owner: Id | null; // 1명만 낸 숫자의 주인
-  again: boolean; // 주인이 기당첨자(작은 선물, 다음 유일값으로 넘김)
+  again: boolean; // 당첨 인원만큼 쓴 숫자인데 쓴 사람이 모두 기당첨자(작은 선물, 다음 후보 숫자로 넘김)
 }
 
 export interface LupiSub {
@@ -278,6 +283,7 @@ export interface LupiRound extends RoundCommon {
   stage: LupiStage;
   timeLimitSec: number;
   subs: LupiSub[];
+  group?: number; // 정확히 이 인원이 같이 쓴 숫자가 후보(회차를 만들 때 설정값을 옮겨 둠. 없으면 1)
   boardAt?: number | null; // 끝난 뒤 전체 숫자 공개를 연 시각(닫으면 null)
 }
 
@@ -371,7 +377,7 @@ export type PlayerView =
       startedAt: number;
       closeAt: number;
     }
-  | { kind: 'lupi'; me: PlayerMe; roundNo: number; sub: number; deadline: number }
+  | { kind: 'lupi'; me: PlayerMe; roundNo: number; sub: number; deadline: number; group: number }
   | { kind: 'plane'; me: PlayerMe; roundNo: number; maxLength: number };
 
 // ───────────────────────────── 발표용 화면 뷰 ─────────────────────────────
@@ -463,6 +469,7 @@ export interface ScreenNsec {
   stage: NsecStage;
   targetMs: number;
   practice: boolean;
+  winners: number; // 한 라운드 수상 인원
   realNo: number; // 실전 몇 번째 라운드인지(연습이면 0)
   visibleMs: number;
   countdownMs: number;
@@ -478,7 +485,9 @@ export interface ScreenLupiCell {
   to: string;
   count: number;
   name: string | null; // 1명 칸: 이름 공개 시각 이후에만
-  names: string[] | null; // 2명 이상 칸: 이 숫자를 쓴 사람들(제출 순서, 공개 시각 이후에만)
+  names: string[] | null; // 목록 칸(2명 이상, 또는 당첨 인원이 2명 이상인 회차의 1명 칸): 이 숫자를 쓴 사람들(제출 순서, 공개 시각 이후에만)
+  prevs: boolean[] | null; // names와 같은 순서. 기당첨자면 true(당첨 칸에서 작은 선물)
+  group: number; // 이 회차의 당첨 인원
   again: boolean;
   win: boolean;
   at: number; // 이 칸의 공개가 시작된 시각
@@ -497,7 +506,8 @@ export interface ScreenLupi {
   eligible: number | null;
   totalCells: number; // 공개 목록 전체 칸 수(공개 단계부터)
   cells: ScreenLupiCell[]; // 공개된 칸
-  winner: { name: string; value: string } | null; // done이고 이름 공개 이후
+  group: number; // 정확히 이 인원이 같이 쓴 숫자 중 가장 작은 숫자가 당첨
+  winner: { name: string; value: string } | null; // done이고 이름 공개 이후(여럿이면 이름을 · 로 이음)
   board: ScreenLupiBoard | null; // 끝난 뒤 전체 숫자 공개
 }
 
@@ -692,7 +702,7 @@ export type FlowCommand =
 
 /** 설정 명령: 단계 번호와 상관없이 실행됩니다 */
 export type SetupCommand =
-  | { type: 'settings.update'; patch: Partial<Pick<Settings, 'title' | 'subtitle' | 'dateText' | 'doorTimeLimitSec' | 'lupiTimeLimitSec' | 'lupiRevealMode'>> }
+  | { type: 'settings.update'; patch: Partial<Pick<Settings, 'title' | 'subtitle' | 'dateText' | 'doorTimeLimitSec' | 'lupiTimeLimitSec' | 'lupiRevealMode' | 'marathonPlaces' | 'nsecWinners' | 'lupiGroup'>> }
   | { type: 'sound.update'; volume?: number; muted?: boolean }
   | { type: 'sound.test' }
   | { type: 'prize.add'; name: string; quantity: number; game: GameKind }

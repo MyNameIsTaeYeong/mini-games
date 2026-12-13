@@ -767,6 +767,41 @@
   border-color: rgba(255, 90, 95, 0.6);
 }
 
+/* 여러 명이 함께 당첨되는 칸 */
+.lupi-writers.is-match {
+  z-index: 3;
+  top: 528px;
+  gap: 18px;
+}
+
+.lupi-writers.is-match .lupi-writers-title {
+  font-size: 54px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+  text-shadow: 0 0 30px rgba(232, 198, 111, 0.45);
+}
+
+.lupi-writers.is-again .lupi-writers-title {
+  color: #ffc2da;
+}
+
+.lupi-writers.is-match .lupi-writers-list {
+  max-height: 300px;
+}
+
+.lupi-chip.is-win {
+  border-color: rgba(232, 198, 111, 0.8);
+  background: rgba(232, 198, 111, 0.18);
+  box-shadow: 0 0 24px rgba(232, 198, 111, 0.3);
+}
+
+.lupi-chip.is-again {
+  border-color: rgba(255, 194, 218, 0.6);
+  background: rgba(255, 194, 218, 0.1);
+  color: #ffc2da;
+}
+
 /* 이름 */
 .lupi-name {
   position: absolute;

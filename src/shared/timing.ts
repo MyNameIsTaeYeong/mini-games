@@ -57,6 +57,7 @@ export const LUPI = {
   dupHoldMs: 2400, // 쓴 사람 목록을 보여 주는 시간
   againHoldMs: 2600, // 기당첨자 이름 공개 후 작은 선물 안내
   holdMs: 2800,
+  groupWinExtraMs: 1200, // 여러 명이 함께 당첨되는 칸은 이름이 많아 조금 더 보여 줌
   maxDigits: 1000,
 };
 
@@ -77,14 +78,20 @@ export const PLANE = {
  * nameIn: 두근두근이 끝나 결과(1명이면 이름, 2명 이상이면 쓴 사람 목록)가 나오기 시작하는 시각
  * climbStep: 2명 이상 칸에서 카운터가 1 → N으로 한 칸 오르는 간격
  */
-export function lupiCellTiming(count: number, isWinner: boolean, again: boolean): { total: number; nameIn: number; climbStep: number } {
+export function lupiCellTiming(count: number, isWinner: boolean, again: boolean, group = 1): { total: number; nameIn: number; climbStep: number } {
   if (count === 0) return { total: LUPI.zeroMs, nameIn: 0, climbStep: 0 };
   const nameIn = LUPI.introMs + LUPI.riseMs + LUPI.heartMs;
-  if (count >= 2) {
-    const climbStep = Math.min(LUPI.climbStepMs, LUPI.climbMaxMs / (count - 1));
-    return { total: nameIn + (count - 1) * climbStep + LUPI.dupHoldMs, nameIn, climbStep };
+  if (lupiListCell(count, group)) {
+    const climbStep = count > 1 ? Math.min(LUPI.climbStepMs, LUPI.climbMaxMs / (count - 1)) : 0;
+    const hold = isWinner ? LUPI.holdMs + LUPI.groupWinExtraMs : again ? LUPI.againHoldMs : LUPI.dupHoldMs;
+    return { total: nameIn + (count - 1) * climbStep + hold, nameIn, climbStep };
   }
   return { total: nameIn + (isWinner ? LUPI.holdMs : again ? LUPI.againHoldMs : LUPI.holdMs), nameIn, climbStep: 0 };
+}
+
+/** 이 칸을 “쓴 사람 목록”으로 공개하는지(1명 칸 이름 카드가 아니라). 당첨 인원이 2명 이상이면 1명 칸도 목록 */
+export function lupiListCell(count: number, group: number): boolean {
+  return count >= 2 || (count === 1 && group > 1);
 }
 
 /** 정확히 N초 결과: 하위 순위부터 i번째(0부터) 줄이 공개되는 시각 */

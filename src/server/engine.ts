@@ -22,6 +22,7 @@ import type {
   PlayerAction,
   Prize,
   Round,
+  Settings,
   ShowView,
   Win,
 } from '../shared/types.ts';
@@ -29,7 +30,7 @@ import { GAME_KINDS, GAME_NAMES, NSEC_PRESETS, RESET_PHRASE } from '../shared/ga
 import { formatTarget } from '../shared/format.ts';
 import { parseLupi } from '../shared/lupi.ts';
 import { NAME_MAX, normalizeName } from '../shared/names.ts';
-import { CARDS, DOOR, LUPI, MARATHON, NSEC, PLANE, lupiCellTiming, nsecRowOffset } from '../shared/timing.ts';
+import { CARDS, DOOR, LUPI, MARATHON, NSEC, PLANE, lupiCellTiming, lupiListCell, nsecRowOffset } from '../shared/timing.ts';
 import type { Store } from './db.ts';
 import { fillSlots } from './games/awards.ts';
 import { openPositions, shuffleCards } from './games/cards.ts';
@@ -39,7 +40,7 @@ import { finishOrder, simulateRace } from './games/marathon.ts';
 import { rankNsec } from './games/nsec.ts';
 import { drawMessage } from './games/plane.ts';
 import { newSeed, newToken } from './random.ts';
-import { freshData } from './seed.ts';
+import { defaultSettings, freshData } from './seed.ts';
 
 /** 검사에서 걸린 명령. 상태를 바꾸기 전에만 던집니다 */
 export class Rejection extends Error {}
@@ -115,6 +116,7 @@ export class Engine {
     const loaded = store.load();
     if (loaded) {
       this.data = loaded;
+      this.data.settings = withDefaults(loaded.settings);
     } else {
       this.data = freshData(this.now());
       store.replaceAll(this.data, []);
@@ -183,6 +185,17 @@ export class Engine {
 
   isPrev = (id: Id): boolean => this.data.wins.some((w) => !w.voided && w.participantId === id);
 
+  /** 마라톤 한 경기의 수상 자리: 정한 순위까지, 남은 상품 수량을 넘지 않게 */
+  marathonSlots(r: MarathonRound): number {
+    const left = this.remaining(r.prizeId);
+    return r.places === undefined ? left : Math.min(r.places, left);
+  }
+
+  /** 정확히 N초 한 라운드의 수상 자리 */
+  nsecSlots(r: NsecRound): number {
+    return Math.min(r.winners ?? 1, this.remaining(r.prizeId));
+  }
+
   remaining(prizeId: Id): number {
     const prize = this.prize(prizeId);
     if (!prize) return 0;
@@ -206,7 +219,7 @@ export class Engine {
 
   /** 경기 계산에 들어가는 것(회차 · 참가 순서 · 남은 수량 · 기당첨자)과 그 열쇠 */
   private raceInput(r: MarathonRound) {
-    const slots = this.remaining(r.prizeId);
+    const slots = this.marathonSlots(r);
     const prev = this.prevSet();
     const key = `${r.id}|${slots}|${r.entrants.map((id) => (prev.has(id) ? `*${id}` : id)).join(',')}`;
     return { key, options: { slots, isPrev: (id: Id) => prev.has(id) } };
@@ -418,7 +431,7 @@ export class Engine {
         const r = this.need('marathon', 'finished');
         this.notBusy(r);
         const prev = this.prevSet();
-        r.awards = fillSlots(finishOrder(r.race!), this.remaining(r.prizeId), (id) => prev.has(id));
+        r.awards = fillSlots(finishOrder(r.race!), this.marathonSlots(r), (id) => prev.has(id));
         this.grant(r, r.awards);
         this.setStage(r, 'result');
         r.busyUntil = now + MARATHON.resultMs;
@@ -537,7 +550,7 @@ export class Engine {
         const r = this.need('nsec', 'closed');
         const ranking = r.ranking ?? [];
         const prev = this.prevSet();
-        r.awards = r.practice ? [] : fillSlots(ranking.map((x) => x.participantId), Math.min(1, this.remaining(r.prizeId)), (id) => prev.has(id));
+        r.awards = r.practice ? [] : fillSlots(ranking.map((x) => x.participantId), this.nsecSlots(r), (id) => prev.has(id));
         r.revealAt = now;
         this.grant(r, r.awards);
         this.setStage(r, 'reveal');
@@ -673,13 +686,26 @@ export class Engine {
       if (patch.lupiRevealMode !== 'auto' && patch.lupiRevealMode !== 'manual') reject('공개 방식은 자동 또는 수동이에요.');
       next.lupiRevealMode = patch.lupiRevealMode;
     }
+    const people = (v: unknown, label: string, min: number, max: number, unit: string) => {
+      if (!Number.isInteger(v) || (v as number) < min || (v as number) > max) reject(`${label}은(는) ${min}~${max}${unit} 사이로 정해 주세요.`);
+      return v as number;
+    };
+    if ('marathonPlaces' in patch) next.marathonPlaces = people(patch.marathonPlaces, '매스 마라톤 수상 순위', 1, MAX_PLACES, '위');
+    if ('nsecWinners' in patch) next.nsecWinners = people(patch.nsecWinners, '정확히 N초 수상 인원', 1, MAX_PLACES, '명');
+    if ('lupiGroup' in patch) next.lupiGroup = people(patch.lupiGroup, '숫자 심리전 당첨 인원', 1, MAX_LUPI_GROUP, '명');
     this.data.settings = next;
     // 아직 시작하지 않은 회차에는 바뀐 제한 시간을 바로 적용합니다.
     const r = this.current();
     if (r?.game === 'door' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready' || r.stage === 'survivors' || r.stage === 'counts' || r.stage === 'closed')) {
       r.timeLimitSec = next.doorTimeLimitSec;
     }
-    if (r?.game === 'lupi' && r.stage === 'setup') r.timeLimitSec = next.lupiTimeLimitSec;
+    if (r?.game === 'lupi' && r.stage === 'setup') {
+      r.timeLimitSec = next.lupiTimeLimitSec;
+      r.group = next.lupiGroup;
+    }
+    // 수상 인원도 아직 결과가 나오지 않은 회차에 바로 적용합니다.
+    if (r?.game === 'marathon' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready')) r.places = next.marathonPlaces;
+    if (r?.game === 'nsec' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready')) r.winners = next.nsecWinners;
     this.log('settings', '행사 설정 변경');
     return null;
   }
@@ -881,7 +907,7 @@ export class Engine {
     };
     switch (prize.game) {
       case 'marathon':
-        return { ...base, game: 'marathon', stage: 'setup', race: null, awards: null };
+        return { ...base, game: 'marathon', stage: 'setup', race: null, awards: null, places: this.data.settings.marathonPlaces };
       case 'door':
         return { ...base, game: 'door', stage: 'setup', timeLimitSec: this.data.settings.doorTimeLimitSec, survivors: [], asked: [], final: null, cards: null };
       case 'nsec': {
@@ -899,10 +925,11 @@ export class Engine {
           ranking: null,
           revealAt: 0,
           awards: null,
+          winners: this.data.settings.nsecWinners,
         };
       }
       case 'lupi':
-        return { ...base, game: 'lupi', stage: 'setup', timeLimitSec: this.data.settings.lupiTimeLimitSec, subs: [], boardAt: null };
+        return { ...base, game: 'lupi', stage: 'setup', timeLimitSec: this.data.settings.lupiTimeLimitSec, subs: [], boardAt: null, group: this.data.settings.lupiGroup };
       case 'plane':
         return { ...base, game: 'plane', stage: 'setup', messages: [], spotlight: null, draws: [] };
     }
@@ -918,6 +945,7 @@ export class Engine {
         this.setStage(r, 'entry');
         break;
       case 'lupi':
+        if (this.remaining(r.prizeId) < (r.group ?? 1)) reject(`숫자 심리전은 ${r.group ?? 1}명이 함께 당첨되므로 상품이 ${r.group ?? 1}개 이상 남아 있어야 해요.`);
         r.subs = [newSub(1, null, now, r.timeLimitSec)];
         this.setStage(r, 'entry');
         break;
@@ -971,7 +999,7 @@ export class Engine {
     const sub = r.subs[r.subs.length - 1];
     sub.closedAt = this.now();
     const prev = this.prevSet();
-    const judged = judgeLupi(sub.entries, (id) => prev.has(id));
+    const judged = judgeLupi(sub.entries, (id) => prev.has(id), r.group ?? 1);
     sub.cells = judged.cells;
     sub.winnerCell = judged.winnerCell;
     this.setStage(r, 'closed');
@@ -993,10 +1021,26 @@ export class Engine {
     sub.shown += 1;
     sub.stepAt = now;
     const isWinner = index === sub.winnerCell;
-    const timing = lupiCellTiming(cell.count, isWinner, cell.again);
-    r.busyUntil = now + (cell.count === 1 ? timing.nameIn + 900 : timing.total);
-    if (cell.count === 1 && cell.owner) {
+    const group = r.group ?? 1;
+    const timing = lupiCellTiming(cell.count, isWinner, cell.again, group);
+    const listed = lupiListCell(cell.count, group);
+    r.busyUntil = now + (listed ? timing.total : timing.nameIn + 900);
+    if (!listed && cell.count === 1 && cell.owner) {
       this.grant(r, [{ participantId: cell.owner, kind: isWinner ? 'win' : 'again' }], now + timing.nameIn);
+    } else if (listed && (isWinner || cell.again)) {
+      // 여러 명이 같이 쓴 당첨 칸: 기당첨자는 작은 선물, 나머지는 당첨(남은 상품 수량까지, 제출 순서대로)
+      const prev = this.prevSet();
+      const writers = Object.entries(sub.entries)
+        .filter(([, e]) => e.value === cell.from)
+        .sort((a, b) => a[1].at - b[1].at)
+        .map(([id]) => id);
+      let left = this.remaining(r.prizeId);
+      const slots = writers.map((id) => {
+        if (prev.has(id) || left <= 0) return { participantId: id, kind: 'again' as const };
+        left -= 1;
+        return { participantId: id, kind: 'win' as const };
+      });
+      this.grant(r, slots, now + timing.nameIn + (cell.count - 1) * timing.climbStep);
     }
     if (isWinner) {
       this.setStage(r, 'done');
@@ -1031,7 +1075,7 @@ export class Engine {
         if (r.stage === 'entry' && sub && now >= sub.deadline + LUPI.graceMs) return () => this.closeLupi(r);
         if (r.stage === 'reveal' && this.data.settings.lupiRevealMode === 'auto' && sub?.cells) {
           const cell = sub.cells[sub.shown - 1];
-          const t = cell ? lupiCellTiming(cell.count, sub.shown - 1 === sub.winnerCell, cell.again).total : 0;
+          const t = cell ? lupiCellTiming(cell.count, sub.shown - 1 === sub.winnerCell, cell.again, r.group ?? 1).total : 0;
           if (now >= sub.stepAt + t) return () => this.stepLupi(r);
         }
         return null;
@@ -1080,7 +1124,7 @@ export class Engine {
         if (r.stage === 'entry' && sub) return later(sub.deadline + LUPI.graceMs);
         if (r.stage === 'reveal' && this.data.settings.lupiRevealMode === 'auto' && sub?.cells) {
           const cell = sub.cells[sub.shown - 1];
-          return later(sub.stepAt + (cell ? lupiCellTiming(cell.count, sub.shown - 1 === sub.winnerCell, cell.again).total : 0));
+          return later(sub.stepAt + (cell ? lupiCellTiming(cell.count, sub.shown - 1 === sub.winnerCell, cell.again, r.group ?? 1).total : 0));
         }
         return null;
       }
@@ -1255,6 +1299,7 @@ export class Engine {
       return { ok: false, error: '저장소에 쓰지 못해 복원하지 못했어요.' };
     }
     this.data = this.store.load()!;
+    this.data.settings = withDefaults(this.data.settings);
     this.recentLogs = this.store.logs(LOG_KEEP).reverse();
     this.touch();
     return { ok: true };
@@ -1262,6 +1307,15 @@ export class Engine {
 }
 
 // ───────────── 작은 도우미 ─────────────
+
+/** 수상 순위 · 인원 설정의 최대값 */
+export const MAX_PLACES = 50;
+export const MAX_LUPI_GROUP = 20;
+
+/** 예전 저장 파일 · 백업에 없는 설정은 기본값으로 채웁니다 */
+function withDefaults(s: Settings): Settings {
+  return { ...defaultSettings(), ...s, sound: { ...defaultSettings().sound, ...s.sound }, nsec: { ...defaultSettings().nsec, ...s.nsec } };
+}
 
 function newSub(no: number, eligible: Id[] | null, now: number, limitSec: number): LupiSub {
   return { no, eligible, openedAt: now, deadline: now + limitSec * 1000, closedAt: 0, entries: {}, cells: null, winnerCell: -1, shown: 0, stepAt: 0 };

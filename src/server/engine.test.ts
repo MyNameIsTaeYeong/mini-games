@@ -184,7 +184,10 @@ test('발표용 화면을 새로고침해도 같은 경기 · 같은 결과(서�
 /** 마라톤으로 6명을 기당첨자로 만들고 그 ID를 돌려줍니다 */
 /** 다른 게임 시험용 기당첨자 6명 만들기(1차 마라톤 수량을 6개로 늘려 한 번에) */
 function runMarathon(s: ReturnType<typeof setup>, tokens: string[]) {
-  if (!s.engine.data.rounds.length) s.cmd({ type: 'prize.update', id: 'p1', quantity: 6 });
+  if (!s.engine.data.rounds.length) {
+    s.cmd({ type: 'prize.update', id: 'p1', quantity: 6 });
+    s.cmd({ type: 'settings.update', patch: { marathonPlaces: 6 } });
+  }
   s.cmd({ type: 'round.create', prizeId: 'p1', force: true });
   s.cmd({ type: 'entry.open' });
   for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<MarathonRound>().no });
@@ -709,7 +712,7 @@ test('휴대폰 입력을 바뀐 문서만 저장해도, 다섯 게임 입력 �
   }
 });
 
-test('마라톤: 참가 마감 뒤 미리 계산한 경기를 출발에 쓰고, 그 사이 수량이 바뀌면 출발 때 다시 계산', () => {
+test('마라톤: 참가 마감 뒤 미리 계산한 경기를 출발에 쓰고, 그 사이 수상 자리 수가 바뀌면 출발 때 다시 계산', () => {
   const s = setup();
   const tokens = seedPlayers(s, 10);
   const preparedSeed = () => (s.engine as unknown as { preparedRace: { race: { seed: number } } | null }).preparedRace?.race.seed ?? null;
@@ -735,9 +738,144 @@ test('마라톤: 참가 마감 뒤 미리 계산한 경기를 출발에 쓰고, 
   enterRace();
   assert.equal(s.engine.prepare(), true);
   const stale = preparedSeed();
-  s.cmd({ type: 'prize.update', id: 'p1', quantity: 5 });
+  s.cmd({ type: 'prize.update', id: 'p1', quantity: 2 }); // 수상 자리 3 → 2
   s.cmd({ type: 'marathon.start' });
   const race = s.round<MarathonRound>().race!;
   assert.notEqual(race.seed, stale);
   assert.ok(race.runners.length === 10);
+});
+
+// ───────── 수상 인원 설정(2026-12-13): 마라톤 순위 · N초 인원 · 숫자 심리전 같이 쓴 인원
+
+test('설정: 수상 순위 · 인원은 범위를 벗어나면 거절하고, 예전 저장 파일에 없으면 기본값', () => {
+  const s = setup();
+  assert.equal(s.engine.data.settings.marathonPlaces, 3);
+  assert.equal(s.engine.data.settings.nsecWinners, 1);
+  assert.equal(s.engine.data.settings.lupiGroup, 1);
+  assert.equal(s.run({ type: 'settings.update', patch: { marathonPlaces: 0 } }).ok, false);
+  assert.equal(s.run({ type: 'settings.update', patch: { nsecWinners: 51 } }).ok, false);
+  assert.equal(s.run({ type: 'settings.update', patch: { lupiGroup: 1.5 } }).ok, false);
+  s.cmd({ type: 'settings.update', patch: { marathonPlaces: 5, nsecWinners: 4, lupiGroup: 3 } });
+  assert.deepEqual([s.engine.data.settings.marathonPlaces, s.engine.data.settings.nsecWinners, s.engine.data.settings.lupiGroup], [5, 4, 3]);
+  // 예전 백업(설정 세 값이 없음)을 복원하면 기본값으로 채움
+  const backup = JSON.parse(JSON.stringify(s.engine.backup()));
+  delete backup.data.settings.marathonPlaces;
+  delete backup.data.settings.nsecWinners;
+  delete backup.data.settings.lupiGroup;
+  const t = setup();
+  assert.ok(t.engine.restore(backup).ok);
+  assert.deepEqual([t.engine.data.settings.marathonPlaces, t.engine.data.settings.nsecWinners, t.engine.data.settings.lupiGroup], [3, 1, 1]);
+});
+
+test('마라톤: 정한 순위까지만 수상하고, 남은 상품 수량이 더 적으면 수량만큼', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 20);
+  s.cmd({ type: 'prize.update', id: 'p1', quantity: 10 });
+  s.cmd({ type: 'settings.update', patch: { marathonPlaces: 5 } });
+  const race = () => {
+    s.cmd({ type: 'round.create', prizeId: 'p1', force: true });
+    s.cmd({ type: 'entry.open' });
+    for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<MarathonRound>().no });
+    s.cmd({ type: 'entry.close' });
+    s.cmd({ type: 'marathon.start' });
+    s.advance(MARATHON.countdownMs + s.round<MarathonRound>().race!.durationMs + 10);
+    s.cmd({ type: 'marathon.result' });
+    return s.round<MarathonRound>().awards!;
+  };
+  const first = race();
+  assert.equal(first.filter((a) => a.kind === 'win').length, 5);
+  assert.deepEqual(first.map((a) => a.rank), [1, 2, 3, 4, 5]);
+  assert.equal(s.engine.remaining('p1'), 5);
+  // 수량이 3개 남으면 5위까지가 아니라 3명
+  s.cmd({ type: 'prize.update', id: 'p1', quantity: 8 });
+  const second = race();
+  assert.equal(second.filter((a) => a.kind === 'win').length, 3);
+  assert.equal(s.engine.remaining('p1'), 0);
+});
+
+test('정확히 N초: 상위 N명이 수상하고, 그 사이 기당첨자는 작은 선물 · 발표용 화면에 수상 인원', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 12);
+  const prevIds = new Set(runMarathon(s, tokens));
+  const prevToken = tokens.find((tk) => prevIds.has(s.idOf(tk)))!;
+  const others = tokens.filter((tk) => !prevIds.has(s.idOf(tk)));
+  s.cmd({ type: 'settings.update', patch: { nsecWinners: 3 } });
+  s.cmd({ type: 'round.create', prizeId: 'p3', force: true });
+  s.cmd({ type: 'nsec.config', targetMs: 7000, practice: false });
+  s.cmd({ type: 'entry.open' });
+  const no = s.round<NsecRound>().no;
+  assert.equal((screenView(s.engine).round as { winners: number }).winners, 3);
+  const records: [string, number][] = [[others[0], 7010], [prevToken, 7001], [others[1], 7020], [others[2], 7030], [others[3], 7040]];
+  for (const [tk] of records) assert.ok(s.act(tk, { type: 'join', roundNo: no }).ok);
+  s.cmd({ type: 'entry.close' });
+  s.cmd({ type: 'nsec.start' });
+  s.advance(NSEC.countdownMs + 7000 + 3000);
+  for (const [tk, ms] of records) assert.ok(s.act(tk, { type: 'nsec', roundNo: no, ms, status: 'ok' }).ok);
+  s.cmd({ type: 'nsec.reveal' });
+  const r = s.round<NsecRound>();
+  assert.deepEqual(r.awards!.map((a) => a.kind), ['again', 'win', 'win', 'win']);
+  assert.deepEqual(r.awards!.filter((a) => a.kind === 'win').map((a) => a.participantId), [others[0], others[1], others[2]].map((tk) => s.idOf(tk)));
+  assert.equal(s.engine.remaining('p3'), 0);
+});
+
+test('숫자 심리전: 정확히 N명이 같이 쓴 가장 작은 숫자가 당첨, 모두 기당첨자인 칸은 넘어감, 상품이 N개보다 적으면 시작 불가', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 16);
+  const prevIds = new Set(runMarathon(s, tokens));
+  const prev = tokens.filter((tk) => prevIds.has(s.idOf(tk)));
+  const fresh = tokens.filter((tk) => !prevIds.has(s.idOf(tk)));
+  s.cmd({ type: 'settings.update', patch: { lupiGroup: 3 } });
+  s.cmd({ type: 'round.create', prizeId: 'p4', force: true });
+  assert.equal(s.round<LupiRound>().group, 3);
+  // 상품(버추오머신)이 1개뿐이라 3명이 함께 당첨될 수 없음
+  assert.equal(s.run({ type: 'entry.open' }).ok, false);
+  s.cmd({ type: 'prize.update', id: 'p4', quantity: 3 });
+  s.cmd({ type: 'entry.open' });
+  const no = s.round<LupiRound>().no;
+  assert.equal((playerView(s.engine, fresh[0]) as { group: number }).group, 3);
+  const plan: [string, string][] = [
+    [fresh[0], '1'], // 1: 1명 → 탈락
+    [prev[0], '2'], [prev[1], '2'], [prev[2], '2'], // 2: 3명 모두 기당첨자 → 작은 선물, 넘어감
+    [fresh[1], '3'], [fresh[2], '3'], // 3: 2명 → 탈락
+    [fresh[3], '4'], [prev[3], '4'], [fresh[4], '4'], // 4: 3명(기당첨자 1명) → 우승 칸
+    [fresh[5], '5'], [fresh[6], '5'], [fresh[7], '5'], // 5: 3명이지만 더 큼
+  ];
+  for (const [tk, v] of plan) {
+    s.advance(10);
+    assert.ok(s.act(tk, { type: 'lupi', roundNo: no, sub: 1, value: v }).ok);
+  }
+  s.cmd({ type: 'lupi.close' });
+  const sub = s.round<LupiRound>().subs[0];
+  assert.deepEqual(sub.cells!.map((c) => [c.from, c.count, c.again]), [['1', 1, false], ['2', 3, true], ['3', 2, false], ['4', 3, false], ['5', 3, false]]);
+  assert.equal(sub.winnerCell, 3);
+  s.cmd({ type: 'lupi.reveal' });
+  for (let i = 0; i < 20 && s.round<LupiRound>().stage === 'reveal'; i++) s.advance(15_000);
+  assert.equal(s.round<LupiRound>().stage, 'done');
+  const wins = s.engine.data.wins.filter((w) => !w.voided && w.prizeId === 'p4').map((w) => w.participantId);
+  assert.deepEqual(wins, [fresh[3], fresh[4]].map((tk) => s.idOf(tk)));
+  const gifts = s.engine.data.gifts.filter((g) => !g.voided && g.prizeId === 'p4').map((g) => g.participantId);
+  assert.deepEqual(gifts.sort(), [prev[0], prev[1], prev[2], prev[3]].map((tk) => s.idOf(tk)).sort());
+  // 발표용 화면: 우승 칸은 쓴 사람 목록과 기당첨자 표시, 우승자 이름은 · 로 이어서
+  s.advance(10_000);
+  const sv = screenView(s.engine).round as { cells: { names: string[] | null; prevs: boolean[] | null; win: boolean }[]; winner: { name: string; value: string } };
+  const winCell = sv.cells.find((c) => c.win)!;
+  assert.deepEqual(winCell.names, [fresh[3], prev[3], fresh[4]].map((tk) => s.engine.nameOf(s.idOf(tk))));
+  assert.deepEqual(winCell.prevs, [false, true, false]);
+  assert.equal(sv.winner.value, '4');
+  assert.equal(sv.cells[0].names!.length, 1); // 당첨 인원이 2명 이상이면 1명 칸도 쓴 사람 목록
+});
+
+test('숫자 심리전: 당첨 인원 1명(기본)은 예전처럼 가장 작은 유일한 숫자', () => {
+  const s = setup();
+  const tokens = seedPlayers(s, 4);
+  s.cmd({ type: 'round.create', prizeId: 'p4' });
+  assert.equal(s.round<LupiRound>().group, 1);
+  s.cmd({ type: 'entry.open' });
+  const no = s.round<LupiRound>().no;
+  for (const [tk, v] of [[tokens[0], '1'], [tokens[1], '1'], [tokens[2], '2'], [tokens[3], '3']] as const) s.act(tk, { type: 'lupi', roundNo: no, sub: 1, value: v });
+  s.cmd({ type: 'lupi.close' });
+  s.cmd({ type: 'lupi.reveal' });
+  for (let i = 0; i < 20 && s.round<LupiRound>().stage === 'reveal'; i++) s.advance(15_000);
+  const wins = s.engine.data.wins.filter((w) => !w.voided && w.prizeId === 'p4').map((w) => w.participantId);
+  assert.deepEqual(wins, [s.idOf(tokens[2])]);
 });

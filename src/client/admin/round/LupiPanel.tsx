@@ -25,7 +25,9 @@ export function LupiPanel({ r, marks }: { r: LupiRound; marks: Marks }) {
           <span className="ad-stat-v">
             {r.stage === 'entry' && sub ? <Countdown to={sub.deadline} done="마감 중…" /> : r.stage === 'setup' ? '준비' : '마감'}
           </span>
-          <span className="ad-stat-sub">제한 시간 {r.timeLimitSec}초 · 조기 마감 가능</span>
+          <span className="ad-stat-sub">
+            제한 시간 {r.timeLimitSec}초 · 조기 마감 가능 · {(r.group ?? 1) > 1 ? `${r.group}명이 같이 쓴 숫자 당첨` : '유일한 숫자 당첨'}
+          </span>
         </div>
         <div className="ad-stat">
           <span className="ad-stat-k">제출</span>
@@ -52,12 +54,12 @@ export function LupiPanel({ r, marks }: { r: LupiRound; marks: Marks }) {
       </div>
 
       {r.stage === 'setup' && <p className="ad-hint">제출을 열면 휴대폰에서 양의 정수 하나를 낼 수 있어요. 기당첨자에게는 말로 제출 자제를 안내해 주세요.</p>}
-      {sub?.cells && revealing && <CellsCard sub={sub} marks={marks} stage={r.stage} />}
+      {sub?.cells && revealing && <CellsCard sub={sub} marks={marks} stage={r.stage} group={r.group ?? 1} />}
       {sub && <Submissions sub={sub} marks={marks} title={`제출 목록 · ${subLabel(sub)}`} />}
       {r.subs.slice(0, -1).map((old) => (
         <details key={old.no} className="ad-card ad-oldsub">
           <summary>
-            {subLabel(old)} 기록 — 제출 {Object.keys(old.entries).length}명 · 유일한 상품 후보 숫자 없음
+            {subLabel(old)} 기록 — 제출 {Object.keys(old.entries).length}명 · 상품 후보 숫자 없음
           </summary>
           <Submissions sub={old} marks={marks} />
         </details>
@@ -115,7 +117,15 @@ function Submissions({ sub, marks, title }: { sub: LupiSub; marks: Marks; title?
   );
 }
 
-function CellsCard({ sub, marks, stage }: { sub: LupiSub; marks: Marks; stage: LupiRound['stage'] }) {
+/** 이 숫자를 쓴 사람(제출 순) */
+function writersOf(sub: LupiSub, value: string): string[] {
+  return Object.entries(sub.entries)
+    .filter(([, e]) => e.value === value)
+    .sort((a, b) => a[1].at - b[1].at)
+    .map(([id]) => id);
+}
+
+function CellsCard({ sub, marks, stage, group }: { sub: LupiSub; marks: Marks; stage: LupiRound['stage']; group: number }) {
   const { view } = useAdmin();
   const cells = sub.cells ?? [];
   const win = sub.winnerCell >= 0 ? cells[sub.winnerCell] : null;
@@ -125,11 +135,14 @@ function CellsCard({ sub, marks, stage }: { sub: LupiSub; marks: Marks; stage: L
       <p className="ad-cells-win">
         {win ? (
           <>
-            우승 칸 <b className="ad-mono">{formatDecimal(win.from, 30)}</b> — {win.owner ? (view.names[win.owner] ?? '(알 수 없음)') : ''}
+            우승 칸 <b className="ad-mono">{formatDecimal(win.from, 30)}</b> —{' '}
+            {win.owner ? (view.names[win.owner] ?? '(알 수 없음)') : writersOf(sub, win.from).map((id) => view.names[id] ?? '?').join(' · ')}
             {sub.shown > sub.winnerCell ? <Badge tone="win">공개됨</Badge> : <Badge tone="muted">{sub.winnerCell + 1}번째 칸</Badge>}
           </>
         ) : (
-          <>상품 후보가 혼자 쓴 숫자가 없어요 → 끝까지 공개한 뒤 같은 참가자에게 재제출을 받아요.</>
+          <>
+            {group > 1 ? `정확히 ${group}명이 같이 쓴 숫자가 없어요` : '상품 후보가 혼자 쓴 숫자가 없어요'} → 끝까지 공개한 뒤 같은 참가자에게 재제출을 받아요.
+          </>
         )}
         {stage === 'nowinner' && <Badge tone="danger">재제출 필요</Badge>}
       </p>

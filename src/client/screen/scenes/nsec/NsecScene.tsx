@@ -92,7 +92,7 @@ function Intro({ round, label, prize }: { round: ScreenNsec; label: string; priz
             <span>
               🎁 <b>{prize.name}</b>
             </span>
-            <small>1명 수상</small>
+            <small>{round.winners > 1 ? `상위 ${round.winners}명 수상` : '1명 수상'}</small>
           </div>
         ) : (
           <div className="nsec-intro-prize is-practice">연습 라운드 — 상품 없음</div>
@@ -233,6 +233,8 @@ function Board({ round, reveal, prize }: { round: ScreenNsec; reveal: Reveal; pr
   const practice = round.practice;
   // 당첨 · 작은 선물 표시는 1위 공개 뒤에만(먼저 보이면 1위가 기당첨자라는 걸 미리 알려 줌)
   const winPos = settled && !practice ? byPos.findIndex((row) => row?.win === true) : -1;
+  // 여러 명 수상: 마지막 당첨 자리(그 위의 기당첨자는 작은 선물)
+  const lastWinPos = settled && !practice ? byPos.reduce((last, row, pos) => (row?.win ? pos : last), -1) : -1;
   const passTo = winPos > 0 ? byPos[winPos] : null; // 1위가 기당첨자 → 상품은 아래 순위로
   const passed = passTo !== null && now >= doneAt + PASS_MS;
   const prizeName = prize?.name ?? '상품';
@@ -292,10 +294,10 @@ function Board({ round, reveal, prize }: { round: ScreenNsec; reveal: Reveal; pr
                   row={row}
                   narrow={cols > 1}
                   size={Math.round(rowH * 0.5)}
-                  gift={passTo !== null && pos < winPos && row.again}
-                  win={pos === winPos}
+                  gift={pos < lastWinPos && row.again}
+                  win={row.win && lastWinPos >= 0}
                   giftAt={doneAt + GIFT_MS}
-                  winAt={doneAt + PASS_MS}
+                  winAt={passTo ? doneAt + PASS_MS : doneAt}
                   prizeName={prizeName}
                 />
               ) : (

@@ -1,6 +1,6 @@
 // 숫자 심리전: 양의 정수 하나를 입력 → 확인 화면 → 제출(제출 후에는 바꿀 수 없음)
 import { useRef, useState, type FormEvent } from 'react';
-import { GAME_NAMES } from '../../shared/games.ts';
+import { GAME_NAMES, lupiRuleLine } from '../../shared/games.ts';
 import { formatDecimal, parseLupi } from '../../shared/lupi.ts';
 import { useServerTime } from '../lib/realtime.ts';
 import { useAct, type Send, type ViewOf } from './act.ts';
@@ -95,7 +95,7 @@ export function LupiPanel({ view, send }: { view: ViewOf<'lupi'>; send: Send }) 
       <div className="pl-lupi-intro">
         {view.sub > 1 && <p className="pl-badge">다시 제출 · {view.sub}회차</p>}
         <h1 className="pl-title pl-title--md">숫자 하나를 내 주세요</h1>
-        <p className="pl-lead">나 혼자 쓴 숫자 중 가장 작은 숫자가 이겨요</p>
+        <p className="pl-lead">{lupiRuleLine(view.group ?? 1)}</p>
       </div>
       <label className="pl-field">
         <span className="sr-only">제출할 숫자</span>

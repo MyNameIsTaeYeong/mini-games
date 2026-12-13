@@ -22,7 +22,7 @@ function digitsNote(value: string): string | null {
   return value.length >= 8 ? `${value.length.toLocaleString()}자리` : null;
 }
 
-export function LupiBoard({ board, prizeName }: { board: ScreenLupiBoard; prizeName: string }) {
+export function LupiBoard({ board, prizeName, group = 1 }: { board: ScreenLupiBoard; prizeName: string; group?: number }) {
   const [fresh] = useState(() => serverNow() - board.at < 2500);
   const win = board.rows.find((r) => r.win) ?? null;
 
@@ -30,11 +30,11 @@ export function LupiBoard({ board, prizeName }: { board: ScreenLupiBoard; prizeN
     const rows = board.rows;
     const winValue = board.winValue;
     // 혼자 썼는데 더 작은 유일한 숫자가 있어 진 사람들(당첨 숫자에 가까운 것부터)
-    const near = winValue === null ? [] : rows.filter((r) => r.count === 1 && !r.win && !r.again && compareDecimal(r.value, winValue) > 0).slice(0, 3);
+    const near = winValue === null ? [] : rows.filter((r) => r.count === group && !r.win && !r.again && compareDecimal(r.value, winValue) > 0).slice(0, 3);
     const most = rows.reduce<Row | null>((best, r) => (r.count >= 2 && (!best || r.count > best.count) ? r : best), null);
     const huge = rows.filter((r) => r.value.length >= HUGE_DIGITS).sort((a, b) => compareDecimal(b.value, a.value)).slice(0, 2);
     return { near, most, huge, uniques: rows.filter((r) => r.count === 1).length };
-  }, [board]);
+  }, [board, group]);
   const nearSet = useMemo(() => new Set(picks.near.map((r) => r.value)), [picks]);
 
   // 목록 글자 크기: 세 단으로 흘려 넣고 높이에 맞을 때까지 줄임
@@ -101,19 +101,19 @@ export function LupiBoard({ board, prizeName }: { board: ScreenLupiBoard; prizeN
             <p className="lb-card-k">당첨 숫자 · {prizeName}</p>
             <p className="lb-card-big">
               <b>{numText(win.value, 12)}</b>
-              <span>{win.names[0]}</span>
+              <span>{win.names.join(' · ')}</span>
             </p>
           </section>
         )}
         {picks.near.length > 0 && (
           <section className="lb-card lb-card--near" style={{ '--d': '520ms' } as CSSProperties}>
             <p className="lb-card-k">아까운 숫자</p>
-            <p className="lb-card-note">혼자 썼는데, 더 작은 유일한 숫자가 있었어요</p>
+            <p className="lb-card-note">{group > 1 ? `${group}명이 같이 썼는데, 더 작은 숫자가 있었어요` : '혼자 썼는데, 더 작은 유일한 숫자가 있었어요'}</p>
             <ul className="lb-card-list">
               {picks.near.map((r) => (
                 <li key={r.value}>
                   <b>{numText(r.value, 10)}</b>
-                  <span>{r.names[0]}</span>
+                  <span>{r.names.join(' · ')}</span>
                 </li>
               ))}
             </ul>

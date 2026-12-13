@@ -12,6 +12,9 @@ export function defaultSettings(): Settings {
     nsec: { targetMs: 5000, practice: true, visibleMs: 2000 },
     lupiTimeLimitSec: 60,
     lupiRevealMode: 'auto',
+    marathonPlaces: 3,
+    nsecWinners: 1,
+    lupiGroup: 1,
   };
 }
 

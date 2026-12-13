@@ -315,6 +315,20 @@ test('숫자 심리전: 유일값 주인이 기당첨자면 작은 선물, 다�
   assert.equal(cells[winnerCell].owner, 'd');
 });
 
+test('숫자 심리전: 당첨 인원 N명이면 정확히 N명이 쓴 가장 작은 숫자, 모두 기당첨자면 넘어감', () => {
+  const entries = { a: { value: '1' }, b: { value: '2' }, c: { value: '2' }, d: { value: '3' }, e: { value: '3' }, f: { value: '3' }, g: { value: '5' }, h: { value: '5' } };
+  assert.equal(judgeLupi(entries, none, 2).cells[judgeLupi(entries, none, 2).winnerCell].from, '2');
+  assert.equal(judgeLupi(entries, none, 3).cells[judgeLupi(entries, none, 3).winnerCell].from, '3');
+  // 2명이 쓴 2는 둘 다 기당첨자 → 작은 선물, 다음 2명 칸 5로
+  const skip = judgeLupi(entries, (id) => id === 'b' || id === 'c', 2);
+  assert.equal(skip.cells.find((c) => c.from === '2')!.again, true);
+  assert.equal(skip.cells[skip.winnerCell].from, '5');
+  // 한 명만 기당첨자면 그 칸이 그대로 우승 칸
+  const mixed = judgeLupi(entries, (id) => id === 'b', 2);
+  assert.equal(mixed.cells[mixed.winnerCell].from, '2');
+  assert.equal(judgeLupi(entries, none, 4).winnerCell, -1);
+});
+
 test('숫자 심리전: 유일한 숫자가 없으면 우승 칸이 없다', () => {
   const { winnerCell } = judgeLupi({ a: { value: '1' }, b: { value: '1' }, c: { value: '7' }, d: { value: '7' } }, none);
   assert.equal(winnerCell, -1);

@@ -20,7 +20,7 @@ const STAGE_LABELS: Record<GameKind, Record<string, string>> = {
     final: '최종 결과',
   },
   nsec: { setup: '준비', entry: '참가 받는 중', ready: '참가 마감 · 시작 대기', running: '측정 중', closed: '마감 · 공개 대기', reveal: '결과 공개' },
-  lupi: { setup: '준비', entry: '제출 받는 중', closed: '마감 · 공개 대기', reveal: '숫자 공개 중', nowinner: '유일한 숫자 없음', done: '당첨 확정' },
+  lupi: { setup: '준비', entry: '제출 받는 중', closed: '마감 · 공개 대기', reveal: '숫자 공개 중', nowinner: '당첨 숫자 없음', done: '당첨 확정' },
   plane: { setup: '준비', open: '메시지 받는 중', closed: '마감 · 추첨 대기', draw: '추첨 중', done: '추첨 완료' },
 };
 

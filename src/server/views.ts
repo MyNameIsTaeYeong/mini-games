@@ -24,7 +24,7 @@ import { GAME_NAMES, NSEC_PRESETS } from '../shared/games.ts';
 import { formatTarget } from '../shared/format.ts';
 import { compareDecimal } from '../shared/lupi.ts';
 import { nameKey } from '../shared/names.ts';
-import { DOOR, NSEC, PLANE, lupiCellTiming, nsecRowOffset } from '../shared/timing.ts';
+import { DOOR, NSEC, PLANE, lupiCellTiming, lupiListCell, nsecRowOffset } from '../shared/timing.ts';
 import { Engine, nsecRevealRows } from './engine.ts';
 import { finishOrder } from './games/marathon.ts';
 import { openPositions } from './games/cards.ts';
@@ -126,7 +126,7 @@ export function playerView(engine: Engine, token: string | null): PlayerView {
           if (sub.entries[p.id]) return done('제출 완료! 앞 화면을 봐 주세요');
           if (sub.eligible && !sub.eligible.includes(p.id)) return submittedAny ? done() : closed;
           if (now > sub.deadline) return submittedAny ? done() : closed;
-          return { kind: 'lupi', me, roundNo: r.no, sub: sub.no, deadline: sub.deadline };
+          return { kind: 'lupi', me, roundNo: r.no, sub: sub.no, deadline: sub.deadline, group: r.group ?? 1 };
         case 'closed':
         case 'reveal':
         case 'nowinner':
@@ -328,6 +328,7 @@ function screenNsec(engine: Engine, r: NsecRound): ScreenRound {
     stageAt: r.stageAt,
     stage: r.stage,
     targetMs: r.targetMs,
+    winners: Math.min(r.winners ?? 1, engine.remaining(r.prizeId) + (r.awards ?? []).filter((a) => a.kind === 'win').length),
     practice: r.practice,
     realNo: r.practice ? 0 : realRounds.findIndex((x) => x.id === r.id) + 1,
     visibleMs: r.visibleMs,
@@ -344,25 +345,30 @@ function screenLupi(engine: Engine, r: LupiRound): ScreenRound {
   const now = engine.now();
   const sub = r.subs[r.subs.length - 1];
   const revealing = r.stage === 'reveal' || r.stage === 'nowinner' || r.stage === 'done';
+  const group = r.group ?? 1;
+  const prev = prevBefore(engine, r);
   const cells = revealing && sub?.cells
     ? sub.cells.slice(0, sub.shown).map((cell, i) => {
         const isLast = i === sub.shown - 1;
         const at = isLast ? sub.stepAt : 0; // 지난 칸은 연출 없이 결과만
-        const timing = lupiCellTiming(cell.count, i === sub.winnerCell, cell.again);
+        const timing = lupiCellTiming(cell.count, i === sub.winnerCell, cell.again, group);
         const nameAt = at + timing.nameIn;
         const named = now >= nameAt;
+        const listed = lupiListCell(cell.count, group);
+        const writers = listed && named
+          ? Object.entries(sub.entries)
+              .filter(([, e]) => e.value === cell.from)
+              .sort((a, b) => a[1].at - b[1].at)
+              .map(([id]) => id)
+          : null;
         return {
           from: cell.from,
           to: cell.to,
           count: cell.count,
-          name: cell.count === 1 && cell.owner && named ? engine.nameOf(cell.owner) : null,
-          names:
-            cell.count >= 2 && named
-              ? Object.entries(sub.entries)
-                  .filter(([, e]) => e.value === cell.from)
-                  .sort((a, b) => a[1].at - b[1].at)
-                  .map(([id]) => engine.nameOf(id))
-              : null,
+          name: !listed && cell.count === 1 && cell.owner && named ? engine.nameOf(cell.owner) : null,
+          names: writers ? writers.map((id) => engine.nameOf(id)) : null,
+          prevs: writers ? writers.map((id) => prev.has(id)) : null,
+          group,
           again: cell.again,
           win: i === sub.winnerCell,
           at,
@@ -371,7 +377,8 @@ function screenLupi(engine: Engine, r: LupiRound): ScreenRound {
       })
     : [];
   const winnerCell = sub && sub.winnerCell >= 0 && sub.shown > sub.winnerCell ? sub.cells![sub.winnerCell] : null;
-  const winnerShown = winnerCell && cells[sub.winnerCell]?.name;
+  const shownWin = winnerCell ? cells[sub.winnerCell] : null;
+  const winnerShown = shownWin ? (shownWin.name ?? (shownWin.names ? shownWin.names.join(' · ') : null)) : null;
   // 끝난 뒤 전체 공개: 이번 회차에 낸 숫자를 작은 순으로, 숫자마다 쓴 사람(제출 순)
   let board: ScreenLupiBoard | null = null;
   if (r.stage === 'done' && r.boardAt && sub) {
@@ -405,6 +412,7 @@ function screenLupi(engine: Engine, r: LupiRound): ScreenRound {
     eligible: sub?.eligible ? sub.eligible.length : null,
     totalCells: revealing && sub?.cells ? sub.cells.length : 0,
     cells,
+    group,
     winner: winnerCell && winnerShown ? { name: winnerShown, value: winnerCell.from } : null,
     board,
   };
@@ -485,7 +493,7 @@ export function nextScreenGate(engine: Engine): number | null {
     if (sub?.cells && sub.shown > 0) {
       const i = sub.shown - 1;
       const cell = sub.cells[i];
-      times.push(sub.stepAt + lupiCellTiming(cell.count, i === sub.winnerCell, cell.again).nameIn);
+      times.push(sub.stepAt + lupiCellTiming(cell.count, i === sub.winnerCell, cell.again, r.group ?? 1).nameIn);
     }
   }
   const future = times.filter((t) => t > now);

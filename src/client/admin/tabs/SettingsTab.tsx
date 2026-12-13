@@ -19,6 +19,7 @@ export default function SettingsTab() {
         <EventInfo />
         <Sound />
         <GameTimes />
+        <WinnerCounts />
         <NsecVisible />
       </div>
     </fieldset>
@@ -69,14 +70,30 @@ function EventInfo() {
 }
 
 /** 초 단위 정수 입력 + 저장 */
-function SecondsField({ label, value, min, max, onSave, hint }: { label: string; value: number; min: number; max: number; onSave: (n: number) => Promise<unknown>; hint?: string }) {
+function SecondsField({
+  label,
+  value,
+  min,
+  max,
+  onSave,
+  hint,
+  unit = '초',
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onSave: (n: number) => Promise<unknown>;
+  hint?: string;
+  unit?: string;
+}) {
   const { toast } = useAdmin();
   const [draft, setDraft] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (draft === null) return;
     const n = Number(draft);
-    if (!Number.isInteger(n) || n < min || n > max) return toast(`${label}은(는) ${min}~${max}초 사이로 정해 주세요.`, 'error');
+    if (!Number.isInteger(n) || n < min || n > max) return toast(`${label}은(는) ${min}~${max}${unit} 사이로 정해 주세요.`, 'error');
     await onSave(n);
     setDraft(null);
   };
@@ -85,7 +102,7 @@ function SecondsField({ label, value, min, max, onSave, hint }: { label: string;
       <span>{label}</span>
       <span className="ad-inline-form">
         <input className="ad-input ad-input--num" inputMode="numeric" aria-label={label} value={draft ?? String(value)} onChange={(e) => setDraft(e.target.value.replace(/[^\d]/g, ''))} />
-        <span className="ad-unit">초</span>
+        <span className="ad-unit">{unit}</span>
         <button type="submit" className="ad-btn" disabled={draft === null || draft === String(value)}>
           저장
         </button>
@@ -131,6 +148,44 @@ function GameTimes() {
             />
           </span>
         </div>
+      </div>
+    </Card>
+  );
+}
+
+function WinnerCounts() {
+  const { view, send } = useAdmin();
+  const s = view.settings;
+  return (
+    <Card title="수상 인원" meta="상품 수량이 더 적으면 수량만큼만 · 결과가 나오기 전 회차에 바로 적용돼요">
+      <div className="ad-form">
+        <SecondsField
+          label="매스 마라톤 수상 순위"
+          unit="위까지"
+          value={s.marathonPlaces}
+          min={1}
+          max={50}
+          hint="한 경기에서 1위부터 이 순위까지"
+          onSave={(n) => send({ type: 'settings.update', patch: { marathonPlaces: n } }, { key: 'settings.marathonPlaces', done: `매스 마라톤은 ${n}위까지 수상해요.` })}
+        />
+        <SecondsField
+          label="정확히 N초 수상 인원"
+          unit="명"
+          value={s.nsecWinners}
+          min={1}
+          max={50}
+          hint="한 라운드에서 오차가 작은 순"
+          onSave={(n) => send({ type: 'settings.update', patch: { nsecWinners: n } }, { key: 'settings.nsecWinners', done: `정확히 N초는 상위 ${n}명이 수상해요.` })}
+        />
+        <SecondsField
+          label="숫자 심리전 당첨 인원"
+          unit="명"
+          value={s.lupiGroup}
+          min={1}
+          max={20}
+          hint="정확히 이 인원이 같이 쓴 숫자 중 가장 작은 숫자가 당첨(1명이면 유일한 숫자)"
+          onSave={(n) => send({ type: 'settings.update', patch: { lupiGroup: n } }, { key: 'settings.lupiGroup', done: `숫자 심리전은 ${n}명이 같이 쓴 숫자가 당첨이에요.` })}
+        />
       </div>
     </Card>
   );

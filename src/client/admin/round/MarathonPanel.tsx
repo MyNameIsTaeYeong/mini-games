@@ -9,6 +9,7 @@ type MarathonAdmin = Extract<AdminRound, { game: 'marathon' }>;
 
 export function MarathonPanel({ r, marks }: { r: MarathonAdmin; marks: Marks }) {
   const done = r.stage === 'finished' || r.stage === 'result';
+  const shownTop = Math.max(10, (r.awards ?? []).length, r.places ?? 0);
   return (
     <>
       {(r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready') && (
@@ -18,6 +19,7 @@ export function MarathonPanel({ r, marks }: { r: MarathonAdmin; marks: Marks }) 
             <small>명</small>
           </div>
           <p className="ad-hero-text">
+            {r.places !== undefined && <b>1~{r.places}위 수상 · </b>}
             {r.stage === 'setup' && '참가를 열면 휴대폰에 참가 버튼이 나타나고, 참가하는 대로 출발선에 선수가 섭니다.'}
             {r.stage === 'entry' && '참가 받는 중이에요. 충분히 모이면 참가를 마감하세요.'}
             {r.stage === 'ready' && '참가를 마감했어요. ‘출발!’을 누르면 3초 카운트다운 뒤 레이스가 시작돼요.'}
@@ -26,9 +28,9 @@ export function MarathonPanel({ r, marks }: { r: MarathonAdmin; marks: Marks }) 
       )}
       {r.stage === 'racing' && r.race && <RaceProgress startAt={r.race.startAt} endAt={r.race.endAt} />}
       {done && r.race && (
-        <Card title="최종 순위" meta={`상위 ${Math.min(10, r.race.order.length)}명 · 전체 ${r.race.order.length}명`}>
+        <Card title="최종 순위" meta={`상위 ${Math.min(shownTop, r.race.order.length)}명 · 전체 ${r.race.order.length}명`}>
           <ol className="ad-order">
-            {r.race.order.slice(0, 10).map((id, i) => (
+            {r.race.order.slice(0, shownTop).map((id, i) => (
               <li key={id} className={marks.won.has(id) ? 'is-win' : marks.gift.has(id) ? 'is-gift' : ''}>
                 <span className="ad-order-rank">{i + 1}</span>
                 <NameTag id={id} marks={marks} />
