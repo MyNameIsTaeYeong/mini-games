@@ -1,5 +1,6 @@
 // 마라톤 캔버스 그리기 도구: 코스 바닥, 선수 캐릭터, 이벤트 효과(먼지구름 · 속도선 · 땀방울 · 별), 이름표.
 // 매 프레임 90명을 그리므로 새 객체 · 문자열을 만들지 않고, 색은 미리 만든 문자열과 globalAlpha로 바꿉니다.
+import { tc, tcA } from '../../../lib/theme.ts';
 import { HIGHLIGHT_COLORS } from '../../../../shared/timing.ts';
 import { TRACK } from '../../../../shared/marathon.ts';
 import { COURSE, FIELD_X1, START_X, finishScreenX, screenX, type LaneMetrics } from './geometry.ts';
@@ -84,9 +85,9 @@ export function paintCourse(ctx: CanvasRenderingContext2D, k: number): void {
 
   // 바닥
   const g = ctx.createLinearGradient(0, y0, 0, y1);
-  g.addColorStop(0, '#1a2443');
-  g.addColorStop(0.5, '#161f3a');
-  g.addColorStop(1, '#121a31');
+  g.addColorStop(0, tc('#1a2443'));
+  g.addColorStop(0.5, tc('#161f3a'));
+  g.addColorStop(1, tc('#121a31'));
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.roundRect(x0, y0, w, h, 20);
@@ -94,15 +95,15 @@ export function paintCourse(ctx: CanvasRenderingContext2D, k: number): void {
 
   // 위쪽 은은한 조명
   const light = ctx.createRadialGradient(x0 + w * 0.55, y0 - 80, 40, x0 + w * 0.55, y0 - 80, w * 0.75);
-  light.addColorStop(0, 'rgba(232, 198, 111, 0.10)');
-  light.addColorStop(1, 'rgba(232, 198, 111, 0)');
+  light.addColorStop(0, tcA(232, 198, 111, 0.10));
+  light.addColorStop(1, tcA(232, 198, 111, 0));
   ctx.fillStyle = light;
   ctx.beginPath();
   ctx.roundRect(x0, y0, w, h, 20);
   ctx.fill();
 
   // 테두리
-  ctx.strokeStyle = 'rgba(232, 198, 111, 0.28)';
+  ctx.strokeStyle = tcA(232, 198, 111, 0.28);
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.roundRect(x0 + 0.75, y0 + 0.75, w - 1.5, h - 1.5, 20);
@@ -139,14 +140,14 @@ export function paintCourseMarks(ctx: CanvasRenderingContext2D, cam: number): vo
   }
   if (finishX < x1) {
     const fin = ctx.createLinearGradient(finishX, 0, x1, 0);
-    fin.addColorStop(0, 'rgba(232, 198, 111, 0.16)');
-    fin.addColorStop(1, 'rgba(232, 198, 111, 0.03)');
+    fin.addColorStop(0, tcA(232, 198, 111, 0.16));
+    fin.addColorStop(1, tcA(232, 198, 111, 0.03));
     ctx.fillStyle = fin;
     ctx.fillRect(finishX, y0, x1 - finishX, h);
   }
 
   // 가장자리 눈금(위 · 아래)
-  ctx.fillStyle = 'rgba(246, 241, 230, 0.16)';
+  ctx.fillStyle = tcA(246, 241, 230, 0.16);
   const firstTick = Math.ceil((cam - START_X + x0) / TICK_GAP);
   for (let k = firstTick; ; k++) {
     const tx = START_X + k * TICK_GAP - cam;
@@ -173,7 +174,7 @@ export function paintCourseMarks(ctx: CanvasRenderingContext2D, cam: number): vo
 
   // 출발선
   if (startX > x0 - 4 && startX < x1) {
-    ctx.fillStyle = 'rgba(246, 241, 230, 0.85)';
+    ctx.fillStyle = tcA(246, 241, 230, 0.85);
     ctx.fillRect(startX - 2, y0 + 4, 4, h - 8);
   }
 
@@ -182,12 +183,12 @@ export function paintCourseMarks(ctx: CanvasRenderingContext2D, cam: number): vo
     const q = 7;
     for (let row = 0, y = y0 + 4; y < y1 - 4; row++, y += q) {
       const hh = Math.min(q, y1 - 4 - y);
-      ctx.fillStyle = row % 2 ? '#0b0f1a' : 'rgba(246, 241, 230, 0.92)';
+      ctx.fillStyle = row % 2 ? tc('#0b0f1a') : tcA(246, 241, 230, 0.92);
       ctx.fillRect(finishX - q, y, q, hh);
-      ctx.fillStyle = row % 2 ? 'rgba(246, 241, 230, 0.92)' : '#0b0f1a';
+      ctx.fillStyle = row % 2 ? tcA(246, 241, 230, 0.92) : tc('#0b0f1a');
       ctx.fillRect(finishX, y, q, hh);
     }
-    ctx.fillStyle = 'rgba(232, 198, 111, 0.55)';
+    ctx.fillStyle = tcA(232, 198, 111, 0.55);
     ctx.fillRect(finishX + q, y0 + 4, 2, h - 8);
   }
   ctx.restore();
@@ -203,11 +204,11 @@ export function paintCourseMarks(ctx: CanvasRenderingContext2D, cam: number): vo
   }
   ctx.font = font(800, 18);
   if (startX > x0 + 20 && startX < FIELD_X1 + 20) {
-    ctx.fillStyle = 'rgba(246, 241, 230, 0.8)';
+    ctx.fillStyle = tcA(246, 241, 230, 0.8);
     ctx.fillText('출발', startX, y1 + 24);
   }
   if (finishX > x0 + 20 && finishX < FIELD_X1 + 20) {
-    ctx.fillStyle = GOLD;
+    ctx.fillStyle = tc(GOLD);
     ctx.fillText('결승', finishX, y1 + 24);
   }
 }
@@ -340,7 +341,7 @@ function figure(ctx: CanvasRenderingContext2D, s: number, ph: number, amp: numbe
   ctx.stroke();
   // 눈
   if (s >= 24) {
-    ctx.fillStyle = INK;
+    ctx.fillStyle = tc(INK);
     ctx.beginPath();
     ctx.arc(hx + r * 0.52, hy + r * 0.12, Math.max(1, 0.03 * s), 0, Math.PI * 2);
     ctx.fill();
@@ -410,9 +411,9 @@ function makePuff(): HTMLCanvasElement {
   c.width = c.height = 64;
   const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(28, 26, 2, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(244, 233, 210, 0.95)');
-  grad.addColorStop(0.45, 'rgba(222, 205, 172, 0.7)');
-  grad.addColorStop(1, 'rgba(200, 182, 150, 0)');
+  grad.addColorStop(0, tcA(244, 233, 210, 0.95));
+  grad.addColorStop(0.45, tcA(222, 205, 172, 0.7));
+  grad.addColorStop(1, tcA(200, 182, 150, 0));
   g.fillStyle = grad;
   g.beginPath();
   g.arc(32, 32, 32, 0, Math.PI * 2);
@@ -484,7 +485,7 @@ export function paintSpeedLines(ctx: CanvasRenderingContext2D, x: number, y: num
 /** 감속: 머리 뒤로 튀는 땀방울 */
 /** 달리는 선수 뒤로 흐르는 옅은 바람 줄. 카메라가 선두를 따라가면 선수가 화면에서 거의 제자리라 속도감을 더합니다. k = 빠르기(0~1) */
 export function paintTrail(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, k: number): void {
-  ctx.strokeStyle = `rgba(246, 241, 230, ${(0.08 + 0.16 * k).toFixed(3)})`;
+  ctx.strokeStyle = tcA(246, 241, 230, (0.08 + 0.16 * k).toFixed(3));
   ctx.lineWidth = Math.max(1, s * 0.05);
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -557,7 +558,7 @@ export function paintImpact(ctx: CanvasRenderingContext2D, x: number, y: number,
   const p = u / 340;
   const r = s * (0.3 + 0.6 * easeOut(p));
   ctx.globalAlpha = 1 - p;
-  ctx.fillStyle = '#fff6d6';
+  ctx.fillStyle = tc('#fff6d6');
   ctx.beginPath();
   for (let j = 0; j < 8; j++) {
     const a = (j * Math.PI) / 4 + 0.2;
@@ -592,7 +593,7 @@ export function paintFinishBurst(ctx: CanvasRenderingContext2D, x: number, y: nu
   if (u < 0 || u >= life) return;
   const p = u / life;
   const count = big ? 18 : 10;
-  ctx.fillStyle = GOLD;
+  ctx.fillStyle = tc(GOLD);
   for (let j = 0; j < count; j++) {
     const a = hash01(seed, j) * Math.PI * 2;
     const dist = (big ? 2.4 : 1.5) * s * easeOut(p) * (0.5 + hash01(seed + 7, j));
@@ -631,10 +632,10 @@ export function makeLabelSprite(name: string, again: boolean, px: number, k: num
   g.textAlign = 'left';
   g.lineJoin = 'round';
   g.lineWidth = Math.max(2.5, px * 0.26);
-  g.strokeStyle = 'rgba(8, 11, 21, 0.92)';
+  g.strokeStyle = tcA(8, 11, 21, 0.92);
   const ty = h / 2 + 0.5;
   g.strokeText(name, pad, ty);
-  g.fillStyle = '#f6f1e6';
+  g.fillStyle = tc('#f6f1e6');
   g.fillText(name, pad, ty);
   if (again) {
     const bx = pad + textW + px * 0.2;
@@ -693,7 +694,7 @@ export function paintBigLabel(
   ctx.beginPath();
   ctx.roundRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5, Math.min(10, h * 0.32));
   ctx.stroke();
-  ctx.fillStyle = INK;
+  ctx.fillStyle = tc(INK);
   ctx.font = font(800, px);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -706,10 +707,10 @@ export function paintMedal(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = place <= 3 ? 'rgba(255,255,255,0.85)' : GOLD;
+  ctx.strokeStyle = place <= 3 ? 'rgba(255,255,255,0.85)' : tc(GOLD);
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  ctx.fillStyle = place <= 3 ? INK : GOLD;
+  ctx.fillStyle = place <= 3 ? tc(INK) : tc(GOLD);
   ctx.font = font(800, r * 1.25);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

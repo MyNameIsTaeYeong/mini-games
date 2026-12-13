@@ -354,7 +354,7 @@ export interface PlayerMe {
   name: string;
 }
 
-export type PlayerView = PlayerViewBody & { brand?: string }; // brand: 휴대폰 머리글(행사 버전에 따라)
+export type PlayerView = PlayerViewBody & { brand?: string; edition?: Edition }; // brand: 휴대폰 머리글, edition: 화면 디자인(행사 버전에 따라)
 
 export type PlayerViewBody =
   /** fresh: 서버에 기록이 하나도 없는 새 상태(재시작으로 저장 파일이 사라졌을 수 있음). 이때는 토큰을 지우지 말고 복구를 기다림 */

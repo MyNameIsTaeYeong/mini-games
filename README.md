@@ -91,6 +91,8 @@ npm run check     # 타입 검사 + 테스트 + 빌드
 | `DATA_DIR` | 저장 폴더(기본 `data`) |
 | `PORT` | 서버 포트(기본 3000) |
 
+파티 경품추첨 버전은 세 화면 모두 겨울파티 초대장 디자인(붉은 커튼 · 밤색 · 장미금 · 명조 제목)으로 바뀌어요. `src/client/styles/party.css`가 바탕과 제목을, `scripts/party-palette.ts`가 만든 `party-palette.css`가 송년회의 금색 · 남색 하나하나를 바꿉니다. 화면 CSS에 금색 · 남색을 새로 쓰면 `node scripts/party-palette.ts --wrap`을 한 번 돌려 주세요.
+
 배포 순서와 행사 당일 체크리스트는 [DEPLOY.md](DEPLOY.md)에 있어요.
 
 ## 파일 구조

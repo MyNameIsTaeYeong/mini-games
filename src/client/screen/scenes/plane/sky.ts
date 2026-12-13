@@ -1,5 +1,6 @@
 // 종이비행기를 그리는 캔버스(무대 전체를 덮는 한 장). 도착 비행 · 추첨 선회 · 빈 벽의 장식 비행기를 매 프레임 그립니다.
 // 그릴 게 없으면 반복을 멈춰 노트북이 쉬게 합니다.
+import { tc, tcA } from '../../../lib/theme.ts';
 import { serverNow } from '../../../lib/realtime.ts';
 import { angleDiff, bez, bezD, mixAngle, planActive, planeFrame, planePos, type CueKind, type DrawPlan, type PlaneFrame } from './choreo.ts';
 import { clamp, easeInOut, easeOut, lerp, smooth, STAGE_H, STAGE_W, type Slot } from './layout.ts';
@@ -186,8 +187,8 @@ export class Sky {
     if (Math.hypot(hx - tx, hy - ty) < 12) return;
     ctx.setTransform(k, 0, 0, k, 0, 0);
     const g = ctx.createLinearGradient(hx, hy, tx, ty);
-    g.addColorStop(0, `rgba(255, 236, 196, ${0.42 * f.alpha})`);
-    g.addColorStop(1, 'rgba(255, 236, 196, 0)');
+    g.addColorStop(0, tcA(255, 236, 196, 0.42 * f.alpha));
+    g.addColorStop(1, tcA(255, 236, 196, 0));
     ctx.strokeStyle = g;
     ctx.lineWidth = 2.4 * f.scale;
     ctx.lineCap = 'round';
@@ -221,8 +222,8 @@ export class Sky {
       const ty = bez(y0, y1, y2, y3, ut);
       if (Math.hypot(x - tx, y - ty) > 10) {
         const g = ctx.createLinearGradient(x, y, tx, ty);
-        g.addColorStop(0, 'rgba(255, 236, 196, 0.5)');
-        g.addColorStop(1, 'rgba(255, 236, 196, 0)');
+        g.addColorStop(0, tcA(255, 236, 196, 0.5));
+        g.addColorStop(1, tcA(255, 236, 196, 0));
         ctx.strokeStyle = g;
         ctx.lineWidth = 2.6 * scale;
         ctx.lineCap = 'round';
@@ -267,7 +268,7 @@ export class Sky {
     for (let j = 1; j <= 34; j++) {
       const [dx, dy] = pos(t - j * 0.075);
       const al = (1 - j / 35) * 0.55 * fade;
-      ctx.fillStyle = `rgba(232, 198, 111, ${al})`;
+      ctx.fillStyle = tcA(232, 198, 111, al);
       ctx.beginPath();
       ctx.arc(dx, dy, 2.6 * a.scale, 0, Math.PI * 2);
       ctx.fill();
@@ -324,12 +325,12 @@ export class Sky {
     }
     // 가운데 접힌 선 + 금빛 테두리
     ctx.lineWidth = 1.2 / s;
-    ctx.strokeStyle = 'rgba(150, 118, 58, 0.55)';
+    ctx.strokeStyle = tcA(150, 118, 58, 0.55);
     ctx.beginPath();
     ctx.moveTo(50, 0);
     ctx.lineTo(-34, 0);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(232, 198, 111, 0.6)';
+    ctx.strokeStyle = tcA(232, 198, 111, 0.6);
     ctx.lineWidth = 1 / s;
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -401,12 +402,12 @@ export class Sky {
     }
     // 그림자(흐림 없이 살짝 아래로)
     ctx.globalAlpha = alpha * (0.18 + 0.12 * e);
-    ctx.fillStyle = '#02040a';
+    ctx.fillStyle = tc('#02040a');
     const off = 4 + 10 * (1 - e);
     tracePoly(ctx, scr, 0, off);
     ctx.lineJoin = 'round';
     ctx.lineWidth = 2 * r + 6 * e;
-    ctx.strokeStyle = '#02040a';
+    ctx.strokeStyle = tc('#02040a');
     ctx.fill();
     if (r > 0.5) ctx.stroke();
     // 종이: 비행기일 땐 가운데 접힌 선을 경계로 두 가지 색, 펼치면 위에서 아래로 은은한 그라데이션
@@ -434,7 +435,7 @@ export class Sky {
     const [ax, ay] = toScreen(pts[0][0] * ex, 0);
     const [bx, by] = toScreen(pts[3][0] * ex, 0);
     ctx.lineWidth = 1.2;
-    ctx.strokeStyle = `rgba(140, 108, 52, ${0.55 * (1 - e) + 0.13 * e})`;
+    ctx.strokeStyle = tcA(140, 108, 52, 0.55 * (1 - e) + 0.13 * e);
     ctx.beginPath();
     ctx.moveTo(ax, ay);
     ctx.lineTo(bx, by);
@@ -446,7 +447,7 @@ export class Sky {
       const [nx, ny] = toScreen(nose, 0);
       const [c1x, c1y] = toScreen(-nose, -hh);
       const [c2x, c2y] = toScreen(-nose, hh);
-      ctx.strokeStyle = `rgba(120, 96, 50, ${0.13 * crease})`;
+      ctx.strokeStyle = tcA(120, 96, 50, 0.13 * crease);
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(c1x, c1y);
@@ -455,7 +456,7 @@ export class Sky {
       ctx.stroke();
     }
     // 테두리: 비행기일 땐 금빛, 종이가 되면 은은하게
-    ctx.strokeStyle = `rgba(214, 178, 96, ${0.6 * (1 - e) + 0.32 * e})`;
+    ctx.strokeStyle = tcA(214, 178, 96, 0.6 * (1 - e) + 0.32 * e);
     ctx.lineWidth = 1;
     if (r > 0.5) {
       // 둥근 모서리 바깥선
@@ -510,9 +511,9 @@ function makeGlow(): HTMLCanvasElement {
   c.width = c.height = 128;
   const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, 'rgba(255, 226, 150, 0.75)');
-  grad.addColorStop(0.35, 'rgba(240, 200, 110, 0.28)');
-  grad.addColorStop(1, 'rgba(232, 198, 111, 0)');
+  grad.addColorStop(0, tcA(255, 226, 150, 0.75));
+  grad.addColorStop(0.35, tcA(240, 200, 110, 0.28));
+  grad.addColorStop(1, tcA(232, 198, 111, 0));
   g.fillStyle = grad;
   g.fillRect(0, 0, 128, 128);
   return c;

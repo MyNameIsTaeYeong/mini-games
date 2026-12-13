@@ -17,8 +17,8 @@
   pointer-events: none;
   background:
     radial-gradient(1300px 640px at 50% 112%, rgba(255, 90, 95, 0.09), transparent 70%),
-    radial-gradient(1100px 620px at 50% 38%, rgba(232, 198, 111, 0.05), transparent 72%),
-    linear-gradient(180deg, rgba(4, 6, 11, 0.25), rgba(4, 6, 11, 0.5));
+    radial-gradient(1100px 620px at 50% 38%, rgba(var(--pc-232-198-111, 232, 198, 111), 0.05), transparent 72%),
+    linear-gradient(180deg, rgba(var(--pc-4-6-11, 4, 6, 11), 0.25), rgba(var(--pc-4-6-11, 4, 6, 11), 0.5));
 }
 
 /* ───────── 위 막대 ───────── */
@@ -34,7 +34,7 @@
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid transparent;
-  border-image: linear-gradient(90deg, transparent, rgba(232, 198, 111, 0.5) 12%, rgba(232, 198, 111, 0.5) 88%, transparent) 1;
+  border-image: linear-gradient(90deg, transparent, rgba(var(--pc-232-198-111, 232, 198, 111), 0.5) 12%, rgba(var(--pc-232-198-111, 232, 198, 111), 0.5) 88%, transparent) 1;
 }
 
 .lupi-top-title {
@@ -114,7 +114,7 @@
 .lupi-closed-sub b,
 .lupi-tally-rule b {
   font-style: normal;
-  background: linear-gradient(180deg, #fff6da 0%, #ecd08a 46%, #b98f3a 100%);
+  background: linear-gradient(180deg, var(--pc-fff6da, #fff6da) 0%, var(--pc-ecd08a, #ecd08a) 46%, var(--pc-b98f3a, #b98f3a) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -147,7 +147,7 @@
   height: 160px;
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 22px;
-  background: rgba(23, 31, 54, 0.85);
+  background: rgba(var(--pc-23-31-54, 23, 31, 54), 0.85);
 }
 
 .lupi-ex b {
@@ -187,8 +187,8 @@
 
 .lupi-ex.is-win {
   border: 2px solid var(--gold);
-  background: linear-gradient(180deg, rgba(246, 221, 150, 0.22), rgba(201, 162, 74, 0.1));
-  box-shadow: 0 0 40px rgba(232, 198, 111, 0.3);
+  background: linear-gradient(180deg, rgba(var(--pc-246-221-150, 246, 221, 150), 0.22), rgba(var(--pc-201-162-74, 201, 162, 74), 0.1));
+  box-shadow: 0 0 40px rgba(var(--pc-232-198-111, 232, 198, 111), 0.3);
   transform: translateY(-8px);
 }
 
@@ -226,7 +226,7 @@
   padding: 12px 24px 14px 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 999px;
-  background: rgba(23, 31, 54, 0.7);
+  background: rgba(var(--pc-23-31-54, 23, 31, 54), 0.7);
   counter-increment: rule;
   font-size: 30px;
   color: var(--ink-2);
@@ -239,7 +239,7 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1.5px solid rgba(232, 198, 111, 0.6);
+  border: 1.5px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.6);
   border-radius: 50%;
   font-size: 22px;
   font-weight: 800;
@@ -264,7 +264,7 @@
   width: 96px;
   height: 96px;
   object-fit: cover;
-  border: 1px solid rgba(232, 198, 111, 0.4);
+  border: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.4);
   border-radius: 16px;
   background: #fff;
 }
@@ -321,9 +321,9 @@
   justify-items: center;
   gap: 20px;
   padding: 34px 30px;
-  border: 1px solid rgba(232, 198, 111, 0.22);
+  border: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.22);
   border-radius: 30px;
-  background: linear-gradient(180deg, rgba(31, 41, 69, 0.78), rgba(23, 31, 54, 0.62));
+  background: linear-gradient(180deg, rgba(var(--pc-31-41-69, 31, 41, 69), 0.78), rgba(var(--pc-23-31-54, 23, 31, 54), 0.62));
 }
 
 .lupi-qr p {
@@ -366,7 +366,7 @@
   stroke: var(--gold);
   stroke-linecap: round;
   stroke-dasharray: 100;
-  filter: drop-shadow(0 0 10px rgba(232, 198, 111, 0.45));
+  filter: drop-shadow(0 0 10px rgba(var(--pc-232-198-111, 232, 198, 111), 0.45));
   animation: lupi-ring var(--total) linear var(--d, 0ms) both;
   transition: stroke 300ms ease;
 }
@@ -504,7 +504,7 @@
 .lupi-freeze {
   position: absolute;
   inset: 0;
-  background: radial-gradient(1000px 640px at 50% 48%, rgba(4, 6, 11, 0.12), rgba(4, 6, 11, 0.9) 72%);
+  background: radial-gradient(1000px 640px at 50% 48%, rgba(var(--pc-4-6-11, 4, 6, 11), 0.12), rgba(var(--pc-4-6-11, 4, 6, 11), 0.9) 72%);
   animation: lupi-fade-in 600ms ease-out both;
 }
 
@@ -546,7 +546,7 @@
   line-height: 1.04;
   letter-spacing: -0.035em;
   color: var(--ink);
-  text-shadow: 0 0 80px rgba(232, 198, 111, 0.16);
+  text-shadow: 0 0 80px rgba(var(--pc-232-198-111, 232, 198, 111), 0.16);
   transition:
     color 400ms ease,
     text-shadow 400ms ease;
@@ -560,10 +560,10 @@
 
 .ph-heart .lupi-num-text,
 .ph-name .lupi-num-text {
-  color: #fff8e6;
+  color: var(--pc-fff8e6, #fff8e6);
   text-shadow:
-    0 0 60px rgba(232, 198, 111, 0.45),
-    0 0 140px rgba(232, 198, 111, 0.25);
+    0 0 60px rgba(var(--pc-232-198-111, 232, 198, 111), 0.45),
+    0 0 140px rgba(var(--pc-232-198-111, 232, 198, 111), 0.25);
 }
 
 .ph-dup .lupi-num-text {
@@ -674,7 +674,7 @@
 
 .ph-heart .lupi-roll {
   color: var(--gold);
-  text-shadow: 0 0 46px rgba(232, 198, 111, 0.65);
+  text-shadow: 0 0 46px rgba(var(--pc-232-198-111, 232, 198, 111), 0.65);
 }
 
 .ph-heart .lupi-counter-unit {
@@ -785,7 +785,7 @@
   font-weight: 900;
   letter-spacing: 0.1em;
   color: var(--gold);
-  text-shadow: 0 0 30px rgba(232, 198, 111, 0.45);
+  text-shadow: 0 0 30px rgba(var(--pc-232-198-111, 232, 198, 111), 0.45);
 }
 
 .lupi-name.is-again .lupi-name-kicker {
@@ -804,7 +804,7 @@
   line-height: 1.1;
   letter-spacing: -0.02em;
   color: #fff;
-  text-shadow: 0 0 54px rgba(232, 198, 111, 0.45);
+  text-shadow: 0 0 54px rgba(var(--pc-232-198-111, 232, 198, 111), 0.45);
 }
 
 .lupi-name-gift {
@@ -825,8 +825,8 @@
   margin-top: 4px;
   padding: 10px 36px 12px;
   border-radius: 18px;
-  background: linear-gradient(180deg, #f6dd96, #c9a24a);
-  box-shadow: 0 12px 50px rgba(232, 198, 111, 0.35);
+  background: linear-gradient(180deg, var(--pc-f6dd96, #f6dd96), var(--pc-c9a24a, #c9a24a));
+  box-shadow: 0 12px 50px rgba(var(--pc-232-198-111, 232, 198, 111), 0.35);
   font-size: 50px;
   font-weight: 900;
   color: var(--gold-ink);
@@ -864,7 +864,7 @@
   padding: 10px 8px 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
-  background: rgba(23, 31, 54, 0.92);
+  background: rgba(var(--pc-23-31-54, 23, 31, 54), 0.92);
   transition:
     background 300ms ease,
     border-color 300ms ease,
@@ -951,8 +951,8 @@
 
 .lupi-tile.is-win {
   border-color: var(--gold);
-  background: linear-gradient(180deg, rgba(246, 221, 150, 0.3), rgba(201, 162, 74, 0.16));
-  box-shadow: 0 0 40px rgba(232, 198, 111, 0.4);
+  background: linear-gradient(180deg, rgba(var(--pc-246-221-150, 246, 221, 150), 0.3), rgba(var(--pc-201-162-74, 201, 162, 74), 0.16));
+  box-shadow: 0 0 40px rgba(var(--pc-232-198-111, 232, 198, 111), 0.4);
 }
 
 .lupi-tile.is-win .lupi-tile-res {
@@ -962,8 +962,8 @@
 .lupi-tile.is-current {
   border: 2px solid var(--gold);
   box-shadow:
-    0 0 0 5px rgba(232, 198, 111, 0.14),
-    0 0 40px rgba(232, 198, 111, 0.28);
+    0 0 0 5px rgba(var(--pc-232-198-111, 232, 198, 111), 0.14),
+    0 0 40px rgba(var(--pc-232-198-111, 232, 198, 111), 0.28);
   animation: lupi-tile-cur 500ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
@@ -976,7 +976,7 @@
   place-content: center;
   justify-items: center;
   gap: 26px;
-  background: radial-gradient(1100px 560px at 50% 50%, rgba(10, 14, 26, 0.94), rgba(6, 8, 15, 0.97));
+  background: radial-gradient(1100px 560px at 50% 50%, rgba(var(--pc-10-14-26, 10, 14, 26), 0.94), rgba(var(--pc-6-8-15, 6, 8, 15), 0.97));
   animation: lupi-fade-in 600ms ease-out var(--d, 0ms) both;
 }
 
@@ -989,7 +989,7 @@
 
 .lupi-nowinner-sub {
   padding: 12px 40px 16px;
-  border: 2px solid rgba(232, 198, 111, 0.6);
+  border: 2px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.6);
   border-radius: 22px;
   font-size: 76px;
   font-weight: 800;
@@ -1015,7 +1015,7 @@
 .lupi-draw-spin {
   min-width: 900px;
   padding: 18px 48px 24px;
-  border: 3px solid rgba(232, 198, 111, 0.55);
+  border: 3px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.55);
   border-radius: 28px;
   text-align: center;
   font-size: 132px;

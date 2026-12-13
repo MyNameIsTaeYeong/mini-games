@@ -29,7 +29,7 @@
   font-weight: 150;
   line-height: 0.86;
   letter-spacing: 0.01em;
-  background: linear-gradient(180deg, #fff3cf 0%, #ecca74 42%, #b68c3a 100%);
+  background: linear-gradient(180deg, var(--pc-fff3cf, #fff3cf) 0%, var(--pc-ecca74, #ecca74) 42%, var(--pc-b68c3a, #b68c3a) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -49,7 +49,7 @@
   height: 3px;
   margin: 54px 0 40px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--gold), rgba(232, 198, 111, 0.2));
+  background: linear-gradient(90deg, var(--gold), rgba(var(--pc-232-198-111, 232, 198, 111), 0.2));
 }
 
 .idle-meta {
@@ -110,7 +110,7 @@
 .idle-qr .join-qr-code {
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.5),
-    0 0 0 10px rgba(232, 198, 111, 0.1),
+    0 0 0 10px rgba(var(--pc-232-198-111, 232, 198, 111), 0.1),
     0 18px 40px rgba(0, 0, 0, 0.35);
 }
 
@@ -161,7 +161,7 @@
   0% {
     transform: translateY(14px) scale(0.85);
     opacity: 0.3;
-    color: #fff3cf;
+    color: var(--pc-fff3cf, #fff3cf);
   }
 }
 

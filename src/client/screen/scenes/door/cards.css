@@ -72,7 +72,7 @@
   position: absolute;
   inset: -24px;
   border-radius: 48px;
-  background: radial-gradient(60% 62% at 50% 50%, rgba(232, 198, 111, 0.07), transparent 72%);
+  background: radial-gradient(60% 62% at 50% 50%, rgba(var(--pc-232-198-111, 232, 198, 111), 0.07), transparent 72%);
   pointer-events: none;
 }
 
@@ -93,9 +93,9 @@
   align-content: center;
   gap: 6%;
   overflow: hidden;
-  border: 2px solid rgba(232, 198, 111, 0.85);
+  border: 2px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.85);
   border-radius: calc(var(--cw, 200px) * 0.08);
-  background: linear-gradient(180deg, #faf4e6, #eadfc4);
+  background: linear-gradient(180deg, var(--pc-faf4e6, #faf4e6), var(--pc-eadfc4, #eadfc4));
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
   text-align: center;
 }
@@ -103,7 +103,7 @@
 .cards-front-frame {
   position: absolute;
   inset: 7%;
-  border: 1px solid rgba(154, 115, 34, 0.35);
+  border: 1px solid rgba(var(--pc-154-115-34, 154, 115, 34), 0.35);
   border-radius: calc(var(--cw, 200px) * 0.05);
 }
 
@@ -111,7 +111,7 @@
   position: relative;
   font-weight: 800;
   letter-spacing: 0.14em;
-  color: #9a7322;
+  color: var(--pc-9a7322, #9a7322);
 }
 
 .cards-front-name {
@@ -143,20 +143,20 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  border: 2px solid rgba(232, 198, 111, 0.62);
+  border: 2px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.62);
   border-radius: calc(var(--cw, 200px) * 0.08);
   background:
-    radial-gradient(70% 55% at 50% 50%, rgba(232, 198, 111, 0.14), transparent 70%),
-    repeating-linear-gradient(45deg, rgba(232, 198, 111, 0.07) 0 2px, transparent 2px 13px),
-    repeating-linear-gradient(-45deg, rgba(232, 198, 111, 0.07) 0 2px, transparent 2px 13px),
-    linear-gradient(160deg, #1f2b4e, #10172e);
+    radial-gradient(70% 55% at 50% 50%, rgba(var(--pc-232-198-111, 232, 198, 111), 0.14), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(var(--pc-232-198-111, 232, 198, 111), 0.07) 0 2px, transparent 2px 13px),
+    repeating-linear-gradient(-45deg, rgba(var(--pc-232-198-111, 232, 198, 111), 0.07) 0 2px, transparent 2px 13px),
+    linear-gradient(160deg, var(--pc-1f2b4e, #1f2b4e), var(--pc-10172e, #10172e));
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
 }
 
 .cards-back-frame {
   position: absolute;
   inset: 7%;
-  border: 1px solid rgba(232, 198, 111, 0.42);
+  border: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.42);
   border-radius: calc(var(--cw, 200px) * 0.05);
 }
 
@@ -164,10 +164,10 @@
   position: relative;
   display: grid;
   place-items: center;
-  border: 2px solid rgba(232, 198, 111, 0.78);
+  border: 2px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.78);
   border-radius: 50%;
-  background: radial-gradient(circle, #1c2646 58%, #131b36);
-  box-shadow: 0 0 0 4px rgba(16, 23, 46, 0.9);
+  background: radial-gradient(circle, var(--pc-1c2646, #1c2646) 58%, var(--pc-131b36, #131b36));
+  box-shadow: 0 0 0 4px rgba(var(--pc-16-23-46, 16, 23, 46), 0.9);
   color: var(--ink);
   font-weight: 800;
   line-height: 1;
@@ -178,8 +178,8 @@
 .cards-emblem {
   position: relative;
   transform: rotate(45deg);
-  border: 2px solid rgba(232, 198, 111, 0.75);
-  box-shadow: 0 0 0 5px rgba(16, 23, 46, 0.9), 0 0 0 6px rgba(232, 198, 111, 0.3);
+  border: 2px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.75);
+  box-shadow: 0 0 0 5px rgba(var(--pc-16-23-46, 16, 23, 46), 0.9), 0 0 0 6px rgba(var(--pc-232-198-111, 232, 198, 111), 0.3);
 }
 
 /* 뽑힌 자리 */
@@ -194,25 +194,25 @@
 }
 
 .cards-slot.is-empty {
-  border: 2px dashed rgba(232, 198, 111, 0.3);
+  border: 2px dashed rgba(var(--pc-232-198-111, 232, 198, 111), 0.3);
 }
 
 .cards-slot.is-taken {
   border: 2px solid var(--d-gold);
-  background: linear-gradient(180deg, #faf4e6, #eadfc4);
-  box-shadow: 0 0 26px rgba(232, 198, 111, 0.32);
+  background: linear-gradient(180deg, var(--pc-faf4e6, #faf4e6), var(--pc-eadfc4, #eadfc4));
+  box-shadow: 0 0 26px rgba(var(--pc-232-198-111, 232, 198, 111), 0.32);
   animation: cards-taken-in 520ms ease-out both;
 }
 
 .cards-slot-num {
   font-weight: 800;
   line-height: 1;
-  color: rgba(232, 198, 111, 0.55);
+  color: rgba(var(--pc-232-198-111, 232, 198, 111), 0.55);
   font-variant-numeric: tabular-nums;
 }
 
 .cards-slot.is-taken .cards-slot-num {
-  color: #9a7322;
+  color: var(--pc-9a7322, #9a7322);
 }
 
 .cards-slot-name {
@@ -310,7 +310,7 @@
 .cards-row-wait {
   font-size: 40px;
   font-weight: 800;
-  color: rgba(232, 198, 111, 0.3);
+  color: rgba(var(--pc-232-198-111, 232, 198, 111), 0.3);
 }
 
 .cards-row.is-pending .cards-row-wait {
@@ -341,7 +341,7 @@
   inset: 0;
   z-index: 40;
   pointer-events: none;
-  background: radial-gradient(55% 60% at 50% 56%, rgba(4, 6, 11, 0.55), rgba(4, 6, 11, 0.93));
+  background: radial-gradient(55% 60% at 50% 56%, rgba(var(--pc-4-6-11, 4, 6, 11), 0.55), rgba(var(--pc-4-6-11, 4, 6, 11), 0.93));
 }
 
 .cards-big {
@@ -358,7 +358,7 @@
   inset: 0;
   overflow: hidden;
   border-radius: 22px;
-  background: radial-gradient(120% 80% at 50% 0%, #fffaf0, #f4e9d0 60%, #e7d7b3);
+  background: radial-gradient(120% 80% at 50% 0%, var(--pc-fffaf0, #fffaf0), var(--pc-f4e9d0, #f4e9d0) 60%, var(--pc-e7d7b3, #e7d7b3));
   color: var(--d-face-ink);
   transition: box-shadow 500ms;
 }
@@ -366,11 +366,11 @@
 .cards-face-frame {
   position: absolute;
   inset: 14px;
-  border: 2px solid #c9a24a;
+  border: 2px solid var(--pc-c9a24a, #c9a24a);
   border-radius: 14px;
   box-shadow:
-    inset 0 0 0 6px #f7eedb,
-    inset 0 0 0 7px rgba(201, 162, 74, 0.5);
+    inset 0 0 0 6px var(--pc-f7eedb, #f7eedb),
+    inset 0 0 0 7px rgba(var(--pc-201-162-74, 201, 162, 74), 0.5);
 }
 
 .cards-face-band,
@@ -391,7 +391,7 @@
   font-size: 30px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: #8f6f2a;
+  color: var(--pc-8f6f2a, #8f6f2a);
 }
 
 .cards-face-crest {
@@ -400,7 +400,7 @@
   font-size: 62px;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #9a7322;
+  color: var(--pc-9a7322, #9a7322);
 }
 
 .cards-face-prize {
@@ -410,7 +410,7 @@
   font-size: 28px;
   font-weight: 700;
   line-height: 1.3;
-  color: #4a557e;
+  color: var(--pc-4a557e, #4a557e);
 }
 
 .cards-face-plate {
@@ -418,7 +418,7 @@
   height: 22%;
   left: 30px;
   right: 30px;
-  border-top: 2px solid rgba(201, 162, 74, 0.55);
+  border-top: 2px solid rgba(var(--pc-201-162-74, 201, 162, 74), 0.55);
 }
 
 .cards-face-name {
@@ -426,7 +426,7 @@
   line-height: 1;
   letter-spacing: -0.02em;
   white-space: nowrap;
-  color: #121935;
+  color: var(--pc-121935, #121935);
   animation: cards-name-in 640ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
@@ -434,15 +434,15 @@
   width: 72%;
   height: 40%;
   border-radius: 12px;
-  background: linear-gradient(90deg, rgba(201, 162, 74, 0.14), rgba(201, 162, 74, 0.45), rgba(201, 162, 74, 0.14));
+  background: linear-gradient(90deg, rgba(var(--pc-201-162-74, 201, 162, 74), 0.14), rgba(var(--pc-201-162-74, 201, 162, 74), 0.45), rgba(var(--pc-201-162-74, 201, 162, 74), 0.14));
   background-size: 200% 100%;
   animation: cards-shimmer 900ms linear infinite;
 }
 
 .cards-big.is-revealed .cards-face {
   box-shadow:
-    0 0 0 3px #ffe7ad,
-    0 0 90px rgba(255, 217, 138, 0.6);
+    0 0 0 3px var(--pc-ffe7ad, #ffe7ad),
+    0 0 90px rgba(var(--pc-255-217-138, 255, 217, 138), 0.6);
 }
 
 @keyframes cards-name-in {
@@ -486,9 +486,9 @@
   left: -2px;
   right: -2px;
   border-radius: 0 0 46% 46% / 0 0 100% 100%;
-  background: linear-gradient(180deg, #fff3cf 0%, #e3c47a 30%, #b8913c 70%, #7d5f22 100%);
+  background: linear-gradient(180deg, var(--pc-fff3cf, #fff3cf) 0%, var(--pc-e3c47a, #e3c47a) 30%, var(--pc-b8913c, #b8913c) 70%, var(--pc-7d5f22, #7d5f22) 100%);
   box-shadow:
-    inset 0 -6px 10px rgba(80, 58, 14, 0.35),
+    inset 0 -6px 10px rgba(var(--pc-80-58-14, 80, 58, 14), 0.35),
     0 18px 24px rgba(0, 0, 0, 0.5);
 }
 

@@ -17,6 +17,7 @@ import QuestionsTab from './tabs/QuestionsTab.tsx';
 import SettingsTab from './tabs/SettingsTab.tsx';
 import WinsTab from './tabs/WinsTab.tsx';
 
+import { useEdition } from '../lib/theme.ts';
 import './admin.css';
 
 // 주소의 ?key=…는 처음 한 번만 읽습니다(StrictMode에서 두 번 불려도 같은 값).
@@ -174,6 +175,7 @@ function Shell({ rt, view, adminKey }: { rt: Realtime<AdminView>; view: AdminVie
   useEffect(() => {
     document.title = `관리 · ${view.settings.title}`;
   }, [view.settings.title]);
+  useEdition(view.settings.edition);
 
   const api = useMemo<AdminApi>(
     () => ({ view, readOnly, online, adminKey, send, pending, toast, goTab, backup }),

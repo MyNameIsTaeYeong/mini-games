@@ -113,7 +113,7 @@
   border-radius: 10px;
   border: 1px solid var(--line);
   overflow: hidden;
-  background: #0d1324;
+  background: var(--pc-0d1324, #0d1324);
 }
 
 .ad-thumb img {
@@ -135,7 +135,7 @@
   display: grid;
   place-items: center;
   height: 26px;
-  background: rgba(9, 13, 23, 0.8);
+  background: rgba(var(--pc-9-13-23, 9, 13, 23), 0.8);
   color: var(--ink);
   font-size: 12px;
   font-weight: 750;
@@ -255,7 +255,7 @@ fieldset:disabled .ad-thumb-up {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #4a5170;
+  background: var(--pc-4a5170, #4a5170);
 }
 
 .ad-online.is-on {

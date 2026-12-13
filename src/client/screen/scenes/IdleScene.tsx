@@ -62,17 +62,17 @@ export default function IdleScene({ view }: SceneProps) {
         <svg className="idle-ticket-shape" viewBox={`0 0 ${T_W} ${T_H}`} aria-hidden>
           <defs>
             <linearGradient id="idle-ticket-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#1d2848" />
-              <stop offset="1" stopColor="#111830" />
+              <stop offset="0" style={{ stopColor: 'var(--pc-1d2848, #1d2848)' }} />
+              <stop offset="1" style={{ stopColor: 'var(--pc-111830, #111830)' }} />
             </linearGradient>
             <linearGradient id="idle-ticket-line" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#f3dc9a" />
-              <stop offset="0.5" stopColor="#c9a24a" />
-              <stop offset="1" stopColor="#f0d58b" />
+              <stop offset="0" style={{ stopColor: 'var(--pc-f3dc9a, #f3dc9a)' }} />
+              <stop offset="0.5" style={{ stopColor: 'var(--pc-c9a24a, #c9a24a)' }} />
+              <stop offset="1" style={{ stopColor: 'var(--pc-f0d58b, #f0d58b)' }} />
             </linearGradient>
           </defs>
           <path d={TICKET_PATH} fill="url(#idle-ticket-fill)" stroke="url(#idle-ticket-line)" strokeWidth="2" strokeOpacity="0.75" />
-          <line x1={T_N + 14} y1={T_CUT} x2={T_W - T_N - 14} y2={T_CUT} stroke="#e8c66f" strokeOpacity="0.45" strokeWidth="2" strokeDasharray="2 12" strokeLinecap="round" />
+          <line x1={T_N + 14} y1={T_CUT} x2={T_W - T_N - 14} y2={T_CUT} style={{ stroke: 'var(--gold)' }} strokeOpacity="0.45" strokeWidth="2" strokeDasharray="2 12" strokeLinecap="round" />
         </svg>
         <div className="idle-ticket-main" style={{ height: T_CUT }}>
           <JoinQr size={380} showUrl={false} className="idle-qr" />

@@ -7,6 +7,7 @@ import { forgetAdminKey, takeAdminKey } from '../lib/storage.ts';
 import { sfx } from './sfx.ts';
 import { Stage } from './Stage.tsx';
 import { EditionContext } from './edition.ts';
+import { useEdition } from '../lib/theme.ts';
 
 import './screen.css';
 
@@ -59,6 +60,7 @@ export default function ScreenApp() {
   useEffect(() => {
     if (brand) document.title = `발표 · ${brand}`;
   }, [brand]);
+  useEdition(view?.edition);
 
   // 관리자 화면의 음량 · 음소거를 그대로 따릅니다.
   const volume = view?.sound.volume;

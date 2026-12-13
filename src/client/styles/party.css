@@ -1,0 +1,192 @@
+/*
+ * 파티 경품추첨 화면(2026-12-13) — 겨울파티 초대장(ssc-pass /party/2026-winter)의 디자인을 따릅니다.
+ * <html data-edition="party"> 일 때만 적용돼요(src/client/lib/theme.ts). 송년회 화면은 그대로입니다.
+ *
+ *   · 바탕은 붉은 벨벳 커튼과 그 그늘의 밤색, 가운데 둥글게 번지는 붉은 조명, 위쪽에 작은 별.
+ *   · 포인트 색은 남색 시상식의 금색 대신 포스터 제목 글씨의 장미금(#e9c4a4).
+ *   · 제목은 명조(Noto Serif KR). 숫자 · 버튼 · 표처럼 빨리 읽어야 하는 글자는 그대로 고딕.
+ *   · 빛은 둥글게만 — 초대장처럼 곧은 빛살(무대 빔)은 그리지 않습니다.
+ *   · 금색 · 남색 하나하나는 party-palette.css(scripts/party-palette.ts 가 만듦)가 바꿉니다.
+ */
+
+html[data-edition='party'] {
+  --bg: #120304;
+  --bg-2: #1b0507;
+  --panel: #2a0a0d;
+  --panel-2: #3a0e12;
+  --line: rgba(233, 196, 164, 0.16);
+  --ink: #f6eadf;
+  --ink-2: #dcc6b6;
+  --muted: #a98b7e;
+  --gold: #e9c4a4;
+  --gold-2: #c99a78;
+  --gold-deep: #8a5a3d;
+  --gold-ink: #2a0709;
+
+  --velvet-dark: #3a0508;
+  --velvet: #6a0b11;
+  --velvet-lit: #8f141a;
+  --rose-metal: linear-gradient(180deg, #fff0e2 0%, #ecc6a3 52%, #b9845e 100%);
+  --serif: 'Noto Serif KR', 'AppleMyungjo', 'Nanum Myeongjo', 'Batang', serif;
+}
+
+html[data-edition='party'] body {
+  background: var(--bg);
+}
+
+/* ───────── 발표용 화면 ───────── */
+
+html[data-edition='party'] body:has(.sc-root),
+html[data-edition='party'] .sc-viewport:not(.sc-viewport--overlay) {
+  background: #0b0102;
+}
+
+/* 무대: 벨벳 커튼(세로 주름) · 양옆과 위아래 그늘 · 가운데 둥근 붉은 조명 */
+html[data-edition='party'] .sc-viewport:not(.sc-viewport--overlay) > .sc-stage {
+  background:
+    radial-gradient(700px 600px at 50% 40%, rgba(226, 57, 44, 0.4), rgba(143, 20, 26, 0.2) 48%, rgba(143, 20, 26, 0) 74%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0) 17%, rgba(0, 0, 0, 0) 83%, rgba(0, 0, 0, 0.7) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 28%, rgba(0, 0, 0, 0) 64%, rgba(0, 0, 0, 0.8) 100%),
+    repeating-linear-gradient(90deg, #1f0305 0, #370609 24px, #47080c 36px, #370609 48px, #1f0305 72px),
+    #120304;
+}
+
+/* 위쪽 하늘의 작은 별 + 가장자리 그늘(장면보다 아래 층) */
+html[data-edition='party'] .sc-viewport:not(.sc-viewport--overlay) > .sc-stage::before {
+  background:
+    radial-gradient(circle 2.2px at 1789px 280px, rgba(255, 241, 220, 0.7), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 2.6px at 1691px 196px, rgba(255, 241, 220, 0.55), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 2.6px at 536px 428px, rgba(255, 241, 220, 0.55), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.5px at 1207px 380px, rgba(255, 241, 220, 0.55), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.8px at 1231px 403px, rgba(255, 241, 220, 0.7), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 286px 214px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.8px at 666px 383px, rgba(255, 241, 220, 0.7), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 2.2px at 1500px 408px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 923px 196px, rgba(255, 241, 220, 0.85), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.8px at 270px 62px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 2.2px at 42px 301px, rgba(255, 241, 220, 0.55), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 440px 159px, rgba(255, 241, 220, 0.55), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 1872px 367px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 1201px 70px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.8px at 143px 99px, rgba(255, 241, 220, 0.85), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 2.2px at 420px 324px, rgba(255, 241, 220, 0.7), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 2.6px at 1678px 247px, rgba(255, 241, 220, 0.85), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.5px at 1295px 228px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 2.2px at 262px 411px, rgba(255, 241, 220, 0.55), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.5px at 271px 220px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.8px at 325px 359px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.5px at 370px 403px, rgba(255, 241, 220, 0.85), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 1045px 173px, rgba(255, 241, 220, 0.55), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 1866px 104px, rgba(255, 241, 220, 0.55), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 2.6px at 1323px 263px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 339px 330px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.5px at 136px 135px, rgba(255, 241, 220, 0.85), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 2.6px at 1144px 232px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 2.6px at 1476px 169px, rgba(255, 241, 220, 0.55), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 1141px 413px, rgba(255, 241, 220, 0.55), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.5px at 880px 256px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 399px 353px, rgba(255, 241, 220, 0.7), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 1377px 256px, rgba(255, 241, 220, 0.85), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 2.6px at 193px 391px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(130% 120% at 50% 45%, transparent 55%, rgba(8, 1, 2, 0.55) 100%);
+}
+
+html[data-edition='party'] .sc-beams {
+  display: none;
+}
+
+/* 제목은 명조 */
+html[data-edition='party'] :is(
+    .idle-title,
+    .idle-year,
+    .idle-subtitle,
+    .prize-name,
+    .prize-game-name,
+    .fin-title,
+    .fin-thanks-title,
+    .cred-head-title,
+    .cred-end-year,
+    .cred-end-title,
+    .lb-title,
+    .lupi-top-title,
+    .nsec-top-title,
+    .mara-title,
+    .mara-setup-title,
+    .mara-finish-title,
+    .door-lobby-title,
+    .door-final-title,
+    .cards-headline,
+    .sc-gate-title,
+    .sc-fallback-title
+  ) {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* 대기 화면 제목: 포스터 제목처럼 장미금 금속 글씨 */
+html[data-edition='party'] .idle-year {
+  font-weight: 300;
+  background: var(--rose-metal);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+html[data-edition='party'] .idle-title {
+  font-weight: 500;
+  background: var(--rose-metal);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.45));
+}
+
+/* 날짜는 포스터처럼 장미금 리본 */
+html[data-edition='party'] .idle-date {
+  justify-self: start;
+  padding: 6px 46px 8px;
+  background: linear-gradient(180deg, #f4dcc6 0%, #e2b896 55%, #c99572 100%);
+  color: #3a0b0e;
+  font-weight: 700;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 50%, 100% 100%, 0 100%, 22px 50%);
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.4));
+}
+
+/* ───────── 휴대폰 ───────── */
+
+html[data-edition='party'] .pl-app {
+  background:
+    radial-gradient(circle 1.8px at 217px 116px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 261px 97px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.8px at 300px 93px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.8px at 312px 26px, rgba(255, 241, 220, 0.85), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.5px at 246px 106px, rgba(255, 241, 220, 0.7), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 328px 167px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.8px at 128px 162px, rgba(255, 241, 220, 0.55), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 105px 79px, rgba(255, 241, 220, 0.55), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.8px at 385px 145px, rgba(255, 241, 220, 0.85), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 77px 71px, rgba(255, 241, 220, 0.85), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.2px at 384px 100px, rgba(255, 241, 220, 0.85), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.5px at 297px 174px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.8px at 52px 60px, rgba(255, 241, 220, 0.85), rgba(255, 241, 220, 0)),
+    radial-gradient(circle 1.5px at 119px 136px, rgba(255, 241, 220, 0.95), rgba(255, 241, 220, 0)),
+    radial-gradient(120% 46% at 50% -6%, rgba(226, 57, 44, 0.32) 0%, rgba(143, 20, 26, 0.14) 45%, rgba(143, 20, 26, 0) 70%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 12%, rgba(0, 0, 0, 0) 88%, rgba(0, 0, 0, 0.55) 100%),
+    linear-gradient(180deg, rgba(18, 3, 4, 0) 0%, #120304 62%),
+    repeating-linear-gradient(90deg, #200305 0, #34060a 12px, #42080c 19px, #34060a 26px, #200305 38px);
+}
+
+html[data-edition='party'] .pl-brand {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--gold);
+}
+
+/* ───────── 관리자 ───────── */
+
+html[data-edition='party'] .ad-top-title {
+  font-family: var(--serif);
+  font-weight: 600;
+  color: var(--gold);
+}

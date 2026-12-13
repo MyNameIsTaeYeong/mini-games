@@ -2,6 +2,8 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/base.css';
+import './styles/party-palette.css';
+import './styles/party.css';
 
 const path = location.pathname.replace(/\/+$/, '') || '/';
 const App =

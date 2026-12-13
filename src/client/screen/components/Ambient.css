@@ -14,7 +14,7 @@
   width: var(--s);
   height: var(--s);
   border-radius: 50%;
-  background: radial-gradient(circle, #fff3cf 0%, rgba(232, 198, 111, 0.75) 38%, rgba(232, 198, 111, 0) 70%);
+  background: radial-gradient(circle, var(--pc-fff3cf, #fff3cf) 0%, rgba(var(--pc-232-198-111, 232, 198, 111), 0.75) 38%, rgba(var(--pc-232-198-111, 232, 198, 111), 0) 70%);
   opacity: 0;
   animation: sc-dust-rise var(--d) linear var(--delay) infinite;
   will-change: transform, opacity;
@@ -55,12 +55,12 @@
   transform-origin: 50% 0;
   background: conic-gradient(
     from 166deg at 50% 0%,
-    rgba(255, 233, 180, 0) 0deg,
-    rgba(255, 233, 180, 0.11) 11deg,
-    rgba(255, 233, 180, 0.13) 14deg,
-    rgba(255, 233, 180, 0.11) 17deg,
-    rgba(255, 233, 180, 0) 28deg,
-    rgba(255, 233, 180, 0) 360deg
+    rgba(var(--pc-255-233-180, 255, 233, 180), 0) 0deg,
+    rgba(var(--pc-255-233-180, 255, 233, 180), 0.11) 11deg,
+    rgba(var(--pc-255-233-180, 255, 233, 180), 0.13) 14deg,
+    rgba(var(--pc-255-233-180, 255, 233, 180), 0.11) 17deg,
+    rgba(var(--pc-255-233-180, 255, 233, 180), 0) 28deg,
+    rgba(var(--pc-255-233-180, 255, 233, 180), 0) 360deg
   );
   -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 88%);
   mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 88%);

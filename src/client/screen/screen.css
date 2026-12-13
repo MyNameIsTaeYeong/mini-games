@@ -2,7 +2,7 @@
 
 body:has(.sc-root) {
   overflow: hidden;
-  background: #070a13;
+  background: var(--pc-070a13, #070a13);
   cursor: none; /* 프로젝터 화면에 마우스 커서가 보이지 않게(움직이면 잠깐 보임) */
 }
 
@@ -17,7 +17,7 @@ body:has(.sc-keyerror) {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: linear-gradient(180deg, #0c1121 0%, #090d19 50%, #070a13 100%);
+  background: linear-gradient(180deg, var(--pc-0c1121, #0c1121) 0%, var(--pc-090d19, #090d19) 50%, var(--pc-070a13, #070a13) 100%);
 }
 
 .sc-stage {
@@ -30,9 +30,9 @@ body:has(.sc-keyerror) {
   overflow: hidden;
   color: var(--ink);
   background:
-    radial-gradient(1200px 700px at 50% -10%, rgba(232, 198, 111, 0.12), transparent 65%),
+    radial-gradient(1200px 700px at 50% -10%, rgba(var(--pc-232-198-111, 232, 198, 111), 0.12), transparent 65%),
     radial-gradient(900px 600px at 50% 120%, rgba(90, 120, 255, 0.07), transparent 70%),
-    linear-gradient(180deg, #0c1121 0%, #0a0e1a 50%, #070a13 100%);
+    linear-gradient(180deg, var(--pc-0c1121, #0c1121) 0%, var(--pc-0a0e1a, #0a0e1a) 50%, var(--pc-070a13, #070a13) 100%);
   font-size: 32px;
   letter-spacing: -0.01em;
 }
@@ -42,7 +42,7 @@ body:has(.sc-keyerror) {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(130% 120% at 50% 45%, transparent 55%, rgba(2, 4, 9, 0.5) 100%);
+  background: radial-gradient(130% 120% at 50% 45%, transparent 55%, rgba(var(--pc-2-4-9, 2, 4, 9), 0.5) 100%);
   pointer-events: none;
 }
 
@@ -158,9 +158,9 @@ body:has(.sc-keyerror) {
 .sc-retry {
   margin-top: 24px;
   padding: 14px 32px;
-  border: 1px solid rgba(232, 198, 111, 0.4);
+  border: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.4);
   border-radius: 999px;
-  background: rgba(23, 31, 54, 0.8);
+  background: rgba(var(--pc-23-31-54, 23, 31, 54), 0.8);
   color: var(--ink-2);
   font-size: 28px;
   opacity: 0;
@@ -183,8 +183,8 @@ body:has(.sc-keyerror) {
   gap: 14px;
   padding: 14px 28px 14px 22px;
   border-radius: 999px;
-  background: rgba(10, 14, 26, 0.88);
-  border: 1px solid rgba(255, 181, 71, 0.35);
+  background: rgba(var(--pc-10-14-26, 10, 14, 26), 0.88);
+  border: 1px solid rgba(var(--pc-255-181-71, 255, 181, 71), 0.35);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
   color: var(--ink-2);
   font-size: 26px;
@@ -196,8 +196,8 @@ body:has(.sc-keyerror) {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #ffb547;
-  box-shadow: 0 0 12px rgba(255, 181, 71, 0.8);
+  background: var(--pc-ffb547, #ffb547);
+  box-shadow: 0 0 12px rgba(var(--pc-255-181-71, 255, 181, 71), 0.8);
   animation: sc-pulse 1.2s ease-in-out infinite;
 }
 
@@ -226,15 +226,15 @@ body:has(.sc-keyerror) {
   padding: 12px 22px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
-  background: rgba(10, 14, 26, 0.86);
+  background: rgba(var(--pc-10-14-26, 10, 14, 26), 0.86);
   color: var(--ink-2);
   font-size: 24px;
   font-weight: 600;
 }
 
 .sc-opbar button.is-warn {
-  border-color: rgba(255, 181, 71, 0.5);
-  color: #ffd08a;
+  border-color: rgba(var(--pc-255-181-71, 255, 181, 71), 0.5);
+  color: var(--pc-ffd08a, #ffd08a);
 }
 
 .sc-opbar kbd {
@@ -252,7 +252,7 @@ body:has(.sc-keyerror) {
   position: fixed;
   inset: 0;
   z-index: 200;
-  background: radial-gradient(70% 70% at 50% 45%, rgba(10, 14, 26, 0.6), rgba(4, 6, 11, 0.92));
+  background: radial-gradient(70% 70% at 50% 45%, rgba(var(--pc-10-14-26, 10, 14, 26), 0.6), rgba(var(--pc-4-6-11, 4, 6, 11), 0.92));
   backdrop-filter: blur(10px);
 }
 
@@ -270,8 +270,8 @@ body:has(.sc-keyerror) {
   padding: 76px 88px 60px;
   transform: translate(-50%, -50%);
   border-radius: 40px;
-  background: linear-gradient(180deg, rgba(27, 36, 64, 0.97), rgba(15, 21, 39, 0.97));
-  border: 1px solid rgba(232, 198, 111, 0.3);
+  background: linear-gradient(180deg, rgba(var(--pc-27-36-64, 27, 36, 64), 0.97), rgba(var(--pc-15-21-39, 15, 21, 39), 0.97));
+  border: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.3);
   box-shadow:
     0 50px 140px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -313,19 +313,19 @@ body:has(.sc-keyerror) {
 .sc-gate-main {
   height: 116px;
   border: 0;
-  background: linear-gradient(180deg, #f6df9c 0%, #e2bd62 50%, #c99f45 100%);
+  background: linear-gradient(180deg, var(--pc-f6df9c, #f6df9c) 0%, var(--pc-e2bd62, #e2bd62) 50%, var(--pc-c99f45, #c99f45) 100%);
   color: var(--gold-ink);
   font-size: 40px;
   letter-spacing: -0.02em;
   box-shadow:
-    0 16px 44px rgba(232, 198, 111, 0.25),
+    0 16px 44px rgba(var(--pc-232-198-111, 232, 198, 111), 0.25),
     inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 .sc-gate-main:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 22px 54px rgba(232, 198, 111, 0.35),
+    0 22px 54px rgba(var(--pc-232-198-111, 232, 198, 111), 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
@@ -345,7 +345,7 @@ body:has(.sc-keyerror) {
 .sc-gate-main:focus-visible,
 .sc-gate-sub:focus-visible,
 .sc-keyerror button:focus-visible {
-  outline: 4px solid rgba(232, 198, 111, 0.7);
+  outline: 4px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.7);
   outline-offset: 4px;
 }
 
@@ -368,7 +368,7 @@ body:has(.sc-keyerror) {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #ffb547;
+  background: var(--pc-ffb547, #ffb547);
   animation: sc-pulse 1.2s ease-in-out infinite;
 }
 
@@ -405,9 +405,9 @@ body:has(.sc-keyerror) {
 .sc-keyerror button {
   margin-top: 16px;
   padding: 22px 44px;
-  border: 1px solid rgba(232, 198, 111, 0.45);
+  border: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.45);
   border-radius: 999px;
-  background: rgba(23, 31, 54, 0.9);
+  background: rgba(var(--pc-23-31-54, 23, 31, 54), 0.9);
   color: var(--ink);
   font-size: 30px;
   font-weight: 700;

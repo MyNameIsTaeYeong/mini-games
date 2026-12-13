@@ -40,7 +40,8 @@ const imageUrl = (prize: Prize | undefined) => (prize?.imageId ? `/img/${encodeU
 const DONE = '참여 완료! 앞 화면을 봐 주세요';
 
 export function playerView(engine: Engine, token: string | null): PlayerView {
-  return { ...playerBody(engine, token), brand: EDITIONS[engine.data.settings.edition].brand };
+  const edition = engine.data.settings.edition;
+  return { ...playerBody(engine, token), brand: EDITIONS[edition].brand, edition };
 }
 
 function playerBody(engine: Engine, token: string | null): PlayerViewBody {

@@ -88,8 +88,8 @@
   z-index: 3;
   background: transparent;
   text-shadow:
-    0 2px 10px rgba(4, 6, 12, 0.9),
-    0 0 3px rgba(4, 6, 12, 0.9);
+    0 2px 10px rgba(var(--pc-4-6-12, 4, 6, 12), 0.9),
+    0 0 3px rgba(var(--pc-4-6-12, 4, 6, 12), 0.9);
   animation: mara-fade-in 500ms ease-out both;
 }
 
@@ -98,7 +98,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 22px 0 20px;
-  border-bottom: 1px solid rgba(232, 198, 111, 0.28);
+  border-bottom: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.28);
 }
 
 .mara-board-title {
@@ -136,7 +136,7 @@
   left: 4px;
   right: 4px;
   height: 0;
-  border-top: 2px dashed rgba(232, 198, 111, 0.55);
+  border-top: 2px dashed rgba(var(--pc-232-198-111, 232, 198, 111), 0.55);
 }
 
 
@@ -157,7 +157,7 @@
   gap: 10px;
   padding: 0 12px 0 6px;
   border-radius: 11px;
-  background: rgba(6, 9, 18, 0.3);
+  background: rgba(var(--pc-6-9-18, 6, 9, 18), 0.3);
   box-shadow: inset 5px 0 0 var(--hl);
   transition:
     transform 520ms cubic-bezier(0.22, 0.9, 0.24, 1),
@@ -167,7 +167,7 @@
 }
 
 .mara-row.is-hl {
-  background: rgba(6, 9, 18, 0.45);
+  background: rgba(var(--pc-6-9-18, 6, 9, 18), 0.45);
 }
 
 .mara-row.is-leaving {
@@ -180,29 +180,29 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgba(38, 48, 79, 0.75);
+  background: rgba(var(--pc-38-48-79, 38, 48, 79), 0.75);
   color: var(--ink-2);
   font-size: 17px;
   font-weight: 800;
 }
 
 .mara-row.is-prize .mara-row-rank {
-  background: #26304f;
+  background: var(--pc-26304f, #26304f);
   color: var(--gold);
 }
 
 .mara-row.r1 .mara-row-rank {
-  background: linear-gradient(180deg, #f8e19c, #c9a24a);
+  background: linear-gradient(180deg, var(--pc-f8e19c, #f8e19c), var(--pc-c9a24a, #c9a24a));
   color: #241b08;
 }
 
 .mara-row.r2 .mara-row-rank {
   background: linear-gradient(180deg, #f2f4f8, #aab3c5);
-  color: #1a1f2c;
+  color: var(--pc-1a1f2c, #1a1f2c);
 }
 
 .mara-row.r3 .mara-row-rank {
-  background: linear-gradient(180deg, #f2c08f, #b8763f);
+  background: linear-gradient(180deg, var(--pc-f2c08f, #f2c08f), #b8763f);
   color: #2a1606;
 }
 
@@ -256,7 +256,7 @@
   padding: 9px 18px;
   border: 2px solid var(--c);
   border-radius: 16px;
-  background: #0d1222;
+  background: var(--pc-0d1222, #0d1222);
   color: var(--ink);
   font-size: 28px;
   font-weight: 600;
@@ -289,7 +289,7 @@
   border-radius: 18px;
   font-size: 34px;
   line-height: 1.2;
-  background: #15142a;
+  background: var(--pc-15142a, #15142a);
   box-shadow:
     0 14px 40px rgba(0, 0, 0, 0.55),
     0 0 0 5px color-mix(in srgb, var(--c) 28%, transparent),
@@ -307,7 +307,7 @@
   margin: 0 0.06em;
   border-radius: 0.22em;
   background: var(--c);
-  color: #0b0f1a;
+  color: var(--pc-0b0f1a, #0b0f1a);
   font-weight: 800;
   line-height: inherit;
   white-space: nowrap;
@@ -323,7 +323,7 @@
 }
 
 .mara-cap.is-big .mara-cap-tail {
-  background: #15142a;
+  background: var(--pc-15142a, #15142a);
 }
 
 .tail-bottom .mara-cap-tail {
@@ -372,7 +372,7 @@
   color: var(--gold);
   text-shadow:
     0 6px 0 rgba(0, 0, 0, 0.25),
-    0 0 80px rgba(232, 198, 111, 0.35);
+    0 0 80px rgba(var(--pc-232-198-111, 232, 198, 111), 0.35);
   animation: mara-count 950ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 
@@ -384,7 +384,7 @@
 
 .mara-count-text.is-go {
   font-size: 190px;
-  color: #fff7df;
+  color: var(--pc-fff7df, #fff7df);
   animation: mara-go 1100ms ease-out both;
 }
 
@@ -403,8 +403,8 @@
   align-items: center;
   padding: 30px 26px 34px;
   border-radius: 24px;
-  background: linear-gradient(180deg, rgba(25, 33, 58, 0.94), rgba(14, 19, 36, 0.94));
-  border: 1px solid rgba(232, 198, 111, 0.32);
+  background: linear-gradient(180deg, rgba(var(--pc-25-33-58, 25, 33, 58), 0.94), rgba(var(--pc-14-19-36, 14, 19, 36), 0.94));
+  border: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.32);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
   animation: mara-fade-in 500ms ease-out both;
 }
@@ -467,8 +467,8 @@
   translate: -50% -50%;
   padding: 18px 34px;
   border-radius: 999px;
-  background: rgba(13, 18, 34, 0.75);
-  border: 1px solid rgba(232, 198, 111, 0.3);
+  background: rgba(var(--pc-13-18-34, 13, 18, 34), 0.75);
+  border: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.3);
   font-size: 30px;
   font-weight: 700;
   color: var(--ink-2);
@@ -552,7 +552,7 @@
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.03em;
-  background: linear-gradient(180deg, #fff3c8 10%, #e8c66f 55%, #b38a36 100%);
+  background: linear-gradient(180deg, var(--pc-fff3c8, #fff3c8) 10%, var(--pc-e8c66f, #e8c66f) 55%, var(--pc-b38a36, #b38a36) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -596,7 +596,7 @@
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.04em;
-  background: linear-gradient(180deg, #fff6d8 0%, #e8c66f 60%, #b38a36 100%);
+  background: linear-gradient(180deg, var(--pc-fff6d8, #fff6d8) 0%, var(--pc-e8c66f, #e8c66f) 60%, var(--pc-b38a36, #b38a36) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -629,7 +629,7 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  border: 2px solid rgba(232, 198, 111, 0.6);
+  border: 2px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.6);
   color: var(--gold);
   font-size: 26px;
   font-weight: 800;
@@ -642,8 +642,8 @@
   margin-top: 18px;
   padding: 18px 34px;
   border-radius: 22px;
-  background: rgba(23, 31, 54, 0.85);
-  border: 1px solid rgba(232, 198, 111, 0.35);
+  background: rgba(var(--pc-23-31-54, 23, 31, 54), 0.85);
+  border: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.35);
   text-align: left;
   animation: mara-fade-in 700ms 800ms ease-out both;
 }
@@ -678,7 +678,7 @@
   inset: 0;
   z-index: 6;
   background:
-    radial-gradient(900px 520px at 38% 34%, rgba(232, 198, 111, 0.16), transparent 70%),
+    radial-gradient(900px 520px at 38% 34%, rgba(var(--pc-232-198-111, 232, 198, 111), 0.16), transparent 70%),
     radial-gradient(700px 500px at 80% 70%, rgba(90, 120, 255, 0.08), transparent 70%);
 }
 
@@ -748,7 +748,7 @@
   height: var(--h);
   padding-top: 22px;
   border-radius: 18px 18px 0 0;
-  background: linear-gradient(180deg, #27325a 0%, #1a2242 100%);
+  background: linear-gradient(180deg, var(--pc-27325a, #27325a) 0%, var(--pc-1a2242, #1a2242) 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-bottom: 0;
   transform-origin: bottom;
@@ -767,7 +767,7 @@
 }
 
 .mara-stand.s1 {
-  --medal: linear-gradient(90deg, #c9a24a, #f8e19c, #c9a24a);
+  --medal: linear-gradient(90deg, var(--pc-c9a24a, #c9a24a), var(--pc-f8e19c, #f8e19c), var(--pc-c9a24a, #c9a24a));
 }
 
 .mara-stand.s2 {
@@ -775,7 +775,7 @@
 }
 
 .mara-stand.s3 {
-  --medal: linear-gradient(90deg, #a5642f, #f2c08f, #a5642f);
+  --medal: linear-gradient(90deg, #a5642f, var(--pc-f2c08f, #f2c08f), #a5642f);
 }
 
 .mara-block-rank {
@@ -827,7 +827,7 @@
 
 .mara-stand.s1 .mara-winner-name {
   font-size: 66px;
-  color: #fff3cc;
+  color: var(--pc-fff3cc, #fff3cc);
 }
 
 .mara-winner-meta {
@@ -863,8 +863,8 @@
   gap: 14px;
   padding: 13px 22px;
   border-radius: 18px;
-  background: rgba(23, 31, 54, 0.9);
-  border: 1px solid rgba(232, 198, 111, 0.22);
+  background: rgba(var(--pc-23-31-54, 23, 31, 54), 0.9);
+  border: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.22);
   animation: mara-slide 560ms var(--d) cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
@@ -922,7 +922,7 @@
   gap: 12px;
   padding: 8px 22px;
   border-radius: 13px;
-  background: rgba(23, 31, 54, 0.62);
+  background: rgba(var(--pc-23-31-54, 23, 31, 54), 0.62);
   animation: mara-slide 480ms var(--d) cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 

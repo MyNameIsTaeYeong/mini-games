@@ -15,7 +15,7 @@
   width: 720px;
   height: 720px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 240, 200, 0.42) 0%, rgba(232, 198, 111, 0.16) 32%, rgba(232, 198, 111, 0) 66%);
+  background: radial-gradient(circle, rgba(var(--pc-255-240-200, 255, 240, 200), 0.42) 0%, rgba(var(--pc-232-198-111, 232, 198, 111), 0.16) 32%, rgba(var(--pc-232-198-111, 232, 198, 111), 0) 66%);
   opacity: 0;
   animation: celebrate-flash 900ms ease-out forwards;
 }
@@ -53,22 +53,22 @@
 }
 
 .celebrate-bit.gold {
-  background: linear-gradient(90deg, #fff1bf, var(--gold) 45%, var(--gold-2));
+  background: linear-gradient(90deg, var(--pc-fff1bf, #fff1bf), var(--gold) 45%, var(--gold-2));
 }
 
 .celebrate-bit.ivory {
-  background: #fffaf0;
+  background: var(--pc-fffaf0, #fffaf0);
 }
 
 .celebrate-bit.dot.gold {
-  background: radial-gradient(circle at 35% 30%, #fff6d8, var(--gold) 45%, var(--gold-deep));
+  background: radial-gradient(circle at 35% 30%, var(--pc-fff6d8, #fff6d8), var(--gold) 45%, var(--gold-deep));
 }
 
 /* 네 갈래 반짝이 */
 .celebrate-bit.spark {
   animation-name: celebrate-spark;
   clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
-  background: radial-gradient(circle, #fffdf3 0%, #f6e3a8 45%, var(--gold) 100%);
+  background: radial-gradient(circle, #fffdf3 0%, var(--pc-f6e3a8, #f6e3a8) 45%, var(--gold) 100%);
 }
 
 /* 빠르게 퍼진 뒤(0~40%) 천천히 뒤집히며 떨어집니다 */

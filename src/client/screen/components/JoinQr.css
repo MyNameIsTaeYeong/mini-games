@@ -19,7 +19,7 @@
 
 /* QR을 받아 오는 동안: 비어 보이지 않게 은은하게 반짝임 */
 .join-qr-code.is-loading {
-  background: linear-gradient(110deg, #e9e4d8 30%, #fbf8f1 50%, #e9e4d8 70%) 0 0 / 300% 100%;
+  background: linear-gradient(110deg, #e9e4d8 30%, var(--pc-fbf8f1, #fbf8f1) 50%, #e9e4d8 70%) 0 0 / 300% 100%;
   animation: join-qr-wait 1.6s linear infinite;
 }
 

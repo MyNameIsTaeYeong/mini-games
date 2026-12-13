@@ -364,7 +364,7 @@ test('정확히 N초: 누른 뒤 휴대폰에는 내 기록만(순위 · 다른 
   s.advance(NSEC.countdownMs + 7200);
   assert.ok(s.act(a, { type: 'nsec', roundNo: no, ms: 7123, status: 'ok' }).ok);
   const target = s.round<NsecRound>().targetMs;
-  assert.deepEqual(playerView(s.engine, a), { kind: 'done', me: { id: s.idOf(a), name: '참가자1' }, text: '참여 완료! 앞 화면을 봐 주세요', nsec: { ms: 7123, status: 'ok', targetMs: target }, brand: '송년회 추첨' });
+  assert.deepEqual(playerView(s.engine, a), { kind: 'done', me: { id: s.idOf(a), name: '참가자1' }, text: '참여 완료! 앞 화면을 봐 주세요', nsec: { ms: 7123, status: 'ok', targetMs: target }, brand: '송년회 추첨', edition: 'yearend' });
   assert.equal(playerView(s.engine, b).kind, 'nsec'); // 아직 안 누른 사람은 측정 화면
   assert.ok(s.act(b, { type: 'nsec', roundNo: no, ms: null, status: 'hidden' }).ok);
   assert.deepEqual((playerView(s.engine, b) as { nsec?: unknown }).nsec, { ms: null, status: 'hidden', targetMs: target });
@@ -556,7 +556,7 @@ test('기록 전체 초기화: 확인 문구 필요, 참가자 삭제 · 토큰 
   assert.equal(d.questions.at(-1)!.text, '새 문항');
   assert.equal(d.settings.nsec.targetMs, 7770);
   // 초기화 뒤의 입장 화면은 ‘새 서버’가 아니므로 휴대폰은 토큰을 지우고 다시 입장
-  assert.deepEqual(playerView(s.engine, tokens[0]), { kind: 'enter', brand: '송년회 추첨' });
+  assert.deepEqual(playerView(s.engine, tokens[0]), { kind: 'enter', brand: '송년회 추첨', edition: 'yearend' });
   assert.equal(s.engine.recentLogs.length, 1);
   assert.equal(s.engine.recentLogs[0].kind, 'reset');
   assert.equal(adminView(s.engine, 'admin').empty, false); // 일부러 비운 것이라 백업 복원 안내도 없음
@@ -637,7 +637,7 @@ test('백업 내보내기 → 빈 서버에 복원하면 같은 토큰으로 복
   const t = setup();
   // 재시작으로 텅 빈 새 서버: 관리자에게 복원 안내, 휴대폰은 토큰을 들고 기다림
   assert.equal(adminView(t.engine, 'admin').empty, true);
-  assert.deepEqual(playerView(t.engine, tokens[2]), { kind: 'enter', fresh: true, brand: '송년회 추첨' });
+  assert.deepEqual(playerView(t.engine, tokens[2]), { kind: 'enter', fresh: true, brand: '송년회 추첨', edition: 'yearend' });
   assert.ok(t.engine.restore(backup).ok);
   assert.equal(t.engine.data.epoch, s.engine.data.epoch);
   assert.equal(playerView(t.engine, tokens[2]).kind, 'lobby');

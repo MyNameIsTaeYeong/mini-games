@@ -13,6 +13,7 @@ import { NsecDone, NsecPanel } from './NsecPanel.tsx';
 import { PlanePanel } from './PlanePanel.tsx';
 import { splitDone, StatusScreen } from './ui.tsx';
 import { useWakeLock } from './wakeLock.ts';
+import { useEdition } from '../lib/theme.ts';
 import './player.css';
 
 // 새로고침 뒤에도 “무효” 안내가 이어지도록 탭 저장소에도 둡니다
@@ -51,6 +52,7 @@ export default function PlayerApp() {
   useEffect(() => {
     if (brand) document.title = brand;
   }, [brand]);
+  useEdition(view?.edition);
 
   return (
     <div className="pl-app respect-reduced-motion">

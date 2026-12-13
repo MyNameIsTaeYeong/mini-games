@@ -46,7 +46,7 @@
   height: 14px;
   background: var(--gold);
   transform: rotate(45deg);
-  box-shadow: 0 0 18px rgba(232, 198, 111, 0.6);
+  box-shadow: 0 0 18px rgba(var(--pc-232-198-111, 232, 198, 111), 0.6);
 }
 
 .cred-head-title {
@@ -89,7 +89,7 @@
   width: 9px;
   height: 9px;
   margin-left: -4.5px;
-  background: rgba(232, 198, 111, 0.65);
+  background: rgba(var(--pc-232-198-111, 232, 198, 111), 0.65);
   transform: rotate(45deg);
 }
 
@@ -125,7 +125,7 @@
   font-weight: 150;
   line-height: 0.9;
   letter-spacing: 0.01em;
-  background: linear-gradient(180deg, #fff3cf 0%, #ecca74 42%, #b68c3a 100%);
+  background: linear-gradient(180deg, var(--pc-fff3cf, #fff3cf) 0%, var(--pc-ecca74, #ecca74) 42%, var(--pc-b68c3a, #b68c3a) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -147,7 +147,7 @@
   height: 3px;
   margin: 56px 0 50px;
   border-radius: 2px;
-  background: linear-gradient(90deg, rgba(232, 198, 111, 0.15), var(--gold), rgba(232, 198, 111, 0.15));
+  background: linear-gradient(90deg, rgba(var(--pc-232-198-111, 232, 198, 111), 0.15), var(--gold), rgba(var(--pc-232-198-111, 232, 198, 111), 0.15));
 }
 
 /* 마지막 제목이 멈춘 뒤에 떠오르는 인사 */

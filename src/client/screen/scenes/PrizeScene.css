@@ -41,12 +41,12 @@
   inset: 0;
   background: conic-gradient(
     from 155deg at 50% 0%,
-    rgba(255, 214, 140, 0) 0deg,
-    rgba(255, 214, 140, 0.12) 8deg,
-    rgba(255, 226, 168, 0.17) 25deg,
-    rgba(255, 214, 140, 0.12) 42deg,
-    rgba(255, 214, 140, 0) 50deg,
-    rgba(255, 214, 140, 0) 360deg
+    rgba(var(--pc-255-214-140, 255, 214, 140), 0) 0deg,
+    rgba(var(--pc-255-214-140, 255, 214, 140), 0.12) 8deg,
+    rgba(var(--pc-255-226-168, 255, 226, 168), 0.17) 25deg,
+    rgba(var(--pc-255-214-140, 255, 214, 140), 0.12) 42deg,
+    rgba(var(--pc-255-214-140, 255, 214, 140), 0) 50deg,
+    rgba(var(--pc-255-214-140, 255, 214, 140), 0) 360deg
   );
   -webkit-mask-image: linear-gradient(180deg, transparent 18%, #000 32%, rgba(0, 0, 0, 0.8) 62%, transparent 97%);
   mask-image: linear-gradient(180deg, transparent 18%, #000 32%, rgba(0, 0, 0, 0.8) 62%, transparent 97%);
@@ -82,7 +82,7 @@
   height: 200px;
   margin-left: -490px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(240, 210, 140, 0.3), rgba(232, 198, 111, 0.09) 55%, rgba(232, 198, 111, 0) 100%);
+  background: radial-gradient(closest-side, rgba(var(--pc-240-210-140, 240, 210, 140), 0.3), rgba(var(--pc-232-198-111, 232, 198, 111), 0.09) 55%, rgba(var(--pc-232-198-111, 232, 198, 111), 0) 100%);
   animation: prize-fade 1400ms ease-out 500ms both;
 }
 
@@ -99,8 +99,8 @@
   overflow: hidden;
   box-shadow:
     0 60px 120px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(232, 198, 111, 0.35),
-    0 0 90px rgba(232, 198, 111, 0.12);
+    0 0 0 1px rgba(var(--pc-232-198-111, 232, 198, 111), 0.35),
+    0 0 90px rgba(var(--pc-232-198-111, 232, 198, 111), 0.12);
   animation: prize-card-in 1200ms cubic-bezier(0.18, 0.8, 0.22, 1) 250ms both;
 }
 
@@ -124,7 +124,7 @@
   left: 0;
   width: 46%;
   height: 140%;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 252, 240, 0.55) 48%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(var(--pc-255-252-240, 255, 252, 240), 0.55) 48%, rgba(255, 255, 255, 0) 100%);
   mix-blend-mode: soft-light;
   transform: translateX(-140%) skewX(-14deg);
   animation: prize-glint 1100ms cubic-bezier(0.45, 0, 0.25, 1) 1100ms both;
@@ -133,7 +133,7 @@
 
 /* 밝은 사진 카드에서는 흰 빛 대신 금빛이 스치게 */
 .prize-art--photo + .prize-glint {
-  background: linear-gradient(100deg, rgba(232, 198, 111, 0) 0%, rgba(214, 170, 80, 0.32) 50%, rgba(232, 198, 111, 0) 100%);
+  background: linear-gradient(100deg, rgba(var(--pc-232-198-111, 232, 198, 111), 0) 0%, rgba(var(--pc-214-170-80, 214, 170, 80), 0.32) 50%, rgba(var(--pc-232-198-111, 232, 198, 111), 0) 100%);
   mix-blend-mode: multiply;
 }
 
@@ -174,7 +174,7 @@
   height: 3px;
   margin: 52px 0 48px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--gold), rgba(232, 198, 111, 0.15));
+  background: linear-gradient(90deg, var(--gold), rgba(var(--pc-232-198-111, 232, 198, 111), 0.15));
   transform-origin: left;
   animation: prize-rule 800ms cubic-bezier(0.3, 0.7, 0.2, 1) 1400ms both;
 }
@@ -206,7 +206,7 @@
   font-weight: 200;
   line-height: 0.82;
   letter-spacing: -0.02em;
-  background: linear-gradient(180deg, #fff3cf 0%, #ecca74 45%, #b68c3a 100%);
+  background: linear-gradient(180deg, var(--pc-fff3cf, #fff3cf) 0%, var(--pc-ecca74, #ecca74) 45%, var(--pc-b68c3a, #b68c3a) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -227,7 +227,7 @@
 
 .prize-game {
   padding: 0 0 6px 48px;
-  border-left: 1px solid rgba(232, 198, 111, 0.35);
+  border-left: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.35);
   animation: prize-up 800ms cubic-bezier(0.2, 0.7, 0.2, 1) 1800ms both;
 }
 
