@@ -40,7 +40,7 @@ import { finishOrder, simulateRace } from './games/marathon.ts';
 import { rankNsec } from './games/nsec.ts';
 import { drawMessage } from './games/plane.ts';
 import { newSeed, newToken, shuffled } from './random.ts';
-import { defaultSettings, freshData } from './seed.ts';
+import { defaultPrizes, defaultSettings, freshData } from './seed.ts';
 import { EDITIONS, isEdition } from '../shared/editions.ts';
 
 /** 검사에서 걸린 명령. 상태를 바꾸기 전에만 던집니다 */
@@ -724,6 +724,13 @@ export class Engine {
     // 수상 인원도 아직 결과가 나오지 않은 회차에 바로 적용합니다.
     if (r?.game === 'marathon' && r.edition === 'party' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready')) r.places = next.marathonPlaces;
     if (r?.game === 'nsec' && r.edition === 'party' && (r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready')) r.winners = next.nsecWinners;
+    // 상품 목록이 이전 버전 처음 목록 그대로이고 아직 진행한 게임이 없으면 새 버전의 처음 목록으로 바꿉니다.
+    if (next.edition !== s.edition && this.data.rounds.every((x) => x.voided) && samePrizes(this.data.prizes, defaultPrizes(s.edition))) {
+      this.data.prizes = defaultPrizes(next.edition);
+      this.data.seq.prize = Math.max(this.data.seq.prize, ...this.data.prizes.map((p) => Number(p.id.slice(1)) || 0));
+      if (this.data.show.prizeId && !this.prize(this.data.show.prizeId)) this.data.show = { view: 'idle', prizeId: null, roundId: null };
+      this.data.flowRev += 1;
+    }
     this.log('settings', next.edition !== s.edition ? `행사 버전 변경: ${EDITIONS[next.edition].label}` : '행사 설정 변경');
     return null;
   }
@@ -1358,6 +1365,11 @@ export class Engine {
 
 /** 수상 순위 · 인원 설정의 최대값 */
 export const MAX_PLACES = 50;
+
+/** 상품 목록이 같은지(이름 · 수량 · 게임 · 사진까지) */
+function samePrizes(a: readonly Prize[], b: readonly Prize[]): boolean {
+  return a.length === b.length && a.every((p, i) => p.id === b[i].id && p.name === b[i].name && p.quantity === b[i].quantity && p.game === b[i].game && p.imageId === b[i].imageId);
+}
 
 /** 예전 저장 파일 · 백업에 없는 설정은 기본값으로 채웁니다 */
 function withDefaults(s: Settings): Settings {

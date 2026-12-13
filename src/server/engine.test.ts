@@ -9,6 +9,7 @@ import { CARDS, DOOR, LUPI, MARATHON, NSEC, PLANE, lupiCellTiming } from '../sha
 import type { AdminCommand, DoorRound, LupiRound, MarathonRound, NsecRound, PlaneRound, PlayerAction } from '../shared/types.ts';
 import { Store } from './db.ts';
 import { Engine } from './engine.ts';
+import { defaultPrizes } from './seed.ts';
 import { adminView, playerView, screenView } from './views.ts';
 
 function setup(file = ':memory:') {
@@ -745,11 +746,47 @@ test('마라톤: 참가 마감 뒤 미리 계산한 경기를 출발에 쓰고, 
 
 // ───────── 파티 경품추첨 버전(2026-12-13): 수상 인원 설정 · 중복 당첨 없음 · 숫자 심리전 여러 명 + 랜덤 추첨
 
+/** 파티 버전. 게임 규칙 테스트는 송년회 상품 목록(p1~p6, 다섯 게임 모두)을 그대로 씁니다 */
 function partySetup(file = ':memory:') {
   const s = setup(file);
   s.cmd({ type: 'settings.update', patch: { edition: 'party' } });
+  s.engine.data.prizes = defaultPrizes('yearend');
   return s;
 }
+
+test('파티 버전 처음 상품 목록은 게임 1 · 3 · 4만, 소수의 문 · 종이비행기도 추가해서 진행할 수 있다', () => {
+  const s = setup();
+  s.cmd({ type: 'settings.update', patch: { edition: 'party' } });
+  assert.deepEqual(s.engine.data.prizes.map((p) => [p.id, p.game]), [['p1', 'marathon'], ['p3', 'nsec'], ['p4', 'lupi']]);
+  // 송년회로 되돌리면 송년회 목록, 다시 파티로 가면 파티 목록
+  s.cmd({ type: 'settings.update', patch: { edition: 'yearend' } });
+  assert.deepEqual(s.engine.data.prizes, defaultPrizes('yearend'));
+  s.cmd({ type: 'settings.update', patch: { edition: 'party' } });
+  assert.deepEqual(s.engine.data.prizes, defaultPrizes('party'));
+  // 소수의 문 · 종이비행기 상품도 추가 · 진행 가능(새 번호는 예전 번호와 겹치지 않음)
+  const door = s.cmd({ type: 'prize.add', name: '문 경품', quantity: 2, game: 'door' }) as unknown as string;
+  const plane = s.cmd({ type: 'prize.add', name: '비행기 경품', quantity: 1, game: 'plane' }) as unknown as string;
+  assert.deepEqual(s.engine.data.prizes.map((p) => p.game), ['marathon', 'nsec', 'lupi', 'door', 'plane']);
+  assert.equal(new Set(s.engine.data.prizes.map((p) => p.id)).size, 5);
+  seedPlayers(s, 4);
+  s.cmd({ type: 'round.create', prizeId: door });
+  assert.equal(s.round<DoorRound>().game, 'door');
+  s.cmd({ type: 'round.create', prizeId: plane, force: true });
+  assert.equal(s.round<PlaneRound>().game, 'plane');
+});
+
+test('파티 버전: 상품을 고쳤거나 진행한 게임이 있으면 버전을 바꿔도 상품 목록은 그대로', () => {
+  const s = setup();
+  s.cmd({ type: 'prize.update', id: 'p1', quantity: 5 });
+  const before = structuredClone(s.engine.data.prizes);
+  s.cmd({ type: 'settings.update', patch: { edition: 'party' } });
+  assert.deepEqual(s.engine.data.prizes, before);
+  const t = setup();
+  seedPlayers(t, 4);
+  t.cmd({ type: 'round.create', prizeId: 'p1' });
+  t.cmd({ type: 'settings.update', patch: { edition: 'party' } });
+  assert.deepEqual(t.engine.data.prizes, defaultPrizes('yearend'));
+});
 
 test('행사 버전: 기본은 송년회, 바꾸면 제목 · 부제 · 날짜도 그 버전 기본값으로(직접 고친 문구는 그대로)', () => {
   const s = setup();

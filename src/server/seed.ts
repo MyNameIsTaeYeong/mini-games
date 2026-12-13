@@ -29,7 +29,7 @@ export function defaultSettings(edition: Edition = defaultEdition()): Settings {
 
 // 진행 순서대로. 591ML 텀블러 6개는 3개씩 마라톤 두 번(1차 · 2차)으로 나눠 진행합니다(2026-11-04).
 // 상품 번호는 예전 것(p1~p5)을 그대로 두고 2차 마라톤 상품만 p6입니다.
-const PRIZES: Prize[] = [
+const YEAREND_PRIZES: Prize[] = [
   { id: 'p1', name: '냉(COLD) 전용 591ML 스탠리텀블러', quantity: 3, imageId: null, game: 'marathon' },
   { id: 'p6', name: '냉(COLD) 전용 591ML 스탠리텀블러', quantity: 3, imageId: null, game: 'marathon' },
   { id: 'p2', name: '냉/온겸용 473ML 스탠리텀블러', quantity: 6, imageId: null, game: 'door' },
@@ -37,6 +37,18 @@ const PRIZES: Prize[] = [
   { id: 'p4', name: '버추오머신', quantity: 1, imageId: null, game: 'lupi' },
   { id: 'p5', name: '버추오업 머신', quantity: 1, imageId: null, game: 'plane' },
 ];
+
+// 파티 경품추첨(2026-12-13): 처음 목록은 게임 1 · 3 · 4만(소수의 문 · 종이비행기도 상품 탭에서 추가하면 진행 가능). 경품과 수량이 아직 정해지지 않아 이름 · 수량은 임시값이에요(관리자 상품 탭에서 고침).
+const PARTY_PRIZES: Prize[] = [
+  { id: 'p1', name: '매스 마라톤 경품', quantity: 3, imageId: null, game: 'marathon' },
+  { id: 'p3', name: '정확히 N초 경품', quantity: 3, imageId: null, game: 'nsec' },
+  { id: 'p4', name: '숫자 심리전 경품', quantity: 1, imageId: null, game: 'lupi' },
+];
+
+/** 버전별 처음 상품 목록 */
+export function defaultPrizes(edition: Edition): Prize[] {
+  return (edition === 'party' ? PARTY_PRIZES : YEAREND_PRIZES).map((p) => ({ ...p }));
+}
 
 // 행사용 기본 문항(2026-11-03 확정). 무료 서버는 잠들거나 다시 켜지면 저장 파일이 지워져
 // 관리자 화면에서 고친 내용이 사라지므로, 확정한 문항은 여기에 적어 배포합니다.
@@ -59,13 +71,14 @@ const QUESTIONS: Omit<DoorQuestion, 'id'>[] = [
 ];
 
 export function freshData(now: number, keep?: Pick<EventData, 'settings' | 'prizes' | 'questions' | 'seq'>): EventData {
-  const prizes = keep?.prizes ?? PRIZES.map((p) => ({ ...p }));
+  const settings = keep?.settings ?? defaultSettings();
+  const prizes = keep?.prizes ?? defaultPrizes(settings.edition);
   const questions = keep?.questions ?? QUESTIONS.map((q, i) => ({ ...q, id: `q${i + 1}` }));
   return {
     schema: 1,
     epoch: newEpoch(),
     createdAt: now,
-    settings: keep?.settings ?? defaultSettings(),
+    settings,
     prizes,
     questions,
     participants: [],

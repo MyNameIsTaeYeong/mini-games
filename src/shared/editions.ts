@@ -21,7 +21,7 @@ export const EDITIONS: Record<Edition, { label: string; brand: string; title: st
     subtitle: 'Samsung Salsa Club · 32대 운영진',
     dateText: '2026. 12. 19. (토)',
     csv: 'SSC겨울파티',
-    note: '수상 인원은 아래 설정값대로 · 중복 당첨 없음(먼저 당첨된 분은 참여만, 상품에서 제외) · 숫자 심리전은 모자라면 랜덤 추첨',
+    note: '처음 상품 목록은 매스 마라톤 · 정확히 N초 · 숫자 심리전(소수의 문 · 종이비행기도 상품 탭에서 추가 가능) · 수상 인원은 아래 설정값대로 · 중복 당첨 없음(먼저 당첨된 분은 참여만, 상품에서 제외) · 숫자 심리전은 모자라면 랜덤 추첨',
   },
 };
 
