@@ -63,7 +63,7 @@ export async function createApp(options: AppOptions) {
   });
 
   app.get('/api/winners.csv', requireKey, (_req, res) => {
-    const name = `송년회-당첨결과-${stamp(engine.now())}.csv`;
+    const name = `SSC겨울파티-당첨결과-${stamp(engine.now())}.csv`;
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="winners.csv"; filename*=UTF-8''${encodeURIComponent(name)}`);
     res.setHeader('Cache-Control', 'no-store');

@@ -230,7 +230,7 @@ function AudioGate({ title, status, onStart }: { title: string | null; status: C
       <Stage overlay>
         <div className="sc-gate-card" role="dialog" aria-label="발표용 화면 시작">
           <p className="sc-gate-kicker">발표용 화면</p>
-          <p className="sc-gate-title">{title || '송년회 추첨'}</p>
+          <p className="sc-gate-title">{title || 'SSC 경품 추첨'}</p>
           <p className="sc-gate-text">프로젝터 화면으로 창을 옮긴 다음 시작해 주세요.</p>
           <button type="button" className="sc-gate-main" autoFocus onClick={() => onStart(true)}>
             음향 켜고 전체화면으로 시작

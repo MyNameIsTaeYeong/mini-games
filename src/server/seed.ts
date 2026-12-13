@@ -4,9 +4,9 @@ import { newEpoch } from './random.ts';
 
 export function defaultSettings(): Settings {
   return {
-    title: '2026 송년회',
-    subtitle: '',
-    dateText: '2026. 11. 24. (화)',
+    title: '2026 SSC 겨울파티',
+    subtitle: 'Samsung Salsa Club · 32대 운영진',
+    dateText: '2026. 12. 19. (토)',
     sound: { volume: 0.8, muted: false },
     doorTimeLimitSec: 15,
     nsec: { targetMs: 5000, practice: true, visibleMs: 2000 },

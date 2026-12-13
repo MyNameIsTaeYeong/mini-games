@@ -18,7 +18,7 @@ httpServer.listen(port, () => {
   const base = deployed || `http://localhost:${port}`;
   const join = deployed || `http://${lanAddress() ?? 'localhost'}:${port}`;
   const key = encodeURIComponent(adminKey);
-  console.log(`송년회 추첨 서버가 켜졌어요${dev ? ' (개발 모드)' : ''}.`);
+  console.log(`SSC 경품 추첨 서버가 켜졌어요${dev ? ' (개발 모드)' : ''}.`);
   console.log(`  관리자 화면: ${base}/admin?key=${key}`);
   console.log(`  발표용 화면: ${base}/screen?key=${key}`);
   console.log(`  참가 주소:   ${join}`);

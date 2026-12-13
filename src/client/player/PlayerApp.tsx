@@ -53,7 +53,7 @@ export default function PlayerApp() {
       <header className="pl-top">
         <span className="pl-brand">
           <i className="pl-brand-mark" aria-hidden="true" />
-          송년회 추첨
+          SSC 경품 추첨
         </span>
         {me && <span className="pl-me">{me.name} 님</span>}
       </header>
