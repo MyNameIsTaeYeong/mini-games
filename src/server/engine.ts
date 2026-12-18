@@ -37,7 +37,7 @@ import { fillSlots } from './games/awards.ts';
 import { openPositions, shuffleCards } from './games/cards.ts';
 import { judgeQuestion, planFinal, shouldEnd } from './games/door.ts';
 import { lastCell, judgeLupi } from './games/lupi.ts';
-import { finishOrder, simulateRace } from './games/marathon.ts';
+import { PARTY_BASE_MS, finishOrder, simulateRace } from './games/marathon.ts';
 import { rankNsec } from './games/nsec.ts';
 import { drawMessage } from './games/plane.ts';
 import { newSeed, newToken, shuffled } from './random.ts';
@@ -264,12 +264,12 @@ export class Engine {
     return this.preparedRace?.race ?? null;
   }
 
-  /** 경기 계산에 들어가는 것(회차 · 참가 순서 · 남은 수량 · 기당첨자)과 그 열쇠 */
+  /** 경기 계산에 들어가는 것(회차 · 참가 순서 · 남은 수량 · 기당첨자)과 그 열쇠. 파티 버전은 짧은 경기(약 30초) */
   private raceInput(r: MarathonRound) {
     const slots = this.marathonSlots(r);
     const prev = this.prevSet();
     const key = `${r.id}|${slots}|${r.entrants.map((id) => (prev.has(id) ? `*${id}` : id)).join(',')}`;
-    return { key, options: { slots, isPrev: (id: Id) => prev.has(id) } };
+    return { key, options: { slots, isPrev: (id: Id) => prev.has(id), baseMs: r.edition === 'party' ? PARTY_BASE_MS : undefined } };
   }
 
   /** 지금 진행 중인(화면이 가리키는) 회차 */

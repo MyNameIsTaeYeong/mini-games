@@ -23,7 +23,7 @@ export function defaultSettings(edition: Edition = defaultEdition()): Settings {
     sound: { volume: 0.8, muted: false },
     doorTimeLimitSec: 15,
     nsec: { targetMs: 5000, practice: true, visibleMs: 2000 },
-    lupiTimeLimitSec: 60,
+    lupiTimeLimitSec: edition === 'party' ? 20 : 60, // 숫자 심리전 제출 시간(겨울파티는 20초, 2026-12-18)
     lupiRevealMode: 'auto',
     // 매스 마라톤은 한 경기에 10위까지(겨울파티 첫 상품 바티켓 10장을 한 번에). 수량이 더 적은 상품은 수량만큼만 줍니다
     marathonPlaces: 10,

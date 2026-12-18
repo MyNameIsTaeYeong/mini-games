@@ -1472,11 +1472,28 @@ function defaultSetup() {
   }
 }
 
-test('서버 기본값은 겨울파티: 파티 경품추첨 버전 · 정한 상품 7개 · 마라톤 10위까지 · 숫자 심리전 1명(EVENT_EDITION=yearend면 송년회)', () => {
+test('서버 기본값은 겨울파티: 파티 경품추첨 버전 · 정한 상품 7개 · 마라톤 10위까지 · 숫자 심리전 1명 · 제출 20초(EVENT_EDITION=yearend면 송년회)', () => {
   const d = defaultSetup().engine.data;
-  assert.deepEqual([d.settings.edition, d.settings.title, d.settings.marathonPlaces, d.settings.lupiWinners], ['party', '2026 SSC 겨울파티', 10, 1]);
+  assert.deepEqual([d.settings.edition, d.settings.title, d.settings.marathonPlaces, d.settings.lupiWinners, d.settings.lupiTimeLimitSec], ['party', '2026 SSC 겨울파티', 10, 1, 20]);
   assert.deepEqual(d.prizes, defaultPrizes('party'));
-  assert.equal(setup().engine.data.settings.edition, 'yearend');
+  const y = setup().engine.data.settings;
+  assert.deepEqual([y.edition, y.lupiTimeLimitSec], ['yearend', 60]);
+});
+
+test('매스 마라톤 경기 길이: 파티 버전은 출발 버튼부터 약 30초, 송년회 버전은 약 1분 그대로', () => {
+  const run = (s: ReturnType<typeof setup>) => {
+    const tokens = seedPlayers(s, 30);
+    s.cmd({ type: 'round.create', prizeId: 'p1', force: true });
+    s.cmd({ type: 'entry.open' });
+    for (const tk of tokens) s.act(tk, { type: 'join', roundNo: s.round<MarathonRound>().no });
+    s.cmd({ type: 'entry.close' });
+    s.cmd({ type: 'marathon.start' });
+    return MARATHON.countdownMs + s.round<MarathonRound>().race!.durationMs;
+  };
+  const party = run(defaultSetup());
+  assert.ok(party >= 27_000 && party <= 36_000, `파티 ${party}ms`);
+  const yearend = run(setup());
+  assert.ok(yearend >= 50_000 && yearend <= 72_000, `송년회 ${yearend}ms`);
 });
 
 test('겨울파티 사전 설정: 다음 동작만 눌러도 정한 순서 · 방식대로 상품 7개를 모두 주고 최종 발표로', () => {

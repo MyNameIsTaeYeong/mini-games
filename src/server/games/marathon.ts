@@ -6,10 +6,11 @@ import { HIGHLIGHT_COLORS, MARATHON } from '../../shared/timing.ts';
 import { seededRandom } from '../random.ts';
 
 const STEP = 100; // 계산 간격(ms)
-const BASE_MS = 62_000; // 평균 속도로 달리면 결승까지 걸리는 시간(1위가 50초대 중반에 들어와 경기 전체 약 1분)
+const BASE_MS = 62_000; // 평균 속도로 달리면 결승까지 걸리는 시간(1위가 50초대 중반에 들어와 경기 전체 약 1분). 아래 시간 값은 이 길이 기준
+/** 파티 경품추첨 버전(2026-12-18): 출발 버튼부터 끝까지 약 30초(카운트다운 3.6초 + 10명 결승까지 약 25초 + 여운 1.5초) */
+export const PARTY_BASE_MS = 28_000;
 const PACE_SD = 0.15; // 페이스 흔들림
 const PACE_KEEP = 0.8; // 직전 페이스를 얼마나 이어 가는지(클수록 무리가 길게 퍼짐)
-const V0 = TRACK / BASE_MS;
 const MAX_MS = 140_000;
 const EVENT_FROM_MS = 2_500; // 출발 직후에는 이벤트 없음
 const EVENT_X_MIN = 3_000;
@@ -68,9 +69,17 @@ export interface RaceOptions {
   seed: number;
   slots: number; // 수상 인원
   isPrev: (id: Id) => boolean; // 출발 시점의 기당첨자
+  baseMs?: number; // 평균 속도로 결승까지 걸리는 시간(없으면 BASE_MS). 줄이면 페이스 변화 · 이벤트 시간도 비율에 맞춰 줄임
 }
 
-export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOptions): Omit<MarathonRace, 'startAt'> {
+export function simulateRace(entrants: Id[], { seed, slots, isPrev, baseMs = BASE_MS }: RaceOptions): Omit<MarathonRace, 'startAt'> {
+  // 경기 길이 비율. 페이스 변화 간격 · 이벤트를 시작하는 때는 그대로 줄이고,
+  // 스퍼트 · 넘어짐 같은 이벤트 길이는 화면에서 보이도록 덜 줄입니다(√비율). 자막이 떠 있는 시간(읽는 시간)은 그대로.
+  const k = baseMs / BASE_MS;
+  const kEvent = Math.sqrt(k);
+  const V0 = TRACK / baseMs;
+  const maxMs = Math.round(MAX_MS * k);
+  const paceGap = () => between(2_500 * k, 5_000 * k);
   const rnd = seededRandom(seed);
   const between = (lo: number, hi: number) => lo + rnd() * (hi - lo);
   const pick = <T>(items: readonly T[]): T => items[Math.floor(rnd() * items.length)];
@@ -89,7 +98,7 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
     v: 0,
     startAfter: Math.floor(rnd() * 5) * STEP, // 출발 반응 0 ~ 0.4초
     pace: firstPace(),
-    paceUntil: between(2_500, 5_000),
+    paceUntil: paceGap(),
     mult: 1,
     eventUntil: 0,
     cooldownUntil: 0,
@@ -184,7 +193,7 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
     }
 
     const rule = EVENT_RULES[kind];
-    const dur = Math.round(between(rule.dur[0], rule.dur[1]) / STEP) * STEP;
+    const dur = Math.round((between(rule.dur[0], rule.dur[1]) * kEvent) / STEP) * STEP;
     const targets = b ? [a, b] : [a];
     const [first] = leaders(t, 1);
     const nobodyFinished = first.finishT === null || first.finishT > t;
@@ -200,7 +209,7 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
     for (const r of targets) {
       r.mult = rule.mult;
       r.eventUntil = t + dur;
-      r.cooldownUntil = t + dur + 4_000;
+      r.cooldownUntil = t + dur + 4_000 * kEvent;
       setVelocity(r, t, V0 * r.pace * r.mult);
     }
 
@@ -241,7 +250,7 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
   const lastOvertakeOf = new Map<Id, number>();
   let finishedCount = 0;
   let candidatesFinished = 0;
-  let endT = MAX_MS;
+  let endT = maxMs;
   let stopAt: number | null = null; // 결승 인원이 다 차서 경기가 멈춘 시각
 
   for (let t = 0; t < endT && stopAt === null; t += STEP) {
@@ -254,16 +263,16 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
       }
       if (r.paceUntil <= t) {
         r.pace = nextPace(r.pace);
-        r.paceUntil = t + between(2_500, 5_000);
+        r.paceUntil = t + paceGap();
       }
       setVelocity(r, t, t < r.startAfter ? 0 : V0 * r.pace * r.mult);
     }
 
     // 2) 새 이벤트
-    if (t >= EVENT_FROM_MS && rnd() < (lambda * STEP) / 1000) trySpawnEvent(t);
+    if (t >= EVENT_FROM_MS * k && rnd() < (lambda * STEP) / 1000) trySpawnEvent(t);
 
     // 3) 순위 변동 자막(실제로 순위가 오른 경우만)
-    if (t >= OVERTAKE_FROM_MS && t % 500 === 0) {
+    if (t >= OVERTAKE_FROM_MS * k && t % 500 === 0) {
       const top = leaders(t, watchTop);
       const anyFinished = top.some((r) => r.finishT !== null && r.finishT <= t);
       if (!anyFinished && t - lastOvertakeAt >= 2_500) {
@@ -325,7 +334,7 @@ export function simulateRace(entrants: Id[], { seed, slots, isPrev }: RaceOption
       }
       if (stopAt === null && candidatesFinished >= needCandidates && finishedCount >= needFinishers) {
         stopAt = Math.ceil(r.finishT);
-        endT = Math.min(MAX_MS, stopAt + MARATHON.tailMs);
+        endT = Math.min(maxMs, stopAt + MARATHON.tailMs);
       }
     }
     if (stopAt === null && finishedCount === runners.length) endT = t + STEP + 1_500;

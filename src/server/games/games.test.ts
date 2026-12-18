@@ -8,7 +8,7 @@ import { fillSlots } from './awards.ts';
 import { openPositions, shuffleCards } from './cards.ts';
 import { judgeQuestion, planFinal, shouldEnd } from './door.ts';
 import { judgeLupi } from './lupi.ts';
-import { finishOrder, simulateRace } from './marathon.ts';
+import { PARTY_BASE_MS, finishOrder, simulateRace } from './marathon.ts';
 import { rankNsec } from './nsec.ts';
 import { drawMessage } from './plane.ts';
 
@@ -47,6 +47,18 @@ test('마라톤: 약 1분 경기, 타임라인으로 계산한 순위와 저장�
       assert.equal(positionAt(r.seg, r.finishT! + 1), TRACK);
       assert.ok(positionAt(r.seg, r.finishT! - 50) < TRACK);
     }
+  }
+});
+
+test('마라톤: 파티 버전 짧은 경기는 180명이어도 출발 버튼부터 약 30초, 결승 기록은 10명 · 이벤트도 여럿', () => {
+  for (const seed of [1, 7, 99, 2026, 123456]) {
+    const race = simulateRace(ids(180), { seed, slots: 10, isPrev: none, baseMs: PARTY_BASE_MS });
+    const total = MARATHON.countdownMs + race.durationMs;
+    assert.ok(total >= 27_000 && total <= 33_000, `출발 버튼부터 ${total}ms`);
+    const finished = race.runners.filter((r) => r.finishT !== null);
+    assert.ok(finished.length >= MARATHON.finishers && finished.length <= MARATHON.finishers + 1, `결승 ${finished.length}명`);
+    assert.ok(race.events.length >= 12, `이벤트 ${race.events.length}개`);
+    assert.deepEqual(standingsAt({ ...race, startAt: 0 }, race.durationMs), finishOrder(race));
   }
 });
 
