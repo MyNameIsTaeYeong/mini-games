@@ -78,14 +78,8 @@ test(`무작위 행사 ${RUNS}번: 중복 당첨 없이 다음 순위로, 숫자
     s.cmd({ type: 'prize.update', id: 'p1', quantity: int(1, 9) });
     s.cmd({ type: 'prize.update', id: 'p3', quantity: int(1, 9) });
     s.cmd({ type: 'prize.update', id: 'p4', quantity: int(1, 9) });
-    s.cmd({
-      type: 'settings.update',
-      patch: {
-        marathonPlaces: int(1, 5),
-        lupiWinners: int(1, 8),
-        nsecPlan: Array.from({ length: int(1, 4) }, () => ({ targetMs: int(3, 9) * 1000, practice: false, winners: int(1, 4) })),
-      },
-    });
+    s.cmd({ type: 'settings.update', patch: { marathonPlaces: int(1, 5), lupiWinners: int(1, 8) } });
+    s.cmd({ type: 'prize.plan', id: 'p3', plan: Array.from({ length: int(1, 4) }, () => ({ targetMs: int(3, 9) * 1000, practice: false, winners: int(1, 4) })) });
 
     // 게임 순서도 매번 다르게(마라톤은 두 번까지, 정확히 N초는 정한 라운드만큼)
     const games = ['p1', 'p3', 'p4', 'p1', 'p3'].sort(() => rnd() - 0.5);

@@ -1,8 +1,8 @@
-// 정확히 N초 라운드 계획(파티 경품추첨 버전): 라운드마다 목표 초와 선물 개수를 정하고, 줄을 더하거나 빼서 몇 번 할지 정합니다.
+// 정확히 N초 라운드 계획(파티 경품추첨 버전): 상품마다 라운드별 목표 초와 선물 개수를 정하고, 줄을 더하거나 빼서 몇 번 할지 정합니다.
 // 진행 탭과 설정 탭에서 같은 칸을 씁니다. 이미 시작한 라운드는 잠기고, 준비 중인 라운드와 그다음 라운드는 언제든 바꿀 수 있어요.
 import { useRef, useState } from 'react';
-import type { AdminPrize, NsecPlanRound, NsecRound } from '../../../shared/types.ts';
-import { defaultNsecPlan, NSEC_PLAN_MAX, splitPrizes } from '../../../shared/games.ts';
+import type { AdminPrize, AdminView, Id, NsecPlanRound, NsecRound } from '../../../shared/types.ts';
+import { NSEC_PLAN_MAX, splitPrizes } from '../../../shared/games.ts';
 import { formatTarget } from '../../../shared/format.ts';
 import { useAdmin } from '../context.ts';
 import { Badge, Stepper } from '../ui.tsx';
@@ -20,22 +20,28 @@ export function parseTarget(text: string): number | null {
 const isOpen = (r: NsecRound) => r.stage === 'setup' || r.stage === 'entry' || r.stage === 'ready';
 const gifts = (rows: readonly NsecPlanRound[]) => rows.reduce((n, r) => n + r.winners, 0);
 
-export function NsecPlanEditor() {
+/** 이 상품의 라운드 계획(따로 정하지 않았으면 기본 계획) */
+export function planOf(view: AdminView, prizeId: Id): NsecPlanRound[] {
+  return view.prizes.find((p) => p.id === prizeId)?.plan ?? view.settings.nsecPlan;
+}
+
+export function NsecPlanEditor({ prize }: { prize: AdminPrize }) {
   const { view, readOnly, send } = useAdmin();
   // 빠르게 여러 번 눌러도 빠지지 않게, 누르는 즉시 화면에 반영하고 계획 전체를 차례로 보냅니다(마지막 것이 남음).
   const [draft, setDraft] = useState<NsecPlanRound[] | null>(null);
   const version = useRef(0);
-  const plan = draft ?? view.settings.nsecPlan;
-  const round = view.round?.game === 'nsec' && view.round.plan !== undefined ? view.round : null;
+  const plan = draft ?? planOf(view, prize.id);
+  const round = view.round?.game === 'nsec' && view.round.plan !== undefined && view.round.prizeId === prize.id ? view.round : null;
   const now = round?.plan ?? -1; // 지금 라운드의 줄
-  const locked = round ? now + (isOpen(round) ? 0 : 1) : 0; // 이미 시작해서 바꿀 수 없는 줄 수
+  const doneRows = round ? now + (round.stage === 'reveal' ? 1 : 0) : (prize.planDone ?? 0); // 결과까지 공개한 줄 수
+  const locked = Math.max(prize.planDone ?? 0, round ? now + (isOpen(round) ? 0 : 1) : 0); // 이미 시작해서 바꿀 수 없는 줄 수
   const realCount = plan.filter((r) => !r.practice).length;
   const full = plan.length >= NSEC_PLAN_MAX;
 
   const save = async (next: NsecPlanRound[]) => {
     setDraft(next);
     const mine = ++version.current;
-    await send({ type: 'settings.update', patch: { nsecPlan: next } }, { key: `nsecPlan:${mine}` });
+    await send({ type: 'prize.plan', id: prize.id, plan: next }, { key: `prize.plan:${prize.id}:${mine}` });
     if (version.current === mine) setDraft(null);
   };
   const change = (i: number, patch: Partial<NsecPlanRound>) => save(plan.map((r, k) => (k === i ? { ...r, ...patch } : r)));
@@ -44,10 +50,10 @@ export function NsecPlanEditor() {
     const last = [...plan].reverse().find((r) => !r.practice);
     void save([...plan, { targetMs: last?.targetMs ?? 7000, practice: false, winners: 1 }]);
   };
-  // 연습은 첫 실전 앞에. 게임 중이면 지금 라운드 바로 다음에
+  // 연습은 첫 실전 앞에. 게임 중이면 지금 라운드 바로 다음에(이미 한 라운드 앞에는 넣지 않음)
   const addPractice = () => {
     const first = plan.findIndex((r) => !r.practice);
-    const at = round ? now + 1 : first < 0 ? plan.length : first;
+    const at = Math.max(locked, round ? now + 1 : first < 0 ? plan.length : first);
     void save([...plan.slice(0, at), { targetMs: 5000, practice: true, winners: 0 }, ...plan.slice(at)]);
   };
 
@@ -63,7 +69,7 @@ export function NsecPlanEditor() {
         {plan.map((row, i) => {
           if (!row.practice) no++;
           const name = row.practice ? '연습' : `${no}라운드`;
-          const done = round !== null && (i < now || (i === now && round.stage === 'reveal'));
+          const done = i < doneRows;
           const current = i === now && !done;
           const fixed = i < locked;
           return (
@@ -112,35 +118,20 @@ export function NsecPlanEditor() {
         <button type="button" className="ad-btn" disabled={full} onClick={addPractice}>
           + 연습 추가
         </button>
-        {!round && JSON.stringify(plan) !== JSON.stringify(defaultNsecPlan()) && (
-          <button type="button" className="ad-link" onClick={() => void save(defaultNsecPlan())}>
-            기본으로 되돌리기
-          </button>
-        )}
       </div>
-      <PlanCheck plan={plan} round={round} locked={locked} onSplit={save} />
+      <PlanCheck prize={prize} plan={plan} from={doneRows} round={round} locked={locked} onSplit={save} />
     </fieldset>
   );
 }
 
 /** 선물 합계가 상품 수량과 맞는지(게임 중이면 아직 안 준 선물과 남은 상품). 안 맞으면 어느 쪽이든 한 번에 맞출 수 있게 */
-function PlanCheck({ plan, round, locked, onSplit }: { plan: NsecPlanRound[]; round: NsecRound | null; locked: number; onSplit: (next: NsecPlanRound[]) => Promise<void> }) {
-  const { view, send } = useAdmin();
-  const mine = view.prizes.filter((p) => p.game === 'nsec');
-  const prize: AdminPrize | null = round ? (view.prizes.find((p) => p.id === round.prizeId) ?? null) : mine.length === 1 ? mine[0] : null;
+function PlanCheck(props: { prize: AdminPrize; plan: NsecPlanRound[]; from: number; round: NsecRound | null; locked: number; onSplit: (next: NsecPlanRound[]) => Promise<void> }) {
+  const { prize, plan, from, round, locked, onSplit } = props;
+  const { send } = useAdmin();
   const real = plan.filter((r) => !r.practice).length;
-  if (!prize) {
-    return (
-      <p className="ad-plan-check">
-        실전 <b>{real}</b>라운드 · 선물 모두 <b>{gifts(plan)}</b>개
-        <span className="ad-muted"> — {mine.length ? '정확히 N초 상품이 여러 개라, 상품마다 이 순서를 처음부터 진행해요' : '정확히 N초 상품이 아직 없어요. 상품 탭에서 추가해 주세요'}</span>
-      </p>
-    );
-  }
-  // 게임 중이면 아직 주지 않은 라운드의 선물과 남은 상품을, 시작 전이면 전체를 견줍니다.
-  const from = round ? (round.stage === 'reveal' ? round.plan! + 1 : round.plan!) : 0;
+  // 시작했으면(지금 라운드가 있거나 공개한 라운드가 있으면) 아직 주지 않은 라운드의 선물과 남은 상품을, 시작 전이면 전체를 견줍니다.
   const need = gifts(plan.slice(from));
-  const have = round ? prize.remaining : prize.quantity;
+  const have = round || from > 0 ? prize.remaining : prize.quantity;
   const gap = have - need;
   const open = plan.map((r, i) => (i >= locked && !r.practice ? i : -1)).filter((i) => i >= 0);
   const share = have - gifts(plan.slice(from, Math.max(from, locked))); // 이미 시작한 라운드 몫을 뺀 나머지

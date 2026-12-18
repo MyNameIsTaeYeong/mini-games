@@ -4,10 +4,13 @@ import { EDITIONS, isEdition, type Edition } from '../shared/editions.ts';
 import { defaultNsecPlan } from '../shared/games.ts';
 import { newEpoch } from './random.ts';
 
-/** 처음 켤 때의 행사 버전. 환경 변수 EVENT_EDITION=party면 파티 경품추첨, 아니면 송년회(원래 버전) */
+/**
+ * 처음 켤 때의 행사 버전. 기본은 파티 경품추첨(2026-12-19 SSC 겨울파티), 환경 변수 EVENT_EDITION=yearend면 송년회(원래 버전).
+ * 무료 서버는 잠들었다 깨거나 배포하면 저장 데이터가 지워져 이 값으로 다시 시작합니다.
+ */
 export function defaultEdition(): Edition {
   const v = typeof process !== 'undefined' ? process.env.EVENT_EDITION : undefined;
-  return isEdition(v) ? v : 'yearend';
+  return isEdition(v) ? v : 'party';
 }
 
 export function defaultSettings(edition: Edition = defaultEdition()): Settings {
@@ -22,7 +25,8 @@ export function defaultSettings(edition: Edition = defaultEdition()): Settings {
     nsec: { targetMs: 5000, practice: true, visibleMs: 2000 },
     lupiTimeLimitSec: 60,
     lupiRevealMode: 'auto',
-    marathonPlaces: 3,
+    // 매스 마라톤은 한 경기에 10위까지(겨울파티 첫 상품 바티켓 10장을 한 번에). 수량이 더 적은 상품은 수량만큼만 줍니다
+    marathonPlaces: 10,
     nsecPlan: defaultNsecPlan(),
     lupiWinners: 1,
   };
@@ -39,16 +43,24 @@ const YEAREND_PRIZES: Prize[] = [
   { id: 'p5', name: '버추오업 머신', quantity: 1, imageId: null, game: 'plane' },
 ];
 
-// 파티 경품추첨(2026-12-13): 처음 목록은 게임 1 · 3 · 4만(소수의 문 · 종이비행기도 상품 탭에서 추가하면 진행 가능). 경품과 수량이 아직 정해지지 않아 이름 · 수량은 임시값이에요(관리자 상품 탭에서 고침).
+// 파티 경품추첨(2026 SSC 겨울파티, 2026-12-18 확정): 진행 순서대로. 소수의 문 · 종이비행기도 상품 탭에서 추가하면 진행할 수 있어요.
+//   매스 마라톤은 한 경기에 수량만큼 한 번에(수상 순위 10위 설정 · 수량이 더 적으면 수량만큼),
+//   정확히 N초는 상품마다 정한 라운드(plan)대로, 숫자 심리전은 한 판에 1명(설정 lupiWinners).
+// 정확히 N초 32초(시니세라)는 한 판에서 3명이 받아요: 1등 1개월 수강권, 2 · 3등 원데이 수강권(상품명에 적어 두고 사회자가 안내).
+// 상품 번호는 예전 테스트와 맞추려고 게임 1 · 3 · 4의 첫 상품을 p1 · p3 · p4로 두었어요.
 const PARTY_PRIZES: Prize[] = [
-  { id: 'p1', name: '매스 마라톤 경품', quantity: 3, imageId: null, game: 'marathon' },
-  { id: 'p3', name: '정확히 N초 경품', quantity: 3, imageId: null, game: 'nsec' },
-  { id: 'p4', name: '숫자 심리전 경품', quantity: 1, imageId: null, game: 'lupi' },
+  { id: 'p1', name: '바티켓', quantity: 10, imageId: null, game: 'marathon' },
+  { id: 'p3', name: '가르방 살사화 3만원 할인권', quantity: 1, imageId: null, game: 'nsec', plan: [{ targetMs: 5000, practice: false, winners: 1 }] },
+  { id: 'p5', name: '시니세라 수강권 (1등 1개월 · 2·3등 원데이)', quantity: 3, imageId: null, game: 'nsec', plan: [{ targetMs: 32_000, practice: false, winners: 3 }] },
+  { id: 'p4', name: '양 페이버 FAYA 살사트레이닝 1개월 수강권', quantity: 1, imageId: null, game: 'lupi' },
+  { id: 'p6', name: '양 페이버 FAYA 살사트레이닝 1개월 수강권', quantity: 1, imageId: null, game: 'lupi' },
+  { id: 'p7', name: '자오코 50% 수강할인권', quantity: 4, imageId: null, game: 'marathon' },
+  { id: 'p8', name: 'SSC 27년 1분기 50% 수강할인권', quantity: 3, imageId: null, game: 'marathon' },
 ];
 
 /** 버전별 처음 상품 목록 */
 export function defaultPrizes(edition: Edition): Prize[] {
-  return (edition === 'party' ? PARTY_PRIZES : YEAREND_PRIZES).map((p) => ({ ...p }));
+  return structuredClone(edition === 'party' ? PARTY_PRIZES : YEAREND_PRIZES);
 }
 
 // 행사용 기본 문항(2026-11-03 확정). 무료 서버는 잠들거나 다시 켜지면 저장 파일이 지워져

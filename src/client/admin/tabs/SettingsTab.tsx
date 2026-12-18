@@ -218,14 +218,27 @@ function WinnerCounts() {
   );
 }
 
-/** 정확히 N초를 몇 초로 몇 번 하고 라운드마다 선물을 몇 개 줄지(파티 버전) */
+/** 정확히 N초를 몇 초로 몇 번 하고 라운드마다 선물을 몇 개 줄지(파티 버전). 상품마다 따로 정해요 */
 function NsecRounds() {
   const { view } = useAdmin();
   if (view.settings.edition !== 'party') return null;
+  const prizes = view.prizes.filter((p) => p.game === 'nsec');
+  const meta = '위에서부터 차례로 진행해요 · 선물은 오차가 작은 순서로 그 개수만큼';
+  if (prizes.length === 0) {
+    return (
+      <Card title="정확히 N초 라운드" meta={meta}>
+        <p className="ad-muted">정확히 N초 상품이 아직 없어요. 상품 탭에서 추가하면 상품마다 라운드를 정할 수 있어요.</p>
+      </Card>
+    );
+  }
   return (
-    <Card title="정확히 N초 라운드" meta="위에서부터 차례로 진행해요 · 선물은 오차가 작은 순서로 그 개수만큼">
-      <NsecPlanEditor />
-    </Card>
+    <>
+      {prizes.map((prize, i) => (
+        <Card key={prize.id} className="ad-plan-card" title={`정확히 N초${prizes.length > 1 ? ` ${i + 1}차` : ''} 라운드 · ${prize.name}`} meta={meta}>
+          <NsecPlanEditor prize={prize} />
+        </Card>
+      ))}
+    </>
   );
 }
 

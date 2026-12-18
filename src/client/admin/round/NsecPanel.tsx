@@ -7,7 +7,7 @@ import { useAdmin } from '../context.ts';
 import type { Marks } from '../labels.ts';
 import { Badge, Card, Countdown, NameTag, Segmented } from '../ui.tsx';
 import { Awards, Entrants } from './common.tsx';
-import { NsecPlanEditor, parseTarget } from './NsecPlan.tsx';
+import { NsecPlanEditor, parseTarget, planOf } from './NsecPlan.tsx';
 
 /** "2" → 2000. 0~10초, 소수점 첫째 자리까지 */
 export function parseVisible(text: string): number | null {
@@ -98,7 +98,8 @@ export function NsecPanel({ r, marks }: { r: NsecRound; marks: Marks }) {
 /** 파티 버전: 지금 라운드와 라운드 계획 */
 function PlanCard({ r, editable }: { r: NsecRound; editable: boolean }) {
   const { view } = useAdmin();
-  const { no, total } = nsecPlace(view.settings.nsecPlan, r.plan ?? 0);
+  const { no, total } = nsecPlace(planOf(view, r.prizeId), r.plan ?? 0);
+  const prize = view.prizes.find((p) => p.id === r.prizeId);
   return (
     <Card title="라운드 순서" meta={editable ? '지금 라운드는 시작하기 전까지 바꿀 수 있어요' : '다음 라운드부터 바꿀 수 있어요'} className="ad-nsec-cfg">
       <div className="ad-nsec-now">
@@ -108,7 +109,7 @@ function PlanCard({ r, editable }: { r: NsecRound; editable: boolean }) {
         </span>
         <Badge tone={r.practice ? 'info' : 'win'}>{r.practice ? '연습 — 당첨 없음' : `실전 ${no}/${total} — 상위 ${r.winners ?? 1}명에게 선물`}</Badge>
       </div>
-      <NsecPlanEditor />
+      {prize && <NsecPlanEditor prize={prize} />}
       {editable && <VisibleField r={r} />}
     </Card>
   );

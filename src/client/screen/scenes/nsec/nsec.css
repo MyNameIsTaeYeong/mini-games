@@ -607,6 +607,11 @@
 }
 
 .nsec-hero-prize {
+  /* 긴 상품명은 세 줄까지(카드가 무대 밖으로 넘치지 않게) */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
   margin-top: 12px;
   padding: 14px 32px 16px;
   border-radius: 20px;
@@ -647,6 +652,20 @@
 .nsec-hero-pass span {
   font-size: 34px;
   font-weight: 800;
+}
+
+/* 1위가 기당첨자라 상품이 다음 사람에게 넘어가면 안내가 두 덩이 늘어서, 카드 안 간격을 줄이고 상품명은 두 줄까지 */
+.nsec-hero.is-pass {
+  gap: 8px;
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+
+.nsec-hero-pass > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .nsec-hero-pass b {
@@ -838,6 +857,8 @@
 }
 
 .nsec-row-note.is-win {
+  max-width: 330px; /* NsecScene.tsx WIN_NOTE_W: 넘치는 상품명은 “🏆 당첨”으로 줄이고, 그래도 기록 칸을 덮지 않게 */
+  overflow: hidden;
   padding: 6px 18px 8px;
   border-radius: 12px;
   background: linear-gradient(180deg, var(--pc-f6dd96, #f6dd96), var(--pc-c9a24a, #c9a24a));

@@ -138,7 +138,7 @@ function toMeta(b: StoredBackup): BackupMeta {
 
 function setupSig(prizes: readonly Prize[], questions: readonly DoorQuestion[], s: Settings): string {
   return JSON.stringify([
-    prizes.map((p) => [p.id, p.name, p.quantity, p.game, p.imageId]),
+    prizes.map((p) => [p.id, p.name, p.quantity, p.game, p.imageId, p.plan ?? null]),
     questions.map((q) => [q.id, q.text, q.a, q.b]),
     [s.title, s.subtitle, s.dateText, s.doorTimeLimitSec, s.lupiTimeLimitSec, s.lupiRevealMode, s.nsec.visibleMs, s.marathonPlaces, s.nsecPlan, s.lupiWinners],
   ]);

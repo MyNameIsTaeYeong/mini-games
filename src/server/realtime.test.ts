@@ -7,6 +7,9 @@ import { MARATHON } from '../shared/timing.ts';
 import type { Ack, AdminCommand, AdminView, Envelope, PlayerView, ScreenMarathon, ScreenView } from '../shared/types.ts';
 import { createApp } from './app.ts';
 
+// 이 파일의 엔진은 송년회 버전으로 시작합니다(서버 기본은 파티 경품추첨). 파티 버전은 테스트에서 설정으로 바꿔요.
+process.env.EVENT_EDITION = 'yearend';
+
 const KEY = 'test-admin-key';
 
 async function start(t: test.TestContext) {

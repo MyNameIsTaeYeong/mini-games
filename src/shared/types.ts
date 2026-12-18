@@ -37,7 +37,7 @@ export interface Settings {
   lupiRevealMode: 'auto' | 'manual';
   edition: Edition; // 행사 버전(송년회 · 파티 경품추첨)
   marathonPlaces: number; // 매스 마라톤 한 경기에서 상품을 주는 순위(1위부터 이 순위까지)
-  nsecPlan: NsecPlanRound[]; // 정확히 N초를 몇 초로 몇 번 하고 라운드마다 상품을 몇 개 줄지(파티 경품추첨 버전)
+  nsecPlan: NsecPlanRound[]; // 정확히 N초를 몇 초로 몇 번 하고 라운드마다 상품을 몇 개 줄지(파티 경품추첨 버전). 상품에 따로 정한 계획(Prize.plan)이 없을 때 씀
   lupiWinners: number; // 숫자 심리전 한 라운드 당첨 인원(겹치지 않은 작은 숫자부터 1명씩, 모자라면 나머지는 랜덤 추첨)
 }
 
@@ -47,6 +47,7 @@ export interface Prize {
   quantity: number;
   imageId: string | null;
   game: GameKind;
+  plan?: NsecPlanRound[]; // 정확히 N초 상품의 라운드 계획(파티 경품추첨 버전). 없으면 설정의 nsecPlan
 }
 
 export interface DoorQuestion {
@@ -262,7 +263,7 @@ export interface NsecRound extends RoundCommon {
   revealAt: number;
   awards: AwardSlot[] | null;
   winners?: number; // 수상 인원(회차를 만들 때 설정값을 옮겨 둠. 없으면 1명)
-  plan?: number; // 라운드 계획(settings.nsecPlan)의 몇 번째 줄인지(0부터, 파티 경품추첨 버전에서만)
+  plan?: number; // 이 상품의 라운드 계획(Prize.plan, 없으면 settings.nsecPlan)의 몇 번째 줄인지(0부터, 파티 경품추첨 버전에서만)
 }
 
 // ── 4. 숫자 심리전
@@ -718,6 +719,7 @@ export interface AdminPrize extends Prize {
   imageUrl: string | null;
   remaining: number;
   winners: { participantId: Id; name: string }[];
+  planDone?: number; // 파티 버전 정확히 N초: 라운드 계획에서 결과까지 공개한 줄 수
 }
 
 export interface AdminParticipant {
@@ -863,6 +865,7 @@ export type SetupCommand =
   | { type: 'prize.remove'; id: Id }
   | { type: 'prize.move'; id: Id; delta: number }
   | { type: 'prize.image'; id: Id; dataUrl: string | null }
+  | { type: 'prize.plan'; id: Id; plan: NsecPlanRound[] }
   | { type: 'question.add'; text: string; a: string; b: string }
   | { type: 'question.update'; id: Id; text?: string; a?: string; b?: string }
   | { type: 'question.remove'; id: Id }

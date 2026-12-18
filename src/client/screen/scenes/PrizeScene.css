@@ -192,6 +192,7 @@
 }
 
 .prize-qty {
+  flex: none; /* 두 자리 수량(10개)도 한 줄로. 좁으면 이어질 게임 쪽이 줄을 바꿈 */
   animation: prize-up 800ms cubic-bezier(0.2, 0.7, 0.2, 1) 1600ms both;
 }
 
@@ -199,6 +200,7 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
+  white-space: nowrap;
 }
 
 .prize-qty-num {
@@ -226,6 +228,7 @@
 }
 
 .prize-game {
+  min-width: 0;
   padding: 0 0 6px 48px;
   border-left: 1px solid rgba(var(--pc-232-198-111, 232, 198, 111), 0.35);
   animation: prize-up 800ms cubic-bezier(0.2, 0.7, 0.2, 1) 1800ms both;

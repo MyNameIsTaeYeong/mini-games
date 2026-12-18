@@ -316,7 +316,7 @@ function screenDoor(engine: Engine, r: DoorRound): ScreenRound {
 function screenNsec(engine: Engine, r: NsecRound): ScreenRound {
   const now = engine.now();
   const prev = prevBefore(engine, r);
-  const place = r.plan === undefined ? null : nsecPlace(engine.data.settings.nsecPlan, r.plan);
+  const place = r.plan === undefined ? null : nsecPlace(engine.planOf(r.prizeId), r.plan);
   const realRounds = engine.data.rounds.filter((x): x is NsecRound => x.game === 'nsec' && x.prizeId === r.prizeId && !x.voided && !x.practice);
   let reveal = null;
   if (r.stage === 'reveal' && r.ranking) {
@@ -571,6 +571,7 @@ export function adminView(engine: Engine, clientId: string): AdminView {
       imageUrl: imageUrl(prize),
       remaining: engine.remaining(prize.id),
       winners: d.wins.filter((w) => !w.voided && w.prizeId === prize.id).map((w) => ({ participantId: w.participantId, name: engine.nameOf(w.participantId) })),
+      planDone: prize.game === 'nsec' && d.settings.edition === 'party' ? engine.nsecNextIndex(prize.id) : undefined,
     })),
     questions: d.questions.map((q) => ({ ...q, usedIn: usedIn.get(q.id) ?? [] })),
     participants: d.participants.map((p) => ({
@@ -856,7 +857,7 @@ function nsecName(engine: Engine, prizeId: Id, index: number | undefined, r: { t
   const target = `${formatTarget(r.targetMs)}초`;
   if (index === undefined) return `${target} ${r.practice ? '연습' : '실전'}`;
   if (r.practice) return `연습 · ${target}`;
-  const { no, total } = nsecPlace(engine.data.settings.nsecPlan, index);
+  const { no, total } = nsecPlace(engine.planOf(prizeId), index);
   return `실전 ${no}/${total} · ${target} · 선물 ${Math.min(r.winners ?? 1, engine.remaining(prizeId))}개`;
 }
 

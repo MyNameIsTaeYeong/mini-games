@@ -1,7 +1,7 @@
 // 정확히 N초 — 발표용 화면
 // 목표 안내 → 참가(QR) → 3·2·1과 처음 몇 초의 진행 시간 → 마감 → 하위 순위부터 한 줄씩, 1위는 마지막에 크게.
 // 모든 연출은 서버 시각(startedAt · revealAt · doneAt)에서 계산해서, 새로고침해도 같은 지점부터 이어집니다.
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { NsecRow, ScreenNsec, ScreenPrize } from '../../../../shared/types.ts';
 import { formatError, formatSec, formatTarget } from '../../../../shared/format.ts';
 import { gameRules } from '../../../../shared/games.ts';
@@ -25,6 +25,8 @@ const ROWS_H_COLS = 870;
 const ROW_GAP = 8;
 /** 단 수에 따라 이름 칸(이름 · 뱃지 · 안내)이 쓸 수 있는 너비 */
 const NAME_W = [0, 560, 300, 178];
+/** 한 단 순위표에서 당첨 안내(🏆 상품명)가 쓸 수 있는 너비. 상품명이 길면 “🏆 당첨”으로 줄임(nsec.css와 같은 값) */
+const WIN_NOTE_W = 330;
 
 type Reveal = NonNullable<ScreenNsec['reveal']>;
 
@@ -342,14 +344,14 @@ function HeroShown({
   const win = row.win && !practice;
   return (
     <section
-      className={`nsec-hero is-shown${win ? ' is-win' : ''}${row.again ? ' is-again' : ''}${practice ? ' is-practice' : ''}`}
+      className={`nsec-hero is-shown${win ? ' is-win' : ''}${row.again ? ' is-again' : ''}${passTo ? ' is-pass' : ''}${practice ? ' is-practice' : ''}`}
       style={{ '--d': `${since}ms` } as CSSProperties}
     >
       <p className="nsec-hero-rank">
         1위{row.tie && <em className="nsec-tie">동점 → 추첨</em>}
       </p>
       <div className="nsec-hero-name">
-        <Fit text={row.name} max={row.again ? 320 : 480} size={140} />
+        <Fit text={row.name} max={row.again ? 320 : 480} size={passTo ? 120 : 140} />
         {row.again && <AgainBadge size="lg" sound={live} delay={300} />}
       </div>
       <p className="nsec-hero-rec">
@@ -402,7 +404,7 @@ function RankRow({
   const narrow = cols > 1;
   const note = narrow ? 2.6 * size * 0.62 + 14 : 0; // 짧은 안내(당첨 · 제외)의 너비
   // 이름 칸 너비(px)에서 뱃지 · 안내가 차지하는 만큼 빼고 이름을 맞춥니다.
-  const nameMax = NAME_W[cols] - (row.again ? (narrow ? size * 2.1 + 8 : 92) : 0) - (gift ? (narrow ? (cols > 2 ? 0 : note) : 190) : 0) - (win ? (narrow ? note : 330) : 0);
+  const nameMax = NAME_W[cols] - (row.again ? (narrow ? size * 2.1 + 8 : 92) : 0) - (gift ? (narrow ? (cols > 2 ? 0 : note) : 190) : 0) - (win ? (narrow ? note : WIN_NOTE_W) : 0);
   return (
     <div className={`nsec-row is-shown${row.again ? ' is-again' : ''}${win ? ' is-win' : ''}`} style={{ '--d': `${since}ms` } as CSSProperties}>
       {win && <Since at={winAt} className="nsec-row-glow" />}
@@ -423,7 +425,7 @@ function RankRow({
         )}
         {win && (
           <Since at={winAt} className="nsec-row-note is-win">
-            {narrow ? '당첨' : `🏆 ${prizeName}`}
+            {narrow ? '당첨' : <WinTag prizeName={prizeName} max={WIN_NOTE_W - 36} />}
           </Since>
         )}
       </span>
@@ -434,6 +436,27 @@ function RankRow({
       {!narrow && <span className="nsec-err">{formatError(row.error)}</span>}
     </div>
   );
+}
+
+/** 당첨 줄 안내 글자: 자리(max px, 안쪽 여백 뺀 너비)에 들어가면 “🏆 상품명”, 상품명이 길면 “🏆 당첨” */
+function WinTag({ prizeName, max }: { prizeName: string; max: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [long, setLong] = useState<string | null>(null); // 자리에 안 들어간다고 잰 상품명
+  const short = long === prizeName;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || short) return;
+    const check = () => {
+      if (el.offsetWidth > max) setLong(prizeName);
+    };
+    check();
+    let alive = true;
+    document.fonts?.ready.then(() => alive && check(), () => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [prizeName, max, short]);
+  return <span ref={ref}>{short ? '🏆 당첨' : `🏆 ${prizeName}`}</span>;
 }
 
 /** 정해진 시각에 한 번 터지는 축하. 새로고침으로 한참 지난 뒤 그리면 다시 터뜨리지 않습니다 */

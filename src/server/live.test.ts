@@ -12,6 +12,9 @@ import { Engine } from './engine.ts';
 import { isLiveOn, liveTally, liveView, raceFile, warmRaceFile } from './live.ts';
 import { nextScreenGate, playerView, screenView } from './views.ts';
 
+// 이 파일의 엔진은 송년회 버전으로 시작합니다(서버 기본은 파티 경품추첨). 파티 버전은 테스트에서 설정으로 바꿔요.
+process.env.EVENT_EDITION = 'yearend';
+
 type My<G extends MyRound['game']> = Extract<MyRound, { game: G }>;
 
 function setup(edition: 'party' | 'yearend' = 'party') {
@@ -133,7 +136,8 @@ test('마라톤 중계: 내 줄과 옆 선수, 출발해야 받을 수 있는 �
 
 test('정확히 N초 중계: 순위표에 든 사람의 순위 · 당첨은 앞 화면에 그 줄이 나올 때까지 비밀', () => {
   const s = setup();
-  s.cmd({ type: 'settings.update', patch: { nsecPlan: [{ targetMs: 5000, practice: false, winners: 2 }] } });
+  s.cmd({ type: 'prize.update', id: 'p3', quantity: 3 });
+  s.cmd({ type: 'prize.plan', id: 'p3', plan: [{ targetMs: 5000, practice: false, winners: 2 }] });
   const tokens = s.enter(14);
   s.cmd({ type: 'round.create', prizeId: 'p3' });
   s.cmd({ type: 'entry.open' });
@@ -179,7 +183,7 @@ test('정확히 N초 중계: 순위표에 든 사람의 순위 · 당첨은 앞 
 test('정확히 N초 중계: 1위가 이미 받은 사람이면 다음 순위의 당첨은 앞 화면에서 상품이 넘어가는 순간에', () => {
   const s = setup();
   s.cmd({ type: 'prize.update', id: 'p3', quantity: 5 });
-  s.cmd({ type: 'settings.update', patch: { nsecPlan: [1, 2, 2].map((winners) => ({ targetMs: 5000, practice: false, winners })) } });
+  s.cmd({ type: 'prize.plan', id: 'p3', plan: [1, 2, 2].map((winners) => ({ targetMs: 5000, practice: false, winners })) });
   const tokens = s.enter(8);
   // order: 오차가 작은 순서(참가자 번호 - 1). 공개를 시작하고 1위가 나온 순간까지 진행
   const play = (order: number[]) => {
