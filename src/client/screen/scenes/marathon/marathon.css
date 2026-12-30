@@ -419,9 +419,10 @@
 
 .mara-entry-url {
   margin-top: 14px;
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
   text-align: center;
+  white-space: pre-line; /* 입장 코드는 둘째 줄에 */
   word-break: break-all;
   color: var(--ink);
 }

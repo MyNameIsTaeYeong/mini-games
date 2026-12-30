@@ -3,14 +3,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { AddressInfo } from 'node:net';
 import { io, type Socket } from 'socket.io-client';
+import { codeFromPath } from '../shared/joinLink.ts';
 import { MARATHON } from '../shared/timing.ts';
 import type { Ack, AdminCommand, AdminView, Envelope, PlayerView, ScreenMarathon, ScreenView } from '../shared/types.ts';
 import { createApp } from './app.ts';
+import { joinCodeFor } from './joinCode.ts';
 
 // 이 파일의 엔진은 송년회 버전으로 시작합니다(서버 기본은 파티 경품추첨). 파티 버전은 테스트에서 설정으로 바꿔요.
 process.env.EVENT_EDITION = 'yearend';
 
 const KEY = 'test-admin-key';
+const CODE = joinCodeFor(KEY); // 참가 링크(QR)에 들어가는 입장 코드
 
 async function start(t: test.TestContext) {
   let now = Date.UTC(2026, 10, 24, 10, 0, 0);
@@ -85,6 +88,42 @@ test('관리자 키 없이는 관리자 · 발표용 화면에 접속할 수 없
   assert.equal((await fetch(`${s.url}/healthz`)).status, 200);
 });
 
+test('입장 코드: 주소만 아는 사람은 접속할 수 없고, 참가 링크로 들어왔거나 이미 입장한 휴대폰만 접속한다', async (t) => {
+  const s = await start(t);
+  for (const auth of [{}, { code: '' }, { code: 'wrong1' }, { code: null }, { token: 'made-up-token' }]) {
+    assert.equal(await connectError(s.open({ role: 'player', token: null, ...auth })), 'join-code');
+  }
+
+  // QR로 들어온 휴대폰은 입장할 수 있다(손으로 옮겨 적어 대문자가 섞여도 됨)
+  const phone = s.open({ role: 'player', token: null, code: CODE.toUpperCase() });
+  await watch<PlayerView>(phone).until((v) => v.kind === 'enter');
+  const ack: Ack<{ token: string }> = await phone.emitWithAck('act', { type: 'enter', name: '김민수' });
+  assert.ok(ack.ok);
+
+  // 이미 입장했으면 코드 없이 다시 접속해도 같은 참가자
+  const back = (await watch<PlayerView>(s.open({ role: 'player', token: ack.data!.token })).until((v) => v.kind === 'lobby')) as { me: { name: string } };
+  assert.equal(back.me.name, '김민수');
+});
+
+test('입장 코드: 참가 링크는 관리자 키가 있는 발표용 화면만 받고, 키를 바꾸면 예전 링크는 무효가 된다', async (t) => {
+  const s = await start(t);
+  assert.equal((await fetch(`${s.url}/api/join-info`)).status, 401);
+  assert.equal((await fetch(`${s.url}/api/join-info`, { headers: { 'x-admin-key': 'nope' } })).status, 401);
+  const res = await fetch(`${s.url}/api/join-info`, { headers: { 'x-admin-key': KEY } });
+  assert.equal(res.status, 200);
+  const info = (await res.json()) as { url: string; qrSvg: string };
+  assert.equal(codeFromPath(new URL(info.url).pathname), CODE);
+  assert.ok(info.qrSvg.includes('<svg'));
+
+  // 코드가 휴대폰에 보내는 화면이나 누구나 여는 주소에 섞여 나가지 않는다
+  const phone = s.open({ role: 'player', token: null, code: CODE });
+  assert.ok(!JSON.stringify(await watch<PlayerView>(phone).until((v) => v.kind === 'enter')).includes(CODE));
+  for (const open of ['/', '/healthz', '/admin', '/screen']) assert.ok(!(await (await fetch(s.url + open)).text()).includes(CODE));
+
+  assert.equal(joinCodeFor(KEY), CODE); // 서버가 다시 시작돼도 같은 코드
+  assert.notEqual(joinCodeFor(`${KEY}2`), CODE);
+});
+
 test('90명이 동시에 입장해 마라톤을 끝까지 진행하고, 휴대폰은 결과를 받지 않는다', async (t) => {
   const s = await start(t);
   const admin = s.open({ role: 'admin', key: KEY, clientId: 'mc' });
@@ -96,7 +135,7 @@ test('90명이 동시에 입장해 마라톤을 끝까지 진행하고, 휴대�
   // 90명 입장
   const players = await Promise.all(
     Array.from({ length: 90 }, async (_, i) => {
-      const socket = s.open({ role: 'player', token: null });
+      const socket = s.open({ role: 'player', token: null, code: CODE });
       const views = watch<PlayerView>(socket);
       await views.until((v) => v.kind === 'enter');
       const ack: Ack<{ token: string }> = await socket.emitWithAck('act', { type: 'enter', name: `참가자${i + 1}` });

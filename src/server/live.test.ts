@@ -7,6 +7,7 @@ import { io, type Socket } from 'socket.io-client';
 import { DOOR, LUPI, MARATHON, NSEC, PLANE, lupiCellTiming, nsecRowOffset } from '../shared/timing.ts';
 import type { Ack, AdminCommand, DoorRound, LiveLupi, LiveMarathon, LiveTally, LiveView, LupiRound, MarathonRound, MyRound, NsecRound, PlaneRound, PlayerAction, RaceFile } from '../shared/types.ts';
 import { createApp } from './app.ts';
+import { joinCodeFor } from './joinCode.ts';
 import { Store } from './db.ts';
 import { Engine } from './engine.ts';
 import { isLiveOn, liveTally, liveView, raceFile, warmRaceFile } from './live.ts';
@@ -372,7 +373,7 @@ test('휴대폰 중계 통신: 파티 버전이면 장면을 함께 보내고 �
   const s = await server(t);
   const players = await Promise.all(
     Array.from({ length: 40 }, async (_, i) => {
-      const socket = s.open({ role: 'player', token: null });
+      const socket = s.open({ role: 'player', token: null, code: joinCodeFor('k') });
       const got = { live: null as LiveView | null, tally: null as LiveTally | null, lives: 0, tallies: 0 };
       socket.on('live', (raw: string) => ((got.live = JSON.parse(raw)), got.lives++));
       socket.on('tally', (raw: string) => ((got.tally = JSON.parse(raw)), got.tallies++));

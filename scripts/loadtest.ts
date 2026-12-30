@@ -6,12 +6,12 @@
 import { io, type Socket } from 'socket.io-client';
 import { RESET_PHRASE } from '../src/shared/games.ts';
 import type { Ack, AdminCommand, AdminView, Envelope, PlayerView, ScreenView } from '../src/shared/types.ts';
-import { adminKey, serverUrl } from './_connect.ts';
+import { adminKey, joinTarget } from './_connect.ts';
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const keep = process.argv.includes('--keep');
 const count = Number(args[0]) || 100;
-const url = serverUrl(args[1]);
+const { url, code } = joinTarget(args[1]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
@@ -60,7 +60,7 @@ function act(p: Player, type: string, action: unknown): void {
 function spawn(i: number): Promise<void> {
   return new Promise((resolve) => {
     const p: Player = { i, socket: null as never, token: null, view: null, done: new Set(), since: null };
-    p.socket = io(url, { auth: (cb) => cb({ role: 'player', token: p.token }), transports: ['websocket'], forceNew: true, reconnectionDelay: 1000 });
+    p.socket = io(url, { auth: (cb) => cb({ role: 'player', token: p.token, code }), transports: ['websocket'], forceNew: true, reconnectionDelay: 1000 });
     players.push(p);
     p.socket.on('view', (raw: string) => {
       const view = (JSON.parse(raw) as Envelope<PlayerView>).view;

@@ -9,8 +9,10 @@ import QRCode from 'qrcode';
 import { Server } from 'socket.io';
 import { GAME_NAMES } from '../shared/games.ts';
 import { EDITIONS } from '../shared/editions.ts';
+import { JOIN_PATH } from '../shared/joinLink.ts';
 import { Store } from './db.ts';
 import { Engine } from './engine.ts';
+import { joinCodeFor } from './joinCode.ts';
 import { raceFile } from './live.ts';
 import { attachRealtime, safeEqual } from './realtime.ts';
 
@@ -28,6 +30,7 @@ export interface AppOptions {
 
 export async function createApp(options: AppOptions) {
   const { adminKey } = options;
+  const joinCode = joinCodeFor(adminKey);
   const store = new Store(options.dbFile);
   const engine = new Engine(store, { now: options.now });
   const app = express();
@@ -39,9 +42,15 @@ export async function createApp(options: AppOptions) {
     res.send('ok');
   });
 
-  // 발표용 화면에 띄울 참가 주소와 QR 코드
-  app.get('/api/join-info', async (req, res) => {
-    const url = options.publicUrl || guessJoinUrl(req);
+  const requireKey: express.RequestHandler = (req, res, next) => {
+    if (safeEqual(req.get('x-admin-key') ?? '', adminKey)) return next();
+    res.status(401).json({ ok: false, error: '관리자 키가 필요해요.' });
+  };
+
+  // 발표용 화면에 띄울 참가 링크와 QR 코드. 입장 코드가 들어 있어 관리자 키가 있어야 받을 수 있습니다.
+  app.get('/api/join-info', requireKey, async (req, res) => {
+    const url = `${options.publicUrl || guessJoinUrl(req)}/${joinCode}`;
+    res.setHeader('Cache-Control', 'no-store');
     res.json({ url, qrSvg: await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }) });
   });
 
@@ -65,11 +74,6 @@ export async function createApp(options: AppOptions) {
     res.end(file.gz);
   });
 
-  const requireKey: express.RequestHandler = (req, res, next) => {
-    if (safeEqual(req.get('x-admin-key') ?? '', adminKey)) return next();
-    res.status(401).json({ ok: false, error: '관리자 키가 필요해요.' });
-  };
-
   app.get('/api/backup', requireKey, (_req, res) => {
     res.setHeader('Content-Disposition', `attachment; filename="lucky-draw-${stamp(engine.now())}.json"`);
     res.setHeader('Cache-Control', 'no-store');
@@ -89,7 +93,7 @@ export async function createApp(options: AppOptions) {
     res.status(ack.ok ? 200 : 400).json(ack);
   });
 
-  // 화면(휴대폰 /, 관리자 /admin, 발표용 /screen)
+  // 화면(휴대폰 /입장코드, 관리자 /admin, 발표용 /screen). 코드 없이 /만 열면 QR로 들어오라는 안내가 나옵니다.
   let closeVite: (() => Promise<void>) | null = null;
   if (options.dev) {
     const { createServer } = await import('vite');
@@ -105,25 +109,26 @@ export async function createApp(options: AppOptions) {
     const indexHtml = readFileSync(path.join(DIST, 'index.html'));
     app.use('/assets', express.static(path.join(DIST, 'assets'), { immutable: true, maxAge: '1y', index: false }));
     app.use(express.static(DIST, { index: false, maxAge: '1h' }));
-    app.get(['/', '/admin', '/screen'], (_req, res) => {
+    app.get(['/', '/admin', '/screen', JOIN_PATH], (_req, res) => {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache');
       res.end(indexHtml);
     });
   } else {
-    app.get(['/', '/admin', '/screen'], (_req, res) => {
+    app.get(['/', '/admin', '/screen', JOIN_PATH], (_req, res) => {
       res.status(503).send('화면 파일이 없어요. npm run build를 먼저 실행해 주세요.');
     });
   }
 
   const io = new Server(httpServer, { maxHttpBufferSize: 8e6, pingInterval: 20_000, pingTimeout: 25_000 });
-  const realtime = attachRealtime(io, engine, adminKey);
+  const realtime = attachRealtime(io, engine, adminKey, joinCode);
 
   return {
     httpServer,
     engine,
     store,
     realtime,
+    joinCode,
     async close() {
       realtime.close();
       io.close();

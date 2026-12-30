@@ -16,7 +16,7 @@ export function DoorLobby({ view, round }: { view: ScreenView; round: ScreenDoor
         {stage === 'setup' && <Rules />}
         {stage === 'entry' && (
           <div className="door-entry">
-            <JoinQr size={300} />
+            <JoinQr size={300} urlWidth={640} />
             <div className="door-entry-side">
               <Rules compact />
               <p className="door-entry-count">

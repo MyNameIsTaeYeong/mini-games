@@ -62,7 +62,7 @@ export function useRealtime<V>(auth: () => Record<string, unknown>): Realtime<V>
       setTimeout(sync, 1500);
     });
     socket.on('disconnect', () => setStatus('offline'));
-    socket.on('connect_error', (err) => setStatus(err.message === 'admin-key' ? 'denied' : 'offline'));
+    socket.on('connect_error', (err) => setStatus(err.message === 'admin-key' || err.message === 'join-code' ? 'denied' : 'offline'));
     socket.on('view', (raw: string) => {
       const env = JSON.parse(raw) as Envelope<V>;
       // 첫 측정 전에는 뷰에 붙어 온 서버 시각으로 대강 맞춥니다.

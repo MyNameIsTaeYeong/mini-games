@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { HIGHLIGHT_COLORS } from '../../../../shared/timing.ts';
 import { splitCaption } from '../../../../shared/marathon.ts';
 import { AgainBadge } from '../../components/AgainBadge.tsx';
-import { useJoinInfo, JoinQr } from '../../components/JoinQr.tsx';
+import { displayJoinUrl, useJoinInfo, JoinQr } from '../../components/JoinQr.tsx';
 import { BOARD, COURSE, FIELD_X1 } from './geometry.ts';
 import type { BoardRow, CaptionItem, MarathonEngine } from './engine.ts';
 import { useStore } from './store.ts';
@@ -216,7 +216,7 @@ export function EntryPanel({ count }: { count: number }) {
     <aside className="mara-entry">
       <p className="mara-entry-kicker">지금 참가하세요</p>
       <JoinQr size={292} showUrl={false} />
-      {info && <p className="mara-entry-url">{info.url.replace(/^https?:\/\//, '')}</p>}
+      {info && <p className="mara-entry-url">{displayJoinUrl(info.url).replace('/', '\n/')}</p>}
       <div className="mara-entry-count">
         <b key={count}>{count}</b>
         <span>명 출전</span>

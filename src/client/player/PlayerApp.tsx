@@ -3,7 +3,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { PlayerAction, PlayerView } from '../../shared/types.ts';
 import { useRealtime } from '../lib/realtime.ts';
-import { storage } from '../lib/storage.ts';
+import { joinCode, storage } from '../lib/storage.ts';
 import { session, TOKEN_KEY, type Note, type Send } from './act.ts';
 import { DoorPanel } from './DoorPanel.tsx';
 import { EnterScreen } from './EnterScreen.tsx';
@@ -35,7 +35,7 @@ function savedNote(): Note | null {
 }
 
 export default function PlayerApp() {
-  const { view, status, request, socket } = useRealtime<PlayerView>(() => ({ role: 'player', token: storage.get(TOKEN_KEY) }));
+  const { view, status, request, socket } = useRealtime<PlayerView>(() => ({ role: 'player', token: storage.get(TOKEN_KEY), code: joinCode() }));
   const send = useCallback(<T,>(action: PlayerAction) => request<T>('act', action), [request]);
   const [note, setNoteState] = useState<Note | null>(savedNote);
   const setNote = useCallback((next: Note | null) => {
@@ -75,14 +75,16 @@ export default function PlayerApp() {
         </span>
         {me && <span className="pl-me">{me.name} 님</span>}
       </header>
-      {(status === 'offline' || status === 'denied') && (
+      {status === 'offline' && (
         <div className="pl-offline" role="status">
           <i className="pl-spinner" aria-hidden="true" />
           연결이 끊겼어요. 다시 연결하는 중…
         </div>
       )}
       <main className="pl-main">
-        {view ? (
+        {status === 'denied' ? (
+          <StatusScreen icon="lock" tone="muted" title="QR로 들어와 주세요" sub="행사장 앞 화면의 QR 코드를 휴대폰 카메라로 찍으면 입장할 수 있어요" />
+        ) : view ? (
           <Screen view={view} live={live} send={send} online={status === 'online'} note={note} onNote={setNote} />
         ) : (
           <section className="pl-screen pl-screen--center" aria-busy="true">

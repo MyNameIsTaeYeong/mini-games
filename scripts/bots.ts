@@ -1,18 +1,18 @@
 // 리허설용 가짜 참가자. 서버를 켠 상태에서 실행하세요(끝내려면 Ctrl+C).
 //   npm run bots                                   → localhost에 90명
-//   npm run bots -- 100 https://내-주소.onrender.com → 그 주소에 100명
-//   npm run bots -- 180 주소 --scenario            → 평소에는 드문 두 상황이 꼭 일어나게(파티 버전, 아래 “시나리오”)
+//   npm run bots -- 100 https://내-주소.onrender.com/입장코드 → 그 서버에 100명(발표용 화면 QR 아래에 보이는 참가 링크 그대로)
+//   npm run bots -- 180 참가링크 --scenario        → 평소에는 드문 두 상황이 꼭 일어나게(파티 버전, 아래 “시나리오”)
 // QR을 찍고 들어오듯 20초에 걸쳐 입장하고, 진행자가 참가를 열면 사람처럼 시간을 두고 참가하고, 고르고, 누르고, 숫자와 메시지를 냅니다.
 // 이름은 실제 같은 세 글자 한글 이름(서로 겹치지 않음)이고, 종이비행기 메시지도 사람마다 다릅니다.
 import { io } from 'socket.io-client';
 import { GAME_NAMES } from '../src/shared/games.ts';
 import type { Ack, Envelope, LiveView, PlayerView } from '../src/shared/types.ts';
-import { serverUrl } from './_connect.ts';
+import { joinTarget } from './_connect.ts';
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const scenario = process.argv.includes('--scenario');
 const count = Number(args[0]) || 90;
-const url = serverUrl(args[1]);
+const { url, code } = joinTarget(args[1]);
 const ARRIVE_MS = 20_000; // 모두 들어오기까지
 
 // 성은 실제 비율처럼 김 · 이 · 박이 많게(100명 기준), 이름은 직장인 또래에 흔한 이름으로
@@ -239,7 +239,7 @@ function spawn(i: number) {
   let token: string | null = null;
   let entering = false; // 입장 요청을 보냈거나 보낼 예정(입장 화면이 다시 와도 두 번 보내지 않게)
   const lean = Math.random(); // 소수의 문에서 A 쪽으로 기우는 성향
-  const socket = io(url, { auth: (cb) => cb({ role: 'player', token }), transports: ['websocket'], forceNew: true });
+  const socket = io(url, { auth: (cb) => cb({ role: 'player', token, code }), transports: ['websocket'], forceNew: true });
   const handled = new Set<string>();
   const later = (key: string, min: number, max: number, fn: () => void) => {
     if (handled.has(key)) return;
@@ -259,6 +259,10 @@ function spawn(i: number) {
     online--;
   });
   socket.on('connect_error', (err) => {
+    if (err.message === 'join-code') {
+      console.error('입장 코드가 맞지 않아요. 발표용 화면 QR 아래에 보이는 참가 링크(…/입장코드)를 통째로 넣어 주세요.');
+      process.exit(1);
+    }
     if (i === 0) console.log(`접속하지 못했어요: ${err.message} (서버가 켜져 있는지 확인하세요)`);
   });
   // 파티 버전 휴대폰 중계: 마라톤이 출발하면 실제 휴대폰처럼 경기 파일을 한 번 내려받습니다(서버 부하를 똑같이).

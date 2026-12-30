@@ -10,7 +10,7 @@ const dataDir = path.resolve(process.env.DATA_DIR || 'data');
 const publicUrl = process.env.PUBLIC_URL?.replace(/\/+$/, '') || undefined;
 const adminKey = process.env.ADMIN_KEY || process.env.HOST_KEY || localKey();
 
-const { httpServer } = await createApp({ adminKey, dbFile: path.join(dataDir, 'event.db'), publicUrl, dev });
+const { httpServer, joinCode } = await createApp({ adminKey, dbFile: path.join(dataDir, 'event.db'), publicUrl, dev });
 
 httpServer.listen(port, () => {
   // Render에서는 서비스 주소(RENDER_EXTERNAL_URL)를, 내 컴퓨터에서는 같은 와이파이 주소를 보여 줍니다.
@@ -21,7 +21,7 @@ httpServer.listen(port, () => {
   console.log(`경품 추첨 서버가 켜졌어요${dev ? ' (개발 모드)' : ''}.`);
   console.log(`  관리자 화면: ${base}/admin?key=${key}`);
   console.log(`  발표용 화면: ${base}/screen?key=${key}`);
-  console.log(`  참가 주소:   ${join}`);
+  console.log(`  참가 링크:   ${join}/${joinCode}`);
   console.log(`  저장 위치:   ${path.join(dataDir, 'event.db')}`);
 });
 

@@ -29,7 +29,7 @@ export function safeEqual(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-export function attachRealtime(io: Server, engine: Engine, adminKey: string): { flush(): void; close(): void } {
+export function attachRealtime(io: Server, engine: Engine, adminKey: string, joinCode: string): { flush(): void; close(): void } {
   let flushTimer: NodeJS.Timeout | null = null;
   let wakeTimer: NodeJS.Timeout | null = null;
   let prepareTimer: NodeJS.Timeout | null = null;
@@ -52,6 +52,9 @@ export function attachRealtime(io: Server, engine: Engine, adminKey: string): { 
     }
     s.data.role = 'player';
     s.data.token = typeof auth.token === 'string' && auth.token ? auth.token.slice(0, 64) : null;
+    // 참가 링크(QR)로 들어온 휴대폰과 이미 입장한 참가자만 접속시킵니다. 주소만 아는 사람은 입장도 중계 보기도 할 수 없습니다.
+    const invited = typeof auth.code === 'string' && safeEqual(auth.code.toLowerCase(), joinCode);
+    if (!invited && !engine.participantByToken(s.data.token)) return next(new Error('join-code'));
     next();
   });
 

@@ -169,7 +169,7 @@ function Entry({ round }: { round: ScreenLupi }) {
       <div className={`lupi-entry${first ? ' has-qr' : ''}`}>
         {first && (
           <aside className="lupi-qr">
-            <JoinQr size={300} />
+            <JoinQr size={300} urlWidth={500} />
             <p>휴대폰으로 숫자 하나를 제출하세요</p>
           </aside>
         )}
