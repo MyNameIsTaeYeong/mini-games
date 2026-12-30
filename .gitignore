@@ -3,3 +3,14 @@ dist/
 data/
 .DS_Store
 *.log
+
+# 공개 저장소에 올라가면 안 되는 것
+.env*
+.claude/settings.local.json
+# 행사 백업 · 당첨 결과(참가자 실명과 접속 토큰이 들어 있음)
+lucky-draw-*.json
+*.csv
+*.db
+*.db-*
+# 홍보 영상 작업 폴더(용량이 크고 브라우저 프로필이 들어 있음)
+brag-output*/
